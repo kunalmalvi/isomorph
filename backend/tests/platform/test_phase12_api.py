@@ -34,7 +34,7 @@ def test_models_endpoint_describes_every_family(tmp_path):
         st, body = c.call("GET", "/api/v1/models")
         assert st == 200
         ids = {m["id"] for m in body["items"]}
-        assert ids == {"strip_rolling", "flow_network", "buffer_store", "feedback_control"}
+        assert ids == {"strip_rolling", "flow_network", "buffer_store", "feedback_control", "newton_cooling"}
         assert body["coverage"]["add_buffer"] == ["buffer_store"]
         fc = next(m for m in body["items"] if m["id"] == "feedback_control")
         spec = {p["name"]: p for p in fc["parameters"]}
@@ -49,7 +49,7 @@ def test_examples_endpoint_serves_the_new_examples_with_their_labels(tmp_path):
     try:
         st, body = c.call("GET", "/api/v1/examples")
         got = {e["id"]: e for e in body["items"]}
-        for k in ("water_network_demo", "milk_buffer_demo", "office_heating_demo"):
+        for k in ("water_network_demo", "milk_buffer_demo", "office_heating_demo", "coffee_cooling_demo"):
             assert got[k]["illustrative"] and "ILLUSTRATIVE" in got[k]["parameters"]["note"]
         assert got["water_network_demo"]["parameters"]["network"]["unit"] == "ML/day"
     finally:
@@ -153,7 +153,8 @@ def test_post_discovery_validates_model_parameters_too(tmp_path):
 @pytest.mark.parametrize("ex_id,concept,model", [("water_network_demo", "distribute_load", "flow_network"),
                                                   ("milk_buffer_demo", "add_buffer", "buffer_store"),
                                                   ("office_heating_demo", "close_feedback_loop", "feedback_control"),
-                                                  ("office_heating_demo", "add_sensing", "feedback_control")])
+                                                  ("office_heating_demo", "add_sensing", "feedback_control"),
+                                                  ("coffee_cooling_demo", "add_dissipation_path", "newton_cooling")])
 def test_app_and_run_examples_script_agree(tmp_path, ex_id, concept, model):
     spec = importlib.util.spec_from_file_location("run_examples", os.path.join(ROOT, "scripts", "run_examples.py"))
     rx = importlib.util.module_from_spec(spec)

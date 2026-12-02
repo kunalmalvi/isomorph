@@ -439,7 +439,7 @@ Contracts in `docs/api-contracts.md`; design in `docs/design-system.md`.
 ### UI changes (verified only as far as the smoke test checks them)
 - Top bar instead of a side nav; neutral "ink and paper" chrome; one colour per domain everywhere, always with a text label; outcome symbols drawn as SVG (the sandbox fonts lack the Unicode check and cross glyphs).
 - Isomorphism view (problem structure, analog structure, recorded pairs and preserved/modified/lost relationships) on the home page and every match card. Fingerprint glyph on investigations, the run header and the knowledge library.
-- Home: featured finding, totals from `/overview`, recent investigations with glyph, status, outcomes and top match, four worked examples that start a run in one click, honest empty states.
+- Home: featured finding, totals from `/overview`, recent investigations with glyph, status, outcomes and top match, worked examples that start a run in one click (five since phase 15), honest empty states.
 - Run view: glyph, summary sentence built from the stored top match and outcome counts, a compact stage rail on every tab (click opens the stage output), tab counts, "jump to" links on Hypotheses and Validation, collapsed secondary detail, parameter tables that state shared provenance and source once.
 - Styled file inputs, selects and focus ring; `prefers-reduced-motion` disables all animation.
 - Network drawing: greedy label placement with collision avoidance and bounds. The phase 12 overlap ("east_south_link" over "Eastville") is gone; the smoke test caught it on the first attempt and passes now.
@@ -528,3 +528,28 @@ Water entities before: treatment, supply, water, works through, trunk main, junc
 - The domain classifier is lexical. It reads vocabulary from the knowledge base, so a field the knowledge base covers thinly (wolves and deer in ecology, photo uploads in computer science) gets low confidence or a wrong answer. Low confidence is flagged; the cross-domain filter still excludes only the single best domain, also when confidence is low.
 - The development set, its labels and the rules were written by the same author in the same session. No independent review.
 - The in-app milk buffer hypothesis now comes from the 10th displayed match (Signalised intersection queue, 27.5), a weak analog; the hypothesis and its fitted simulation are unchanged.
+
+## Phase 15: role-labelled development set, role vocabulary and the coffee cooling example
+
+Measured on this machine on the branch `feat/smarter-roles-and-coffee-example`. Before = phase 14 code, same evaluators.
+
+| Item | Before | After |
+|---|---|---|
+| `cd backend && python3 -m pytest tests -q` | 547 passed, 2 skipped | 580 passed, 2 skipped (the FastAPI and SQLAlchemy tests run only in CI) |
+| JS helper tests | 26 | 26 |
+| Role dev set (new, tuning, 45 problems, 214 entities): role accuracy | 0.327 | 0.626 |
+| Role dev set: coverage / precision when assigned / detection recall | 0.433 / 0.769 / 0.827 | 0.670 / 0.838 / 0.921 |
+| Held-out perception (frozen, report only): role accuracy | 0.510 | 0.519 |
+| Held-out: coverage / precision when assigned / detection recall | 0.486 / 0.841 / 0.962 | 0.535 / 0.844 / 0.971 |
+| `evaluate_benchmarks.py` MRR / mean margin | 0.9286 / 13.0658 | 0.9286 / 13.0658 |
+| `evaluate_heldout.py` MRR strong / nDCG@10 / hit@1 | 0.975 / 0.8327 / 0.95 | 0.975 / 0.8327 / 0.95 |
+| `run_demo.py` roller top match | VAV zone control 37.7 | VAV zone control 37.7 |
+| Phase 14 entity dev set: strict / lenient recall, precision, junk, duplicated gold | 0.746 / 0.804, 0.912, 25, 3 | 0.7609 / 0.8225, 0.907, 27, 3 |
+| `run_examples.py` fitted validations (buffer, feedback, strip, flow) | buffer 763.8 to 154.6; feedback 1.395 to 0.1315 and 0.07911; strip 0.01689 to 0.009034 and 0.01398; flow 0.9375 to 0.75 | identical numbers and outcomes |
+| `run_examples.py` coffee cooling (new) | n/a | `time_to_target` 16.78 min to 6.792 min, supported, better in 100% of sensitivity samples; the 10 minute limit is met by 0% (present mug) and 100% (added loss path) of samples; `final_temp` after 30 min falls from 45.88 to 26.55 |
+
+What was and was not checked:
+- Role vocabulary: the dev set gain is in-sample (the words were written after reading that set's misses). The held-out gain is 0.009 role accuracy, about one entity of 104. The held-out summary was printed several times (the learning-gate test prints it); intermediate values 0.529 / 0.797 were seen before 14 words and 3 two-word terms that share a word with a held-out entity phrase were removed. No rule was changed in response to held-out outcomes.
+- Coffee model: `tests/intelligence/test_coffee_cooling.py` compares the RK4 curve and the time to target with the exact solution `ambient + (initial - ambient) exp(-k t)`, checks monotonicity in the rate, the never-reached case, input validation, that the validation reports the trade-off, and that an arm with no added loss is not "supported". The inputs are illustrative, not measurements, and the model has not been compared with a real cooling curve.
+- The coffee example is covered by the stdlib-server API tests (`test_phase12_api.py`, including app-and-script agreement), which ran and passed in the suite above. `scripts/ui_smoke.mjs` and `app.js` were updated to list the example; the browser smoke script was not run in this session.
+- The milk example's top cross-domain match changed (Heat conduction 34.1 to Chromatography column separation 35.1) because "milk" now has a role; its fitted validation is unchanged.

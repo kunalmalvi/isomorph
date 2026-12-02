@@ -95,7 +95,7 @@ def test_experiments_are_reproducible_and_record_metadata():
     for k in available_kinds():
         assert k in {"load_distribution", "network_flow", "resource_allocation", "queueing", "feedback_regulation",
                      "damped_oscillator", "strip_rolling_model", "strip_rolling_passes", "strip_rolling_gauge",
-                     "flow_network_service", "buffer_store", "feedback_control"}
+                     "flow_network_service", "buffer_store", "feedback_control", "newton_cooling"}
 
 
 def test_queueing_bigger_buffer_loses_less():

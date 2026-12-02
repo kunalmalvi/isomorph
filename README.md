@@ -28,13 +28,14 @@ Data is stored in `~/.isomorph` (override with `ISOMORPH_HOME`). Run from a chec
 | ![Validation tab](docs/images/ui-run-validation.jpg) | ![Knowledge library](docs/images/ui-knowledge.jpg) |
 
 ## Worked examples
-Four examples ship with the app, each with a fitted model and tests:
+Five examples ship with the app, each with a fitted model and tests:
+- **Coffee cooling:** a hot mug on the desk. Tests whether a wider, shallower vessel (an added heat-loss path) brings the coffee to a drinkable 60 degrees within 10 minutes, using Newton's law of cooling. Everyone has watched coffee cool, so it is the easiest to follow.
 - **Office heating:** a thermostat problem. Tests adding feedback or a disturbance sensor in a control model.
 - **Milk buffer:** smoothing daily deliveries. Tests whether extra tank capacity reduces overflow and shortfall.
 - **Water network:** tests whether a redundant pipe route helps.
 - **Strip rolling:** reducing metal strip thickness. The most specialist example and the engine's end-to-end scenario.
 
-Run them all offline with `python3 scripts/run_examples.py`. Results: [docs/worked-examples-report.md](docs/worked-examples-report.md). The parameter values of the first three are illustrative inputs, not measurements. The strip rolling parameters are recalled and unverified.
+Run them all offline with `python3 scripts/run_examples.py`. Results: [docs/worked-examples-report.md](docs/worked-examples-report.md). The parameter values of the first four are illustrative inputs, not measurements. The strip rolling parameters are recalled and unverified.
 
 ## How well does it work?
 Measured on sets written by the project author, so treat the numbers as regression checks, not accuracy estimates.
@@ -43,14 +44,14 @@ Measured on sets written by the project author, so treat the numbers as regressi
 |---|---|---|
 | Retrieval, MRR of the expected analog | 0.929 | 7 tuning pairs (seen during development) |
 | Retrieval, MRR of first strong analog / hit@1 | 0.975 / 0.95 | 20 held-out queries |
-| Perception, entity detection recall | 0.96 | 25 held-out problems |
-| Perception, role accuracy | 0.51 | 25 held-out problems |
+| Perception, entity detection recall | 0.97 | 25 held-out problems |
+| Perception, role accuracy | 0.52 | 25 held-out problems (0.51 before phase 15) |
 
 Weak spots: perception is keyword and pattern based and misses unusual wording, about 1 in 6 assigned roles is wrong, match scores are heuristics (the roller demo's best match scores about 38 out of 100), and knowledge-base citations are unverified. Always check the extracted structure in the Progress tab. Details: [docs/benchmark-notes.md](docs/benchmark-notes.md) and [docs/limits-and-details.md](docs/limits-and-details.md).
 
 ## Testing
 ```bash
-cd backend && python3 -m pytest tests -q -rs    # 547 passed, 2 skipped, about 3 minutes
+cd backend && python3 -m pytest tests -q -rs    # 580 passed, 2 skipped, about 3 minutes
 python3 scripts/validate_seed_data.py
 python3 scripts/evaluate_benchmarks.py          # retrieval metrics
 ```
@@ -74,7 +75,7 @@ The 2 skipped tests need FastAPI, SQLAlchemy and Alembic (`pip install -r backen
 - **Full stack with Docker, PostgreSQL and Next.js.** For multi-user deployment. Never run by the author. See [docs/deployment.md](docs/deployment.md).
 
 ## Status
-Verified: the zero-dependency app, engine, CLI, knowledge base and the four model families (test suite above, plus a headless Chromium smoke run). Not verified: the FastAPI/Next.js/Docker stack, the frontend build and tests, `install.sh`, and every citation in the knowledge base. Full account: [docs/verification-status.md](docs/verification-status.md).
+Verified: the zero-dependency app, engine, CLI, knowledge base and the five model families (test suite above, plus a headless Chromium smoke run). Not verified: the FastAPI/Next.js/Docker stack, the frontend build and tests, `install.sh`, and every citation in the knowledge base. Full account: [docs/verification-status.md](docs/verification-status.md).
 
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [CHANGELOG.md](CHANGELOG.md).

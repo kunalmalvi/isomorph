@@ -11,6 +11,7 @@ Families and the transformation concept types they can test:
     flow_network       distribute_load (add a redundant path or link that the network table marks as proposed)
     buffer_store       add_buffer (the present store versus the store with the added capacity)
     feedback_control   close_feedback_loop (open loop versus PI), add_sensing (open loop versus disturbance feedforward)
+    newton_cooling     add_dissipation_path (the present heat loss versus the present loss plus an added loss path)
 
 Parameter input format (run input `parameters`, `investigate(parameters=...)`):
     {"records": [ParameterRecord dicts], "categorical": {"material": ["copper", "silver"]},
@@ -421,7 +422,87 @@ def _feedback_control() -> ModelFamily:
     )
 
 
-FAMILIES: Tuple[ModelFamily, ...] = (_strip_rolling(), _flow_network(), _buffer_store(), _feedback_control())
+# ------------------------------------------------------------------ Newton cooling
+_NC_NEEDS = ("initial_temp", "ambient_temp", "cooling_rate", "added_cooling_rate", "target_temp", "sim_duration", "sim_step")
+_NC_TEMPS = ("initial_temp", "ambient_temp", "target_temp", "min_final_temp")
+_NC_TIMES = ("sim_duration", "sim_step", "max_wait")
+
+
+def _check_cooling(plan: Plan, recs: Dict[str, ParameterRecord]) -> List[str]:
+    bad = []
+    tu = recs["initial_temp"].unit
+    for n in _NC_TEMPS:
+        if n in recs and recs[n].unit != tu:
+            bad.append(f"{n} has unit '{recs[n].unit}', expected {tu} (the initial_temp unit)")
+    du = recs["sim_duration"].unit
+    for n in _NC_TIMES:
+        if n in recs and recs[n].unit != du:
+            bad.append(f"{n} has unit '{recs[n].unit}', expected {du} (the sim_duration unit)")
+    for n in ("cooling_rate", "added_cooling_rate"):
+        if recs[n].unit.replace(" ", "") != f"1/{du}":
+            bad.append(f"{n} has unit '{recs[n].unit}', expected 1/{du}")
+    if bad:
+        return bad
+    if not recs["initial_temp"].low > recs["target_temp"].high:
+        bad.append("target_temp must be below initial_temp over both ranges (nothing to cool otherwise)")
+    if not recs["target_temp"].low > recs["ambient_temp"].high:
+        bad.append("target_temp must be above ambient_temp over both ranges (the object never cools below its surroundings)")
+    if "min_final_temp" in recs and not recs["min_final_temp"].nominal > recs["ambient_temp"].high:
+        bad.append("min_final_temp must be above ambient_temp")
+    if "max_wait" in recs and recs["max_wait"].nominal > recs["sim_duration"].nominal:
+        bad.append("max_wait must not exceed sim_duration")
+    steps = recs["sim_duration"].nominal / recs["sim_step"].nominal
+    if not 20 <= steps <= 100000:
+        bad.append(f"sim_duration / sim_step is {steps:g} steps; it must be between 20 and 100000")
+    if (recs["cooling_rate"].high + recs["added_cooling_rate"].high) * recs["sim_step"].nominal > 0.2:
+        bad.append("sim_step is too large: (cooling_rate + added_cooling_rate) x sim_step must stay at or below 0.2")
+    return bad
+
+
+def _newton_cooling() -> ModelFamily:
+    t = "temperature unit, the same for every temperature, e.g. degC"
+    r = "1/time unit of sim_duration, e.g. 1/min"
+    d = "time unit, e.g. min"
+    specs = (
+        ParamSpec("initial_temp", "Temperature of the object at the start", t, "degC"),
+        ParamSpec("ambient_temp", "Temperature of the surroundings (assumed constant)", t, "degC"),
+        ParamSpec("cooling_rate", "Present heat-loss rate constant k in dT/dt = -k (T - ambient)", r, "1/min", 0.0, False),
+        ParamSpec("added_cooling_rate", "Extra rate constant the proposal adds to the present one", r, "1/min", 0.0),
+        ParamSpec("target_temp", "Temperature the object must fall to", t, "degC"),
+        ParamSpec("sim_duration", "Simulated duration", d, "min", 0.0, False, fixed=True),
+        ParamSpec("sim_step", "Integration step", d, "min", 0.0, False, fixed=True),
+        ParamSpec("max_wait", "Longest acceptable time to reach the target (optional)", d, "min", 0.0, False),
+        ParamSpec("min_final_temp", "Lowest acceptable temperature at the end of the simulated duration (optional)", t, "degC"),
+    )
+    return ModelFamily(
+        id="newton_cooling",
+        name="Newton cooling of one lumped object",
+        description=("dT/dt = -k (T - ambient) with one rate constant k, integrated with fourth-order Runge-Kutta. The "
+                     "proposal adds a second rate constant to k. Metrics: time until the temperature first falls to the "
+                     "target (interpolated inside the crossing step) and the temperature at the end of the duration."),
+        param_map={n: (n, 1.0) for n in _NC_NEEDS + ("max_wait", "min_final_temp")},
+        units={}, variable_aliases={}, categorical={},
+        plans={
+            "add_dissipation_path": Plan(
+                "add_dissipation_path", "newton_cooling", "time_to_target", "lower", _NC_NEEDS,
+                {"arm": "baseline"}, {"arm": "proposed"},
+                ("Baseline: the present heat loss only. Proposed: the present heat loss plus an added loss path, modelled as "
+                 "an extra rate constant (for example a wider, shallower vessel with more surface). Both arms start at the "
+                 "same temperature.",
+                 "Time to the target is the outcome. The final temperature is also reported because a faster path keeps "
+                 "cooling after the target is reached."),
+                deterministic=True, mc_samples=200,
+                criteria=(("time_to_target", "<=", "max_wait"), ("final_temp", ">=", "min_final_temp")),
+                optional=("max_wait", "min_final_temp"), arm_labels=("present heat loss", "with the added loss path")),
+        },
+        limitations=("Lumped single temperature, constant surroundings, one rate constant for all losses; no evaporation, "
+                     "radiation law or convection that changes with temperature, no heat stored in the vessel, no mixing. "
+                     "The rate constants are inputs, not derived from vessel geometry. Not compared with measured cooling curves."),
+        specs=specs, check=_check_cooling,
+    )
+
+
+FAMILIES: Tuple[ModelFamily, ...] = (_strip_rolling(), _flow_network(), _buffer_store(), _feedback_control(), _newton_cooling())
 SPECS: Dict[str, Tuple[ModelFamily, ParamSpec]] = {}
 for _fam in FAMILIES:
     for _s in _fam.specs:

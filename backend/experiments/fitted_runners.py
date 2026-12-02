@@ -1,4 +1,4 @@
-"""Runners for the general fitted models (flow network, buffer store, feedback control). Stdlib only.
+"""Runners for the general fitted models (flow network, buffer store, feedback control, Newton cooling). Stdlib only.
 
 Every input is read from params with params[key]: these runners have no physical defaults, so a missing parameter is a
 KeyError, never a silently assumed value. Randomness comes only from random.Random(seed), and every arm of a model draws
@@ -352,3 +352,48 @@ def _feedback_control(params: dict, seed: int) -> Dict[str, Any]:
             "settled_within_horizon": 1.0 if settled else 0.0,
             "steady_state_error": _clean(abs(1.0 - sy[-1])) if stp["stable"] else DIVERGED,
             "stable": 1.0 if (reg["stable"] and stp["stable"]) else 0.0}
+
+
+# ------------------------------------------------------------------ Newton cooling of one object
+def cooling_curve(initial_temp: float, ambient_temp: float, rate: float, duration: float, step: float) -> List[float]:
+    """Temperatures at t = 0, step, 2 step, ... from dT/dt = -rate (T - ambient), integrated with classical RK4.
+    The exact solution is ambient + (initial - ambient) exp(-rate t); tests compare the two."""
+    n = int(round(duration / step))
+    T = float(initial_temp)
+    out = [T]
+    f = lambda x: -rate * (x - ambient_temp)
+    for _ in range(n):
+        k1 = f(T)
+        k2 = f(T + 0.5 * step * k1)
+        k3 = f(T + 0.5 * step * k2)
+        k4 = f(T + step * k3)
+        T += step / 6.0 * (k1 + 2.0 * k2 + 2.0 * k3 + k4)
+        out.append(T)
+    return out
+
+
+@runner("newton_cooling",
+        "One lumped object that loses heat to constant surroundings in proportion to the temperature difference (Newton's "
+        "law of cooling), integrated with fourth-order Runge-Kutta at the given step. The proposed arm adds a second "
+        "heat-loss rate to the present one. Time to the target is found by linear interpolation inside the step that "
+        "crosses it. No evaporation, radiation or convection that changes with temperature, no heat stored in the cup, "
+        "no stirring or mixing; the surroundings do not warm up.")
+def _newton_cooling(params: dict, seed: int) -> Dict[str, Any]:
+    arm = params["arm"]
+    if arm not in ("baseline", "proposed"):
+        raise ValueError("arm must be baseline or proposed")
+    rate = float(params["cooling_rate"]) + (float(params["added_cooling_rate"]) if arm == "proposed" else 0.0)
+    dt = float(params["sim_step"])
+    target = float(params["target_temp"])
+    curve = cooling_curve(params["initial_temp"], params["ambient_temp"], rate, params["sim_duration"], dt)
+    t_hit = None
+    if curve[0] <= target:
+        t_hit = 0.0
+    else:
+        for k in range(1, len(curve)):
+            if curve[k] <= target:
+                t_hit = (k - 1 + (curve[k - 1] - target) / (curve[k - 1] - curve[k])) * dt
+                break
+    return {"time_to_target": t_hit if t_hit is not None else (len(curve) - 1) * dt,
+            "reached_target": 1.0 if t_hit is not None else 0.0,
+            "final_temp": curve[-1], "total_rate": rate}
