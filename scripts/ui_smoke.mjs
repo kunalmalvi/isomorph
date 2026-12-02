@@ -5,6 +5,10 @@
 //   BASE=http://127.0.0.1:8765/ OUT=.scratch/ui-smoke node scripts/ui_smoke.mjs
 //
 // What it does: visits every nav page, runs the roller demo from the home page button, opens every run tab,
+// then exercises the parameter form (example parameters load into it, a non-numeric value is rejected client side,
+// a run without parameters shows "No fitted model", "Add these parameters" prefills empty rows on the Parameters tab,
+// the smoke test types values in, saves and reruns, and the hypothesis is then simulated with value bars), and runs
+// every phase 12 worked example from New discovery to its Validation and Parameters tabs.
 // saves full-page screenshots to $OUT, and fails (exit 1) on any console error, page error or CSP violation,
 // on score or fraction bars whose rendered width is not proportional to their value, on a literal "null" line,
 // on repeated caveat sentences, on oversized note boxes and on a visible focus outline around <main>.
@@ -24,6 +28,9 @@ const OUT = process.env.OUT || ".scratch/ui-smoke";
 const RUN_TIMEOUT = Number(process.env.RUN_TIMEOUT_MS || 180000);
 const DEMO_TITLE = "Reduce silver or copper strip thickness"; // data/demo/roller_problem.json title
 const DISCLAIMER_SENTENCE = "Simulation results come from simplified models with stated assumptions.";
+const FORM_EXAMPLE = "office_heating_demo"; // its text without parameters gives a 'No fitted model' close_feedback_loop
+const FORM_CONCEPT = "close_feedback_loop";
+const NEW_EXAMPLES = ["water_network_demo", "milk_buffer_demo", "office_heating_demo"];
 
 async function loadChromium() {
   if (process.env.PLAYWRIGHT_CORE) {
@@ -167,6 +174,116 @@ async function main() {
       await checkText(page, tab);
       await cspCheck(tab);
       await shot(page, "07-run-" + tab);
+    }
+
+    // ---------------------------------------------------------------- parameter form: no fit -> add parameters -> simulated
+    const examples = await page.evaluate(async () => (await (await fetch("/api/v1/examples")).json()).items);
+    const heat = examples.find((e) => e.id === FORM_EXAMPLE);
+    if (!heat) throw new Error("worked example " + FORM_EXAMPLE + " is not served by /api/v1/examples");
+    await go(page, "#/new");
+    await page.click(`button[data-example="${FORM_EXAMPLE}"]`);
+    await page.waitForTimeout(300);
+    const loaded = await page.$$eval("#param-details tr[data-param]", (els) => els.length);
+    if (loaded !== heat.parameters.records.length) fail(`new discovery: ${loaded} parameter rows shown for ${heat.parameters.records.length} example records`);
+    else ok(`new discovery: example loads its ${loaded} parameter records into the form`);
+    if (!/illustrative user inputs/i.test(await page.textContent("#param-details"))) fail("new discovery: example parameters are not labelled illustrative");
+    await checkText(page, "new discovery with parameters");
+    await cspCheck("new discovery with parameters");
+    await shot(page, "09-new-with-example-parameters");
+    // client-side validation stops a bad value before any request
+    await page.fill('#param-details tr[data-param="time_constant"] input[data-field="nominal"]', "abc");
+    await page.click('button[type="submit"]');
+    await page.waitForTimeout(300);
+    if (!/value must be a number/.test(await page.textContent("#param-details"))) fail("new discovery: a non-numeric value was not rejected in the form");
+    else ok("new discovery: non-numeric value rejected client side");
+    if (!/#\/new$/.test(page.url())) fail("new discovery: the form submitted despite an invalid parameter");
+    await shot(page, "10-new-invalid-parameter");
+    // run the same text with no parameters at all
+    await page.click("#clear-params");
+    await page.waitForTimeout(200);
+    if (await page.$$eval("#param-details tr[data-param]", (els) => els.length)) fail("new discovery: parameters were not removed");
+    await page.click('button[type="submit"]');
+    await page.waitForURL(/#\/run\/[^/]+\/progress/, { timeout: 30000 });
+    const formRun = page.url().replace(/\/progress$/, "");
+    await page.waitForFunction(() => /100% complete/.test(document.getElementById("app").innerText), null, { timeout: RUN_TIMEOUT });
+    await page.goto(formRun + "/validation", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const card = `.model-card[data-hypothesis$="-${FORM_CONCEPT}"]`;
+    if (!(await page.$(card))) throw new Error("no " + FORM_CONCEPT + " hypothesis in the run of " + FORM_EXAMPLE);
+    if (!/No fitted model for this problem/.test(await page.textContent(card))) fail("form run: " + FORM_CONCEPT + " was simulated without parameters");
+    if (await page.$(card + " .bar")) fail("form run: an untested hypothesis shows value bars");
+    ok("form run: " + FORM_CONCEPT + " is 'No fitted model' without parameters");
+    await shot(page, "11-validation-no-fitted-model");
+    await page.click(card + ' button.add-missing[data-model="feedback_control"]');
+    await page.waitForURL(/\/parameters$/, { timeout: 10000 });
+    await settle(page);
+    const prefilled = await page.$$eval("tr[data-param]", (els) => els.map((e) => e.dataset.param));
+    const needed = ["plant_gain", "time_constant", "dead_time", "sample_time", "horizon", "disturbance_sd", "disturbance_time_constant", "measurement_noise_sd"];
+    if (needed.some((n) => !prefilled.includes(n))) fail("parameters tab: missing rows were not added: " + needed.filter((n) => !prefilled.includes(n)).join(", "));
+    const empty = await page.$$eval('tr[data-param] input[data-field="nominal"]', (els) => els.every((e) => e.value === ""));
+    if (!empty) fail("parameters tab: a prefilled row already has a value (values must come from the user)");
+    else ok(`parameters tab: ${prefilled.length} empty rows added for the missing parameters`);
+    await cspCheck("parameters prefilled");
+    await shot(page, "12-parameters-prefilled");
+    const recs = Object.fromEntries(heat.parameters.records.map((r) => [r.name, r]));
+    for (const name of prefilled) {
+      const r = recs[name];
+      if (!r) { fail("parameters tab: no example value for " + name); continue; }
+      const sel = `tr[data-param="${name}"] `;
+      await page.fill(sel + 'input[data-field="nominal"]', String(r.nominal));
+      await page.fill(sel + 'input[data-field="low"]', String(r.low));
+      await page.fill(sel + 'input[data-field="high"]', String(r.high));
+      await page.fill(sel + 'input[data-field="unit"]', r.unit);
+      await page.fill(sel + 'input[data-field="source"]', "typed in by the UI smoke test from the worked example's illustrative values");
+    }
+    await page.click("#save-params");
+    await page.waitForURL(/\/progress$/, { timeout: 10000 });
+    await page.waitForFunction(() => /100% complete/.test(document.getElementById("app").innerText), null, { timeout: RUN_TIMEOUT });
+    await page.goto(formRun + "/validation", { waitUntil: "domcontentloaded" });
+    await settle(page);
+    const after = await page.textContent(card);
+    if (!/Parameters used/.test(after) || /No fitted model/.test(after)) fail("after saving parameters: " + FORM_CONCEPT + " is still not simulated");
+    else ok("after saving parameters: " + FORM_CONCEPT + " is simulated with the fitted model");
+    if (!/user input/.test(after)) fail("after saving parameters: provenance 'user input' is not shown");
+    const cardBars = await page.$$eval(card + " .bar[data-fill]", (els) => els.length);
+    if (cardBars < 1) fail(`after saving parameters: expected a value bar on the ${FORM_CONCEPT} card, found ${cardBars}`);
+    else ok(`after saving parameters: ${cardBars} value bar(s) on the ${FORM_CONCEPT} card`);
+    await checkBars(page, "validation after parameters", 1);
+    await checkText(page, "validation after parameters");
+    await cspCheck("validation after parameters");
+    await shot(page, "13-validation-after-parameters");
+    const sensing = `.model-card[data-hypothesis$="-add_sensing"]`;
+    if (await page.$(sensing)) {
+      const t = await page.textContent(sensing);
+      if (/No fitted model/.test(t) && !/needs: disturbance_measurement_sd\./.test(t)) fail("add_sensing should now list exactly disturbance_measurement_sd as missing: " + t.slice(0, 300));
+      else ok("add_sensing lists exactly the one parameter still missing");
+    }
+
+    // ---------------------------------------------------------------- every new worked example end to end
+    for (const ex of examples.filter((e) => NEW_EXAMPLES.includes(e.id))) {
+      await go(page, "#/new");
+      await page.click(`button[data-example="${ex.id}"]`);
+      await page.waitForTimeout(200);
+      await page.click('button[type="submit"]');
+      await page.waitForURL(/#\/run\/[^/]+\/progress/, { timeout: 30000 });
+      const u = page.url().replace(/\/progress$/, "");
+      await page.waitForFunction(() => /100% complete/.test(document.getElementById("app").innerText), null, { timeout: RUN_TIMEOUT });
+      await page.goto(u + "/validation", { waitUntil: "domcontentloaded" });
+      await settle(page);
+      const fitted = await page.$$eval(".model-card", (els) => els.filter((e) => /Parameters used/.test(e.innerText)).map((e) => e.dataset.hypothesis));
+      if (!fitted.length) fail(`${ex.id}: no hypothesis was simulated with a fitted model`);
+      else ok(`${ex.id}: simulated ${fitted.join(", ")}`);
+      if (!/ILLUSTRATIVE INPUTS/.test(await page.textContent("#app"))) fail(`${ex.id}: validation does not say the inputs are illustrative`);
+      if (ex.parameters.network && !/proposed/.test(await page.textContent(`.model-card[data-hypothesis="${fitted[0]}"] ul`))) fail(`${ex.id}: network summary does not mark the proposed edge`);
+      await checkBars(page, ex.id + " validation", 2);
+      await checkText(page, ex.id + " validation");
+      await cspCheck(ex.id + " validation");
+      await shot(page, "14-example-" + ex.id + "-validation");
+      await page.goto(u + "/parameters", { waitUntil: "domcontentloaded" });
+      await settle(page);
+      await checkText(page, ex.id + " parameters");
+      await cspCheck(ex.id + " parameters");
+      await shot(page, "15-example-" + ex.id + "-parameters");
     }
 
     // ---------------------------------------------------------------- narrow screen
