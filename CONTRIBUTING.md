@@ -9,7 +9,7 @@ git clone https://github.com/kunalmalvi/isomorph.git
 cd isomorph
 cd backend && python3 -m pytest tests -q -rs     # about 3.5 minutes
 ```
-Without FastAPI and SQLAlchemy installed, 2 tests are skipped (expected: 545 passed, 2 skipped). To run them too:
+Without FastAPI and SQLAlchemy installed, 2 tests are skipped (expected: 547 passed, 2 skipped). To run them too:
 ```bash
 pip install -r backend/requirements-dev.txt
 cd backend && python3 -m pytest tests -q -rs

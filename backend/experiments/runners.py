@@ -248,6 +248,23 @@ def roll_pass(h0: float, h1: float, width: float, R: float, mu: float, K: float,
             "bite_ok": dh <= max_draft + 1e-12, "strain_after": e_b}
 
 
+def roll_force_kn(h0: float, h1: float, width: float, R: float, mu: float, K: float, n: float) -> float:
+    """Roll force in kN for a first pass (e_prev = 0). Same arithmetic, in the same order, as roll_pass()["roll_force_kn"].
+
+    It skips the dict, torque and bite bookkeeping, so the gauge simulation (hundreds of thousands of calls per Monte
+    Carlo run) is faster. A test asserts the two agree exactly.
+    """
+    e_b = math.log(h0 / h1)
+    if e_b <= 0.0:
+        mean = K * e_b ** n
+    else:
+        mean = K * (e_b ** (n + 1) - 0.0 ** (n + 1)) / ((n + 1) * (e_b - 0.0))
+    sig = 1.155 * mean
+    L = math.sqrt(R * (h0 - h1))
+    p = sig * (1.0 + mu * L / (h0 + h1))
+    return (p * width * L) / 1000.0
+
+
 def _mat(params: dict) -> Dict[str, float]:
     m = params.get("material", "copper")
     if isinstance(m, dict):
@@ -300,7 +317,7 @@ def _strip_gauge(params: dict, seed: int) -> Dict[str, Any]:
         raise ValueError("mode must be open, feedback or feedforward")
 
     def force(h0, h1, Kf):
-        return roll_pass(h0, h1, width, R, mu, Kf, mat["n"])["roll_force_kn"]
+        return roll_force_kn(h0, h1, width, R, mu, Kf, mat["n"])
 
     def exit_for(S, h0, Kf):
         h1 = max(S, 0.05 * h0)

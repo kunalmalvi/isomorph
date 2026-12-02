@@ -181,3 +181,6 @@ How to read this:
 - nDCG@10 moved from 0.8324 to 0.8327 because of the narrower `load_sharing` rule (split and recombine), which changes derived dynamics of some held-out query graphs. MRR and hit rates did not move.
 - The roller score rose 0.2 points because "target" (from "the target reduction") is no longer an element. Weights and the score formula were not changed.
 - Domain detection reads vocabulary. On the 27 benchmark statements it is right 12 times; those texts often describe a system in another field's words on purpose, which is hard for a lexical classifier.
+
+## Speed of the gauge simulation
+`strip_rolling_gauge` called `roll_pass` (builds a dict, computes torque and bite data) about 6 million times per `run_demo()` through Monte Carlo and sensitivity runs. It now calls `roll_force_kn`, which does the same arithmetic in the same order and returns only the force. Tests assert exact equality with `roll_pass` and pin seeded rms deviations recorded before the change. Measured on one machine, single runs: `run_demo()` 8.45 s to 5.53 s; backend suite 211 s to 162 s. Matching speed was profiled and left alone (about 1.5 s for the whole tuning benchmark). No metric changed.
