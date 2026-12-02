@@ -213,3 +213,6 @@ The development set was used to tune; the held-out gain is aggregate only. CORRE
 - Everyday prose matches weakly: 5 of the 24 probes return no match. The main cause is that perception extracts little structure from everyday text. The held-out retrieval MRR of 0.975 does not describe this case.
 - Match strength labels are computation heuristics with unvalidated thresholds. The roller demo's best match (37.7) reads moderate with 1 of 6 relationships preserved.
 - See [trust.md](trust.md) for which sets are used for tuning and what is not independent.
+
+## Retrieval gate disclosure (match strength work)
+Held-out retrieval aggregates (nDCG@10 0.8327 and MRR) were also used as a go/no-go gate in the match ranking work: topological-damping variants were rejected because held-out nDCG@10 fell (0.8327 to 0.8322), and the no-anchor score factor was kept partly because held-out stayed unchanged. The held-out retrieval figures are therefore no longer a clean estimate either. The everyday probe set (24 queries, author-labelled, tuned on) is the only set where ranking changes were meant to be judged, and it moved by 0.0006 MRR.
