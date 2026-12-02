@@ -9,7 +9,10 @@
 // a run without parameters shows "No fitted model", "Add these parameters" prefills empty rows on the Parameters tab,
 // the smoke test types values in, saves and reruns, and the hypothesis is then simulated with value bars), and runs
 // every phase 12 worked example from New discovery to its Validation and Parameters tabs.
-// saves full-page screenshots to $OUT, and fails (exit 1) on any console error, page error or CSP violation,
+// Phase 13: screenshots at desktop (1440), tablet (820) and mobile (390) widths for home (empty and with runs), New
+// discovery, every run tab and the knowledge library; checks that no two text labels inside the network and
+// isomorphism SVGs overlap (bounding-box intersection) and that the home page counts equal GET /api/v1/overview.
+// It saves full-page screenshots to $OUT, and fails (exit 1) on any console error, page error or CSP violation,
 // on score or fraction bars whose rendered width is not proportional to their value, on a literal "null" line,
 // on repeated caveat sentences, on oversized note boxes and on a visible focus outline around <main>.
 //
@@ -19,6 +22,7 @@
 //   PLAYWRIGHT_CORE  directory to resolve "playwright-core" from (default: a normal import)
 //   CHROME           browser executable (default: Playwright's own); a headless shell build works
 //   RUN_TIMEOUT_MS   how long to wait for the demo run (default 180000)
+//   DOCS_DIR         if set, also save small desktop viewport JPEGs for the README there (docs/images)
 import { createRequire } from "node:module";
 import fs from "node:fs";
 import path from "node:path";
@@ -31,6 +35,8 @@ const DISCLAIMER_SENTENCE = "Simulation results come from simplified models with
 const FORM_EXAMPLE = "office_heating_demo"; // its text without parameters gives a 'No fitted model' close_feedback_loop
 const FORM_CONCEPT = "close_feedback_loop";
 const NEW_EXAMPLES = ["water_network_demo", "milk_buffer_demo", "office_heating_demo"];
+const WIDTHS = [["desktop", 1440, 900], ["tablet", 820, 1180], ["mobile", 390, 844]];
+const RUN_TABS = ["progress", "matches", "transformations", "hypotheses", "validation", "parameters", "report"];
 
 async function loadChromium() {
   if (process.env.PLAYWRIGHT_CORE) {
@@ -50,10 +56,18 @@ async function shot(page, name) {
   ok("screenshot " + file);
 }
 
+/** With DOCS_DIR set, also save a small viewport-only JPEG for the README (desktop only). */
+async function docShot(page, name) {
+  if (!process.env.DOCS_DIR) return;
+  fs.mkdirSync(process.env.DOCS_DIR, { recursive: true });
+  await page.screenshot({ path: path.join(process.env.DOCS_DIR, name + ".jpg"), type: "jpeg", quality: 80 });
+  ok("docs screenshot " + name);
+}
+
 async function settle(page) {
   await page.waitForLoadState("networkidle").catch(() => {});
   await page.waitForFunction(() => !document.querySelector("#app .skeleton"), null, { timeout: 30000 }).catch(() => {});
-  await page.waitForTimeout(600); // bar width transition is 0.4 s
+  await page.waitForTimeout(1000); // bar width transition is 0.4 s, mapping lines draw in over 0.9 s
 }
 
 async function go(page, hash) {
@@ -91,6 +105,44 @@ async function checkText(page, where) {
   }
 }
 
+/** No two text labels inside a labelled SVG (network drawing, isomorphism view) may intersect on screen. */
+async function checkLabels(page, where, minSvgs = 0) {
+  const res = await page.$$eval("svg[data-labels]", (svgs) => svgs.filter((s) => s.getBoundingClientRect().width > 0).map((s) => {
+    const boxes = [...s.querySelectorAll("text")].filter((t) => t.textContent.trim()).map((t) => {
+      const r = t.getBoundingClientRect();
+      return { t: t.textContent, x: r.left, y: r.top, w: r.width, h: r.height };
+    });
+    const hits = [];
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i], b = boxes[j], e = 0.5; // half a pixel of tolerance for anti-aliasing
+      if (a.x + e < b.x + b.w && b.x + e < a.x + a.w && a.y + e < b.y + b.h && b.y + e < a.y + a.h) hits.push(a.t + " / " + b.t);
+    }
+    return { cls: s.getAttribute("class"), n: boxes.length, hits };
+  }));
+  if (res.length < minSvgs) return fail(`${where}: expected at least ${minSvgs} labelled drawings, found ${res.length}`);
+  let bad = 0;
+  for (const r of res) for (const h of r.hits) { bad++; fail(`${where}: labels overlap in ${r.cls}: ${h}`); }
+  if (!bad && res.length) ok(`${where}: ${res.length} drawings, ${res.reduce((s, r) => s + r.n, 0)} labels, none overlap`);
+}
+
+/** The home page counts must be the numbers GET /api/v1/overview returns. */
+async function checkHomeCounts(page, where) {
+  const api = await page.evaluate(async () => (await (await fetch("/api/v1/overview")).json()).counts);
+  const want = { investigations: api.investigations, experiments: api.experiments, supported: api.hypotheses.supported, refuted: api.hypotheses.refuted,
+    inconclusive: api.hypotheses.inconclusive, untested: api.hypotheses.untested };
+  const got = await page.$$eval("[data-count]", (els) => Object.fromEntries(els.map((e) => [e.dataset.count, Number(e.querySelector("b").textContent.replace(/[^0-9]/g, ""))])));
+  const diff = Object.keys(want).filter((k) => got[k] !== want[k]);
+  if (diff.length) fail(`${where}: home counts differ from the API: ` + diff.map((k) => `${k} shows ${got[k]}, API ${want[k]}`).join("; "));
+  else ok(`${where}: home counts equal the API (${JSON.stringify(want)})`);
+  return want;
+}
+
+async function openFirstMatch(page) {
+  await page.$eval("details.match", (d) => { d.open = true; });
+  await page.waitForFunction(() => document.querySelector("details.match svg.isograph"), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForTimeout(1000); // mapping lines draw in over 0.9 s
+}
+
 async function main() {
   fs.mkdirSync(OUT, { recursive: true });
   const chromium = await loadChromium();
@@ -112,6 +164,18 @@ async function main() {
   };
 
   try {
+    // ---------------------------------------------------------------- home without runs, three widths
+    for (const [label, w, hgt] of WIDTHS) {
+      await page.setViewportSize({ width: w, height: hgt });
+      await go(page, "#/");
+      await checkHomeCounts(page, "home empty " + label);
+      if (await page.$$eval("[data-start-example]", (els) => els.length) !== 4) fail("home empty: expected 4 worked example cards");
+      if (!/No finished investigation yet/.test(await page.textContent("#app"))) fail("home empty: no honest empty state for the featured isomorphism");
+      await cspCheck("home empty " + label);
+      await shot(page, "00-home-empty-" + label);
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
+
     // ---------------------------------------------------------------- nav pages
     for (const [hash, name] of [["#/", "01-home"], ["#/new", "02-new"], ["#/knowledge", "03-knowledge"], ["#/learning", "04-learning"], ["#/settings", "05-settings"]]) {
       await go(page, hash);
@@ -127,6 +191,10 @@ async function main() {
     await page.click("#app a.card.link");
     await settle(page);
     if (!(await page.$("#app .card h2"))) fail("knowledge detail did not open");
+    await checkLabels(page, "knowledge detail", 1);
+    const kglyphs = await page.$$eval("#app a.kcard svg.glyph", (els) => els.length);
+    if (kglyphs < 100) fail(`knowledge: only ${kglyphs} fingerprint glyphs in the list`);
+    else ok(`knowledge: ${kglyphs} fingerprint glyphs`);
     await cspCheck("knowledge detail");
     await shot(page, "03b-knowledge-detail");
 
@@ -155,9 +223,9 @@ async function main() {
       await page.goto(runUrl + "/" + tab, { waitUntil: "domcontentloaded" });
       await settle(page);
       if (tab === "matches") {
-        await page.click("details.match > summary");
-        await page.waitForTimeout(600);
+        await openFirstMatch(page);
         await checkBars(page, "matches", 6);
+        await checkLabels(page, "matches", 1);
       }
       if (tab === "validation") {
         const fitted = await page.$$eval(".model-card", (els) => els.filter((e) => /Parameters used/.test(e.innerText)).length);
@@ -260,6 +328,7 @@ async function main() {
     }
 
     // ---------------------------------------------------------------- every new worked example end to end
+    let waterRun = null;
     for (const ex of examples.filter((e) => NEW_EXAMPLES.includes(e.id))) {
       await go(page, "#/new");
       await page.click(`button[data-example="${ex.id}"]`);
@@ -276,6 +345,7 @@ async function main() {
       if (!/ILLUSTRATIVE INPUTS/.test(await page.textContent("#app"))) fail(`${ex.id}: validation does not say the inputs are illustrative`);
       if (ex.parameters.network && !/proposed/.test(await page.textContent(`.model-card[data-hypothesis="${fitted[0]}"] ul`))) fail(`${ex.id}: network summary does not mark the proposed edge`);
       await checkBars(page, ex.id + " validation", 2);
+      await checkLabels(page, ex.id + " validation", ex.parameters.network ? 1 : 0);
       await checkText(page, ex.id + " validation");
       await cspCheck(ex.id + " validation");
       await shot(page, "14-example-" + ex.id + "-validation");
@@ -284,15 +354,61 @@ async function main() {
       await checkText(page, ex.id + " parameters");
       await cspCheck(ex.id + " parameters");
       await shot(page, "15-example-" + ex.id + "-parameters");
+      if (ex.id === "water_network_demo") waterRun = u;
     }
+
+    // ---------------------------------------------------------------- home with runs, featured isomorphism, three widths
+    for (const [label, w, hgt] of WIDTHS) {
+      await page.setViewportSize({ width: w, height: hgt });
+      await go(page, "#/");
+      await checkHomeCounts(page, "home " + label);
+      const rows = await page.$$eval(".runrow", (els) => els.map((e) => ({ glyph: !!e.querySelector("svg.glyph"), score: e.querySelector(".rscore").textContent })));
+      if (!rows.length || rows.some((r) => !r.glyph)) fail(`home ${label}: every finished investigation should show a fingerprint glyph`);
+      if (!(await page.$(".hero svg.isograph"))) fail(`home ${label}: no isomorphism view for the latest finished investigation`);
+      await checkLabels(page, "home " + label, 1);
+      await cspCheck("home " + label);
+      await shot(page, "20-home-" + label);
+      if (label === "desktop") await docShot(page, "ui-home");
+    }
+    // the featured view draws exactly the recorded pairs of the newest finished run's top match
+    const feat = await page.evaluate(async () => (await (await fetch("/api/v1/overview")).json()).featured);
+    const links = await page.$$eval(".hero line.iso-link", (els) => els.length);
+    if (links !== feat.match.mapping.node_pairs.length) fail(`home: ${links} mapping links drawn for ${feat.match.mapping.node_pairs.length} recorded pairs`);
+    else ok(`home: featured isomorphism draws the ${links} recorded element pairs`);
+
+    // ---------------------------------------------------------------- every page and run tab at tablet and mobile width
+    for (const [label, w, hgt] of WIDTHS) {
+      await page.setViewportSize({ width: w, height: hgt });
+      await go(page, "#/new");
+      await cspCheck("new " + label);
+      await shot(page, "21-new-" + label);
+      for (const tab of RUN_TABS) {
+        await page.goto(waterRun + "/" + tab, { waitUntil: "domcontentloaded" });
+        await settle(page);
+        if (tab === "matches") await openFirstMatch(page);
+        if (!/Closest analog/.test(await page.textContent("#finding"))) fail(`run ${label} ${tab}: the summary sentence does not state the closest analog`);
+        if (await page.$$eval(".rail li", (els) => els.length) !== 9) fail(`run ${label} ${tab}: stage rail does not show 9 stages`);
+        await checkLabels(page, `run ${label} ${tab}`, tab === "matches" || tab === "validation" || tab === "parameters" ? 1 : 0);
+        await checkText(page, `run ${label} ${tab}`);
+        await cspCheck(`run ${label} ${tab}`);
+        await shot(page, `22-run-${tab}-${label}`);
+        if (label === "desktop" && tab === "matches") { await page.$eval("details.match", (d) => d.scrollIntoView()); await page.evaluate(() => window.scrollBy(0, -170)); await docShot(page, "ui-run-matches"); }
+        if (label === "desktop" && tab === "validation") { await page.$eval("svg.netgraph", (d) => d.scrollIntoView({ block: "center" })); await docShot(page, "ui-run-validation"); }
+      }
+      await go(page, "#/knowledge");
+      await cspCheck("knowledge " + label);
+      await shot(page, "23-knowledge-" + label);
+      if (label === "desktop") await docShot(page, "ui-knowledge");
+    }
+    await page.setViewportSize({ width: 1440, height: 900 });
 
     // ---------------------------------------------------------------- narrow screen
     await page.setViewportSize({ width: 390, height: 844 });
     await page.goto(runUrl + "/matches", { waitUntil: "domcontentloaded" });
     await settle(page);
-    await page.click("details.match > summary");
-    await page.waitForTimeout(600);
+    await openFirstMatch(page);
     await checkBars(page, "mobile matches", 6);
+    await checkLabels(page, "mobile matches", 1);
     await cspCheck("mobile matches");
     await shot(page, "08-mobile-matches");
   } catch (e) {

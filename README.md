@@ -11,13 +11,22 @@ Default mode is deterministic and offline. No API key and no network are needed.
 git clone https://github.com/kunalmalvi/isomorph.git && cd isomorph
 python3 ./isomorph serve
 ```
-The app opens in your browser at http://localhost:8765. It needs no install, no Docker, no Node and no Postgres. Data is kept in `~/.isomorph` (set `ISOMORPH_HOME` to move it). On a fresh start, click "Load the roller demo" to see a full run in seconds.
+The app opens in your browser at http://localhost:8765. It needs no install, no Docker, no Node and no Postgres. Data is kept in `~/.isomorph` (set `ISOMORPH_HOME` to move it). On a fresh start, click one of the four worked examples on the home page to see a full run in seconds.
 
 Run it from a checkout. A plain `pip install .` (wheel) ships the code but not the `data/` knowledge files, so `serve` and `doctor` report an error; use `pip install -e .` (what `./install.sh` does) or set `ISOMORPH_DATA_DIR`. `restore` and `reset` refuse to run while a server uses the same data directory; stop the server first. Without a token the server only answers requests addressed to localhost and rejects cross-origin and non-JSON writes.
 
 Optional: `./install.sh` creates `.venv` and installs an `isomorph` command (`.venv/bin/isomorph serve`). `make run`, `make test`, `make doctor` and `make backup` are shortcuts. `python3 ./isomorph doctor` checks your setup, `backup` and `restore` manage the database, and `analyze "your problem text"` prints a report without the UI.
 
 > **Read the status section first.** The zero-dependency app (stdlib HTTP server, SQLite, bundled web UI, CLI) is tested by running it. The bundled UI is checked in headless Chromium by `scripts/ui_smoke.mjs` (every page, the roller demo through the UI, no console errors or CSP violations, bar widths proportional to values); what the script does not click is not browser-verified. The older FastAPI, Next.js and Postgres stack below is optional and still UNVERIFIED. See [What is complete, incomplete and unverified](#status).
+
+## Screenshots
+Desktop screenshots of the bundled UI, taken by `scripts/ui_smoke.mjs` (with `DOCS_DIR=docs/images`) on the four worked examples. The visual language is described in [docs/design-system.md](docs/design-system.md).
+
+| Home: latest finding as an isomorphism view, totals from `/api/v1/overview` | Matches: problem structure, analog structure and the recorded element pairs |
+|---|---|
+| ![Home page](docs/images/ui-home.jpg) | ![Matches tab](docs/images/ui-run-matches.jpg) |
+| **Validation: fitted flow model, network drawn with label collision avoidance** | **Knowledge library: one fingerprint glyph per system** |
+| ![Validation tab](docs/images/ui-run-validation.jpg) | ![Knowledge library](docs/images/ui-knowledge.jpg) |
 
 ## Honest limits
 - Perception is keyword and sentence-pattern based. Unusual wording can be missed, so check the extracted structure in the Progress tab and edit it.

@@ -273,6 +273,18 @@ class Handler(BaseHTTPRequestHandler):
                                     "auth_required": bool(app.config.token), "max_body_bytes": app.config.max_body_bytes,
                                     "knowledge": knowledge_summary(app.kb), "decisions": list(DECISIONS), "roles": list(ROLES)})
 
+        if path == "/overview" and method == "GET":
+            from .overview import overview
+            try:
+                n = int(q.get("recent", 8))
+            except ValueError:
+                raise ValidationFailed("recent must be an integer")
+            if not 0 <= n <= 50:
+                raise ValidationFailed("recent must be 0..50")
+            return self._json(200, dict(overview(app.store, app.kb, n), knowledge=knowledge_summary(app.kb)))
+        if path == "/fingerprint-schema" and method == "GET":
+            from .overview import fingerprint_schema
+            return self._json(200, fingerprint_schema())
         if path == "/examples" and method == "GET":
             return self._json(200, {"items": app.examples()})
         if path == "/models" and method == "GET":
@@ -295,13 +307,18 @@ class Handler(BaseHTTPRequestHandler):
             only_mech = path == "/mechanisms"
             items = [s for s in app.kb.systems if (not only_mech or s.id in app.kb.mechanism_ids)
                      and (not dom or s.domain == dom) and (not text or text in (s.name + " " + s.summary).lower())]
-            return self._json(200, _page([_system_summary(s) for s in items], q))
+            from .overview import system_glyph
+            eng = app.kb.engine()
+            page = _page(items, q)
+            page["items"] = [dict(_system_summary(s), glyph=system_glyph(eng, s.id)) for s in page["items"]]
+            return self._json(200, page)
         g = m(r"/knowledge-systems/([A-Za-z0-9_.:-]{1,100})", path)
         if g and method == "GET":
             s = app.kb.by_id.get(g[0])
             if s is None:
                 raise NotFound("knowledge system not found")
-            return self._json(200, s.to_dict())
+            from .overview import system_glyph
+            return self._json(200, dict(s.to_dict(), glyph=system_glyph(app.kb.engine(), s.id)))
 
         # learning loop (evidence, gated cycles, versions, rollback). No AI call is made by any of these.
         if path == "/learning" and method == "GET":

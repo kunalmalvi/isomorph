@@ -6,6 +6,8 @@ import {
   filterSystems, mergeHypotheses, parseRoute, LEARNING_LIMITS, gateRows, versionStatusText, correctableEntities, learnableTerm,
   PARAM_KINDS, PARAM_CONFIDENCES, PARAM_LIMITS, KIND_TEXT, specIndex, validateRecordRow, validateNetwork, formToParameters,
   parametersToForm, missingParameters, addMissingRows, provenanceText,
+  domainInfo, glyphFromFingerprint, glyphGeometry, glyphText, layoutIsomorphism, placeLabels, groupShared, findingSegments,
+  STAGE_SHORT, DOMAINS,
 } from "./lib.js";
 
 const API = "/api/v1";
@@ -65,6 +67,152 @@ function fill(frac) {
 function notice(text, tone = "") {
   return h("div", { class: "notice " + tone, role: tone === "bad" ? "alert" : null, text });
 }
+const reducedMotion = () => window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+// ---------------------------------------------------------------- design system components
+// Domain chip: colour swatch plus a text label, so the domain is never shown by colour alone.
+function domainChip(id, full = true) {
+  const d = domainInfo(id);
+  return h("span", { class: "chip " + d.cls, title: d.name }, h("span", { class: "abbr", text: d.abbr }), full ? h("span", { class: "dname", text: d.name }) : null);
+}
+// Outcome word with a symbol (shape and text carry the meaning, colour only repeats it).
+// Drawn as SVG so the shapes render even where the system fonts lack these characters.
+const OUTCOME_SYM = { supported: "✓", refuted: "✕", inconclusive: "≈", untested: "○" };
+const SYM_PATH = { supported: "M2.5 6.5 5 9l4.5-6", refuted: "M3 3l6 6M9 3 3 9", inconclusive: "M2 4.6c1.3-1.2 2.7-1.2 4 0s2.7 1.2 4 0M2 8.2c1.3-1.2 2.7-1.2 4 0s2.7 1.2 4 0", untested: null };
+function symIcon(o) {
+  const el = svg("svg", { class: "symi", viewBox: "0 0 12 12", width: "12", height: "12", "aria-hidden": "true" });
+  if (SYM_PATH[o]) el.append(svg("path", { d: SYM_PATH[o] }));
+  else el.append(svg("circle", { cx: "6", cy: "6", r: "3.6" }));
+  return el;
+}
+const OUTCOME_TONE = { supported: "ok", refuted: "bad", inconclusive: "warn", untested: "mute" };
+const outcomePill = (o, prefix = "") => h("span", { class: "pill " + (OUTCOME_TONE[o] || "mute") }, symIcon(o), prefix + o);
+function scoreBar(score, domain) {
+  const f = Math.max(0, Math.min(1, (Number(score) || 0) / 100));
+  return h("div", { class: "bar dc mbar " + domainInfo(domain).cls, role: "img", "aria-label": "score " + fmtScore(score) + " of 100", "data-fill": String(f) }, fill(f));
+}
+
+let schemaCache = null;
+async function loadSchema() {
+  if (!schemaCache) schemaCache = await api("GET", "/fingerprint-schema");
+  return schemaCache;
+}
+
+// Structural fingerprint glyph. Shape: the 12 topological features as spokes. Ring: dynamics tags (ticks) and
+// constraint tags (dots) at fixed angles, filled when present. Fill colour: the domain. See docs/design-system.md.
+function glyphSvg(glyph, schema, domain, size = 48) {
+  if (!glyph || !schema) return h("span", { class: "glyph-empty", role: "img", "aria-label": "No structural fingerprint yet" });
+  const g = glyphGeometry(glyph, schema, size);
+  const label = glyphText(glyph) + " Domain: " + domainInfo(domain).name + ".";
+  const el = svg("svg", { class: "glyph " + domainInfo(domain).cls, width: size, height: size, viewBox: `0 0 ${size} ${size}`, role: "img", "aria-label": label },
+    svg("title", {}, label), svg("circle", { class: "g-ring", cx: g.c, cy: g.c, r: g.ring }));
+  if (size >= 80) for (const [x1, y1, x2, y2] of g.spokes) el.append(svg("line", { class: "g-spoke", x1, y1, x2, y2 }));
+  el.append(svg("polygon", { class: "g-shape", points: g.points.map((p) => p[0].toFixed(1) + "," + p[1].toFixed(1)).join(" ") }));
+  const k = size / 64;
+  for (const m of g.marks) {
+    if (!m.present) { el.append(svg("circle", { class: "g-off", cx: m.x.toFixed(1), cy: m.y.toFixed(1), r: (0.9 * k).toFixed(2) })); continue; }
+    if (m.kind === "dynamic") {
+      const dx = Math.cos(m.angle) * 3.2 * k, dy = Math.sin(m.angle) * 3.2 * k;
+      el.append(svg("line", { class: "g-dyn", x1: (m.x - dx).toFixed(1), y1: (m.y - dy).toFixed(1), x2: (m.x + dx).toFixed(1), y2: (m.y + dy).toFixed(1) }, svg("title", {}, "dynamics: " + m.tag)));
+    } else el.append(svg("circle", { class: "g-con", cx: m.x.toFixed(1), cy: m.y.toFixed(1), r: (2.3 * k).toFixed(2) }, svg("title", {}, "constraint: " + m.tag)));
+  }
+  return el;
+}
+function glyphLegend(glyph, schema, domain) {
+  return h("div", { class: "glyph-legend" }, glyphSvg(glyph, schema, domain, 120),
+    h("div", {}, h("p", { class: "eyebrow", text: "Structural fingerprint" }),
+      h("ul", {},
+        h("li", { text: "Shape: 12 graph features from the fingerprint (size, density, degrees, cycles, loops, depth, betweenness, motifs), clockwise from the top." }),
+        h("li", { text: "Ticks: dynamics tags present (" + (glyph.dynamics.join(", ").replace(/_/g, " ") || "none") + ")." }),
+        h("li", { text: "Dots: constraint tags present (" + (glyph.constraints.join(", ").replace(/_/g, " ") || "none") + ")." }),
+        h("li", { text: "Colour: the domain (" + domainInfo(domain).name + ")." }))));
+}
+
+const trunc = (t, n) => (t.length > n ? t.slice(0, n - 1) + "…" : t);
+// The isomorphism view: the problem's structure (left) and the analog's structure (right), each relationship an arc on
+// the outer side, and each recorded element mapping a link between the two. Everything drawn comes from the stored
+// structural model, the knowledge-base graph and the mapping the engine recorded.
+function isoView(problem, analog, mapping, info, opts = {}) {
+  const narrow = (opts.width || window.innerWidth) < 640;
+  const cfg = narrow ? { pill: 124, gap: 40, arc: 24, rowH: 30 } : { pill: 172, gap: 150, arc: 60, rowH: 30 };
+  const g = layoutIsomorphism(problem, analog, mapping, Object.assign(cfg, opts.maxUnmapped !== undefined ? { maxUnmapped: opts.maxUnmapped } : {}));
+  const chars = Math.floor((cfg.pill - 14) / (narrow ? 7.3 : 6.6));
+  const pd = domainInfo(info.problemDomain), ad = domainInfo(info.analogDomain);
+  const label = "Problem structure (" + (problem.nodes || []).length + " elements, " + (problem.edges || []).length + " relationships) next to " + info.analogName +
+    " (" + ad.name + ", " + (analog.nodes || []).length + " elements). " + g.pairs + " element pairs mapped; " + g.preserved + " of " + g.problemEdges + " relationships preserved.";
+  const el = svg("svg", { class: "isograph" + (narrow ? " narrow" : "") + (opts.animate && !reducedMotion() ? " iso-draw" : ""), viewBox: `0 0 ${g.width} ${g.height}`, role: "img", "aria-label": label, "data-labels": "1" });
+  el.append(svg("title", {}, label));
+  el.append(svg("defs", {}, ["L", "R"].map((side) => svg("marker", { id: "iso-ar-" + side + (opts.uid || ""), viewBox: "0 0 8 8", refX: "7", refY: "4", markerWidth: "5", markerHeight: "5", orient: "auto-start-reverse" },
+    svg("path", { d: "M0,0 L8,4 L0,8 z", class: "net-arrow" })))));
+  const gl = svg("g", { class: pd.cls }), gr = svg("g", { class: ad.cls });
+  for (const a of g.arcs) {
+    (a.side === "L" ? gl : gr).append(svg("path", { class: "iso-arc " + a.status, d: a.d, "marker-end": `url(#iso-ar-${a.side}${opts.uid || ""})` },
+      svg("title", {}, a.source + " " + (a.relation || "").replace(/_/g, " ") + " " + a.target + " (" + a.status + ")")));
+  }
+  const gm = svg("g", {});
+  for (const l of g.links) {
+    gm.append(svg("line", { class: "iso-link", x1: l.x1 + 2, x2: l.x2 - 2, y1: l.y, y2: l.y, "stroke-width": (1.2 + 3.5 * l.score).toFixed(2), "stroke-opacity": (0.45 + 0.55 * l.score).toFixed(2) },
+      svg("title", {}, l.from + " maps to " + l.to + ", pair score " + fmtScore(l.score, 2))));
+    if (!narrow) gm.append(svg("text", { class: "iso-score", x: (l.x1 + l.x2) / 2, y: l.y - 5, "text-anchor": "middle" }, fmtScore(l.score, 2)));
+  }
+  for (const n of g.nodes) {
+    (n.side === "L" ? gl : gr).append(svg("g", { class: "iso-node" + (n.mapped ? "" : " un"), transform: `translate(${n.x},${n.y - 11})` },
+      svg("title", {}, n.label + " (" + (n.role || "no role") + ")" + (n.mapped ? "" : ", not mapped")),
+      svg("rect", { width: n.w, height: 22, rx: 6 }),
+      svg("text", { x: 8, y: 15 }, trunc(n.label, chars))));
+  }
+  el.append(gl, gr, gm);
+  el.style.maxWidth = Math.round(g.width * (opts.scale || 1.15)) + "px";
+  const list = h("details", { class: "more" }, h("summary", { text: "Mapping as text" }),
+    g.pairs ? h("ul", { class: "plain" }, (mapping.node_pairs || []).map(([s, t, sc]) => h("li", {}, h("span", { class: "mono", text: s + " ↔ " + t }), h("span", { class: "muted", text: " pair score " + fmtScore(sc, 2) }))))
+      : h("p", { class: "muted", text: "No element pairs were recorded." }));
+  return h("figure", { class: "iso m0" },
+    h("figcaption", { class: "iso-head" },
+      h("div", {}, h("span", { class: "eyebrow", text: info.problemTitle || "Your problem" }), domainChip(info.problemDomain)),
+      h("div", { class: "mid num", text: g.pairs + " pairs · " + g.preserved + "/" + g.problemEdges + " relations kept" }),
+      h("div", { class: "right" }, h("b", { text: info.analogName }), domainChip(info.analogDomain))),
+    el,
+    g.hiddenL || g.hiddenR ? h("p", { class: "iso-empty", text: [g.hiddenL ? g.hiddenL + " more problem elements" : "", g.hiddenR ? g.hiddenR + " more analog elements" : ""].filter(Boolean).join(" and ") +
+      " without a counterpart are not drawn here; the investigation's Matches tab shows the full structures." }) : null,
+    g.pairs ? null : h("p", { class: "iso-empty", text: "No problem element maps onto this analog: every role-compatible pair was rejected because its relationships disagree. The two structures are shown without links." }),
+    h("div", { class: "iso-key", "aria-hidden": "true" },
+      h("span", {}, h("i", { class: "link" }), "mapped pair (width = pair score)"),
+      h("span", {}, h("i"), "relationship kept by the mapping"),
+      h("span", {}, h("i", { class: "dash" }), "relationship not carried over"),
+      h("span", { text: "dashed box = element without a counterpart" })),
+    list);
+}
+function structureView(graph, domain, name) {
+  const g = layoutIsomorphism(graph, { nodes: [], edges: [] }, null, { single: true, pill: 200, arc: 70, rowH: 30 });
+  const d = domainInfo(domain);
+  const el = svg("svg", { class: "isograph", viewBox: `0 0 ${g.width} ${g.height}`, role: "img", "data-labels": "1",
+    "aria-label": name + ": " + (graph.nodes || []).length + " elements and " + (graph.edges || []).length + " relationships" },
+    svg("defs", {}, svg("marker", { id: "iso-ar-S", viewBox: "0 0 8 8", refX: "7", refY: "4", markerWidth: "5", markerHeight: "5", orient: "auto-start-reverse" }, svg("path", { d: "M0,0 L8,4 L0,8 z", class: "net-arrow" }))));
+  const gg = svg("g", { class: d.cls });
+  for (const a of g.arcs) gg.append(svg("path", { class: "iso-arc", d: a.d, "marker-end": "url(#iso-ar-S)" }, svg("title", {}, a.source + " " + (a.relation || "").replace(/_/g, " ") + " " + a.target)));
+  for (const n of g.nodes.filter((x) => x.side === "L")) {
+    gg.append(svg("g", { class: "iso-node", transform: `translate(${n.x},${n.y - 11})` }, svg("title", {}, n.label + " (" + (n.role || "no role") + ")"),
+      svg("rect", { width: n.w, height: 22, rx: 6 }), svg("text", { x: 8, y: 15 }, trunc(n.label + (n.role ? " · " + n.role : ""), 28))));
+  }
+  el.append(gg);
+  el.style.maxWidth = Math.round(g.width * 1.1) + "px";
+  return el;
+}
+
+/** Facts for the run summary sentence, read from the stored stage outputs. */
+function runFacts(rn) {
+  const out = (name) => { const s = rn.stages.find((x) => x.name === name); return s && s.status === "done" ? s.output : null; };
+  const m = out("structural_matching"), v = out("validation");
+  const top = m && m.matches && m.matches.length ? m.matches[0] : null;
+  let outcomes = null;
+  if (v) {
+    outcomes = { supported: 0, refuted: 0, inconclusive: 0, untested: 0 };
+    for (const x of v.validations || []) if (x.outcome in outcomes) outcomes[x.outcome] += 1;
+  }
+  return { status: rn.status, top_match: top ? { system_id: top.system_id, system_name: top.system_name, domain: top.domain, score: top.score } : null, outcomes,
+    stages_done: rn.stages.filter((s) => s.status === "done").length, stages_total: rn.stages.length };
+}
+const segments = (segs) => segs.map(([t, b]) => (b ? h("b", { text: t }) : t));
 
 // ---------------------------------------------------------------- API
 class ApiError extends Error {
@@ -134,6 +282,7 @@ async function route() {
   cleanup = [];
   const r = parseRoute(location.hash);
   setNav(r.name === "run" ? "home" : r.name);
+  window.scrollTo(0, 0);
   mount(loading());
   document.title = "ISOMORPH";
   try {
@@ -168,48 +317,114 @@ async function startRun(text, title, parameters) {
   location.hash = "#/run/" + res.id + "/progress";
 }
 
-async function viewHome() {
-  const data = await api("GET", "/discoveries?limit=50");
-  document.title = "Investigations | ISOMORPH";
-  const list = h("div", { class: "grid" });
-  const body = h("div");
-  const header = h("div", { class: "row spread" },
-    h("div", {}, h("h1", { text: "Investigations" }), h("p", { class: "sub", text: "Each investigation turns a problem into ranked cross-domain analogies and testable hypotheses." })),
-    h("a", { class: "btn primary", href: "#/new", text: "New discovery" }));
-  mount(header, body, disclaimer());
+function exampleMeta(ex) {
+  const p = ex.parameters || {};
+  const nrec = (p.records || []).length + (p.network ? (p.network.nodes || []).filter((n) => n.type !== "junction").length + (p.network.edges || []).length : 0);
+  return [pill(nrec + " parameters" + (p.network ? " + network" : "")), ex.illustrative ? pill("illustrative inputs", "warn") : pill("labelled records", "run")];
+}
+const firstSentence = (t) => { const m = String(t || "").match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(t || "")).trim(); };
 
-  function draw(d) {
-    clear(body);
-    if (!d.items.length) {
-      body.append(h("div", { class: "empty" },
-        h("h2", { text: "Start with a worked example" }),
-        h("p", { class: "muted", text: "Load the roller demo to see every stage on a real problem in a few seconds, or describe your own problem." }),
-        h("div", { class: "row center" },
-          h("button", { class: "primary", id: "demo", text: "Load the roller demo", onclick: async (e) => {
-            e.target.disabled = true;
-            try {
-              const ex = (await api("GET", "/examples")).items.find((x) => x.id === DEMO_ID);
-              if (!ex) throw new Error("The roller demo data (data/demo/roller_problem.json) was not found on the server.");
-              await startRun(ex.statement, ex.title, ex.parameters);
-            } catch (err) { e.target.disabled = false; toast(err.message, "bad"); }
-          } }),
-          h("a", { class: "btn", href: "#/new", text: "Describe my problem" }))));
+async function viewHome() {
+  const [ov, schema, exr] = await Promise.all([api("GET", "/overview?recent=8"), loadSchema(), api("GET", "/examples").catch(() => ({ items: [] }))]);
+  document.title = "Investigations | ISOMORPH";
+  const order = ["roller_strip_demo", "water_network_demo", "milk_buffer_demo", "office_heating_demo"];
+  const examples = exr.items.slice().sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
+  const hero = h("section", { class: "hero", "aria-labelledby": "hero-h" });
+  const stats = h("div");
+  const runs = h("section", { class: "section", "aria-labelledby": "runs-h" });
+  const exs = h("section", { class: "section", "aria-labelledby": "ex-h" });
+  let featuredId = undefined;
+
+  function drawHero(d) {
+    const f = d.featured;
+    if (f && f.run_id === featuredId) return;
+    featuredId = f ? f.run_id : null;
+    clear(hero);
+    if (f) {
+      const href = "#/run/" + encodeURIComponent(f.run_id) + "/matches";
+      append(hero, [
+        h("div", {},
+          h("p", { class: "eyebrow", text: "Latest finding" }),
+          h("h1", { id: "hero-h", text: f.title }),
+          h("p", { class: "finding" }, segments(findingSegments(f.summary))),
+          h("div", { class: "hero-actions" }, h("a", { class: "btn primary", href, text: "Open this investigation" }), h("a", { class: "btn", href: "#/new", text: "Describe a new problem" }))),
+        isoView(f.problem_graph, f.analog_graph, f.match.mapping,
+          { problemDomain: f.query_domain, analogDomain: f.match.domain, analogName: f.match.system_name, problemTitle: "Your problem" }, { animate: true, uid: "hero", maxUnmapped: 5, width: hero.clientWidth * 0.58 || window.innerWidth })]);
+    } else {
+      append(hero, [
+        h("div", {},
+          h("p", { class: "eyebrow", text: "Cross-domain structural discovery" }),
+          h("h1", { id: "hero-h", text: "Find systems in other fields that share your problem's structure." }),
+          h("p", { class: "lead muted", text: "ISOMORPH turns a problem description into a graph of roles and relationships, searches " +
+            d.knowledge.systems + " curated systems in " + d.knowledge.domains + " domains for the same shape, and turns the closest analogs into hypotheses you can test." }),
+          h("div", { class: "hero-actions" }, h("a", { class: "btn primary", href: "#/new", text: "Describe a problem" }))),
+        h("div", { class: "iso empty" },
+          h("h3", { text: "No finished investigation yet" }),
+          h("p", { class: "muted", text: "When one finishes, its structure and the closest analog's structure appear here side by side, joined by the element mappings the engine recorded. Run a worked example below to see one." }))]);
+    }
+  }
+  function drawStats(d) {
+    const c = d.counts, hy = c.hypotheses;
+    const cell = (key, n, label, tone, sym) => h("div", { class: "stat " + (tone || ""), "data-count": key },
+      h("b", { class: "num" }, sym ? symIcon(key) : null, String(n)), h("span", { text: label }));
+    clear(stats);
+    stats.append(h("div", { class: "stats", role: "group", "aria-label": "Totals across all investigations" },
+      cell("investigations", c.investigations, c.investigations === 1 ? "investigation" : "investigations"),
+      cell("supported", hy.supported, "hypotheses supported in simulation", "ok", OUTCOME_SYM.supported),
+      cell("refuted", hy.refuted, "refuted", "bad", OUTCOME_SYM.refuted),
+      cell("inconclusive", hy.inconclusive, "inconclusive", "warn", OUTCOME_SYM.inconclusive),
+      cell("untested", hy.untested, "untested", "mute", OUTCOME_SYM.untested),
+      cell("experiments", c.experiments, "experiments run with a fitted model")));
+  }
+  function drawRuns(d) {
+    clear(runs);
+    runs.append(h("div", { class: "section-head" }, h("h2", { id: "runs-h", text: "Recent investigations" }),
+      d.counts.investigations > d.recent.length ? h("span", { class: "muted", text: "Showing the " + d.recent.length + " newest of " + d.counts.investigations }) : null));
+    if (!d.recent.length) {
+      runs.append(h("div", { class: "empty" }, h("h3", { text: "Nothing here yet" }),
+        h("p", { class: "muted", text: "Investigations you start appear here with their status, closest analog and structural fingerprint." })));
       return;
     }
-    clear(list);
-    for (const r of d.items) {
-      list.append(h("a", { class: "card link", href: "#/run/" + encodeURIComponent(r.id) + "/progress" },
-        h("div", { class: "row spread" }, pill(r.status, statusTone(r.status)), h("span", { class: "muted", title: fmtTime(r.created_at), text: relTime(r.created_at) })),
-        h("h3", { text: r.title || "Untitled investigation" }),
-        h("span", { class: "muted mono", text: r.id.slice(0, 8) })));
-    }
-    body.append(list, h("p", { class: "muted", text: d.total + " investigation" + (d.total === 1 ? "" : "s") }));
+    runs.append(h("div", { class: "runs" }, d.recent.map((r) => {
+      const t = r.top_match;
+      const active = !TERMINAL.includes(r.status);
+      return h("a", { class: "runrow", href: "#/run/" + encodeURIComponent(r.id) + "/" + (r.status === "done" ? "matches" : "progress"), "data-run": r.id },
+        glyphSvg(r.glyph, schema, r.query_domain, 48),
+        h("div", {}, h("div", { class: "rt", text: r.title }),
+          h("div", { class: "rmeta" }, pill((active ? r.stages_done + "/" + r.stages_total + " " : "") + r.status, statusTone(r.status)),
+            r.query_domain ? domainChip(r.query_domain, false) : null,
+            r.outcomes ? h("span", { class: "num" }, ["supported", "refuted", "inconclusive", "untested"].filter((o) => r.outcomes[o]).map((o) =>
+              h("span", { class: "oc " + OUTCOME_TONE[o], title: r.outcomes[o] + " " + o }, symIcon(o), h("span", { class: "vh", text: " " + o + " " }), String(r.outcomes[o])))) : null,
+            h("span", { title: fmtTime(r.created_at), text: relTime(r.created_at) }))),
+        h("div", { class: "rtop" }, t ? [h("span", { class: "muted", text: "closest analog" }), h("span", { class: "nm", text: t.system_name }), domainChip(t.domain)]
+          : h("span", { class: "muted", text: r.status === "done" ? "no analog passed the filters" : "matching not finished" })),
+        h("div", { class: "rscore" }, t ? [fmtScore(t.score), h("small", { text: scoreBand(t.score) })] : h("small", { text: "no score" })));
+    })));
   }
-  draw(data);
+  function drawExamples() {
+    clear(exs);
+    exs.append(h("div", { class: "section-head" }, h("h2", { id: "ex-h", text: "Worked examples" }),
+      h("span", { class: "muted", text: "One click runs the whole pipeline on a real problem text with its labelled parameters." })));
+    if (!examples.length) { exs.append(notice("The server returned no worked examples (data/demo).", "warn")); return; }
+    exs.append(h("div", { class: "examples" }, examples.map((ex) =>
+      h("button", { type: "button", class: "excard", id: ex.id === DEMO_ID ? "demo" : null, "data-start-example": ex.id, onclick: async (e) => {
+        const b = e.currentTarget;
+        b.disabled = true;
+        try { await startRun(ex.statement, ex.title, ex.parameters); } catch (err) { b.disabled = false; toast(err.message, "bad"); }
+      } },
+        h("b", { text: ex.title }), h("span", { class: "ex-text", text: firstSentence(ex.statement) }),
+        h("span", { class: "ex-meta" }, exampleMeta(ex)), h("span", { class: "ex-go", text: "Run this example" })))));
+  }
+  mount(hero, stats, runs, exs, disclaimer());
+  const draw = (d) => { drawHero(d); drawStats(d); drawRuns(d); };
+  draw(ov);
+  drawExamples();
+  let last = ov;
   const timer = setInterval(async () => {
     try {
-      const d = await api("GET", "/discoveries?limit=50");
-      if (d.items.some((i) => !TERMINAL.includes(i.status)) || d.total !== data.total) draw(d);
+      const d = await api("GET", "/overview?recent=8");
+      if (d.recent.some((i) => !TERMINAL.includes(i.status)) || last.recent.some((i) => !TERMINAL.includes(i.status)) || d.counts.investigations !== last.counts.investigations) draw(d);
+      last = d;
     } catch (e) { /* keep last view */ }
   }, 2500);
   cleanup.push(() => clearInterval(timer));
@@ -224,10 +439,12 @@ async function viewNew() {
   const go = h("button", { class: "primary", type: "submit", text: "Run analysis" });
   const count = h("span", { class: "muted", text: "0 / 50000" });
   text.addEventListener("input", () => { count.textContent = text.value.length + " / 50000"; });
-  const file = h("input", { type: "file", id: "file", accept: ".txt,.md,.json", "aria-label": "Upload a .txt, .md or .json file" });
+  const file = h("input", { type: "file", id: "file", accept: ".txt,.md,.json" });
+  const fileName = h("span", { class: "fname", "aria-live": "polite", text: "No file chosen" });
   file.addEventListener("change", async () => {
     clear(msg);
     const f = file.files[0];
+    fileName.textContent = f ? f.name : "No file chosen";
     if (!f) return;
     const bad = checkUpload(f.name, f.size);
     if (bad) return msg.append(notice(bad, "warn"));
@@ -237,11 +454,13 @@ async function viewNew() {
       text.dispatchEvent(new Event("input"));
     } catch (e) { msg.append(notice(e.message, "warn")); }
   });
-  const serverFile = h("input", { type: "file", id: "serverfile", accept: ".pdf,.csv,.png,.jpg,.jpeg", "aria-label": "Upload a PDF, CSV or image to be read by the server" });
+  const serverFile = h("input", { type: "file", id: "serverfile", accept: ".pdf,.csv,.png,.jpg,.jpeg" });
+  const serverName = h("span", { class: "fname", "aria-live": "polite", text: "No file chosen" });
   const serverMsg = h("div");
   serverFile.addEventListener("change", async () => {
     clear(serverMsg);
     const f = serverFile.files[0];
+    serverName.textContent = f ? f.name : "No file chosen";
     if (!f) return;
     try {
       const rec = await uploadFile(f);
@@ -281,18 +500,25 @@ async function viewNew() {
   setParams(null);
   let serverExamples = [];
   try { serverExamples = (await api("GET", "/examples")).items; } catch (e) { /* text examples still work */ }
-  const pick = (t, ti, p, label, illustrative) => () => {
-    text.value = t; title.value = ti; text.dispatchEvent(new Event("input")); setParams(p, label, illustrative); text.focus();
+  const exButtons = [];
+  const pick = (t, ti, p, label, illustrative) => (e) => {
+    text.value = t; title.value = ti; text.dispatchEvent(new Event("input")); setParams(p, label, illustrative);
+    for (const b of exButtons) b.setAttribute("aria-pressed", String(b === e.currentTarget));
+    text.focus();
   };
-  const examples = h("div", { class: "row" },
+  const examples = h("div", { class: "exlist" },
     serverExamples.map((ex) => {
-      const p = ex.parameters || {};
-      const nrec = (p.records || []).length + (p.network ? (p.network.nodes || []).filter((n) => n.type !== "junction").length + (p.network.edges || []).length : 0);
-      return h("button", { type: "button", class: "excard", "data-example": ex.id, onclick: pick(ex.statement, ex.title, ex.parameters, "data/demo (" + ex.id + ")", ex.illustrative) },
-        h("b", { text: ex.title }),
-        h("span", { class: "row" }, pill(nrec + " parameters" + (p.network ? ", network table" : "")), ex.illustrative ? pill("illustrative inputs", "warn") : pill("labelled records", "run")));
+      const b = h("button", { type: "button", class: "excard", "aria-pressed": "false", "data-example": ex.id, onclick: pick(ex.statement, ex.title, ex.parameters, "data/demo (" + ex.id + ")", ex.illustrative) },
+        h("b", { text: ex.title }), h("span", { class: "ex-text", text: firstSentence(ex.statement) }), h("span", { class: "ex-meta" }, exampleMeta(ex)));
+      exButtons.push(b);
+      return b;
     }),
-    EXAMPLES.map((ex) => h("button", { type: "button", class: "small", text: ex.title, onclick: pick(ex.text, ex.title, null) })));
+    EXAMPLES.map((ex) => {
+      const b = h("button", { type: "button", class: "excard", "aria-pressed": "false", onclick: pick(ex.text, ex.title, null) },
+        h("b", { text: ex.title }), h("span", { class: "ex-text", text: firstSentence(ex.text) }), h("span", { class: "ex-meta" }, pill("text only, no parameters")));
+      exButtons.push(b);
+      return b;
+    }));
   const form = h("form", { onsubmit: async (e) => {
     e.preventDefault();
     clear(msg);
@@ -305,14 +531,27 @@ async function viewNew() {
     h("label", { for: "title", text: "Name" }), title,
     h("label", { for: "text", text: "Problem description" }), text,
     h("div", { class: "row spread" }, h("span", { class: "hint", text: "The default engine reads keywords and sentence patterns. It does not understand free-form prose deeply." }), count),
-    h("h3", { text: "Try an example" }), examples, paramDetails,
-    h("h3", { text: "Or upload a file" }), file,
-    h("p", { class: "hint", text: ".txt, .md or .json (a \"statement\" or \"text\" field), up to 200 KB. Use the server option below for PDF and CSV." }),
-    h("h3", { text: "Or let the server read a PDF, CSV or image" }), serverFile,
-    h("p", { class: "hint", text: "Text PDFs and CSV files are read. Scanned PDFs and images are not interpreted (no OCR). The result says what was read." }), serverMsg,
-    msg, h("p", {}, go));
-  mount(h("h1", { text: "New discovery" }), h("p", { class: "sub", text: "Describe a problem. ISOMORPH extracts its structure and searches other domains for similar systems." }), form, disclaimer());
+    paramDetails,
+    h("div", { class: "uploads" },
+      h("div", { class: "card" }, h("h3", { text: "Read a text file here" }),
+        h("p", { class: "hint", text: ".txt, .md or .json (a \"statement\" or \"text\" field), up to 200 KB. The text is put into the description above." }),
+        fileControl(file, "Choose a text file", fileName), msg),
+      h("div", { class: "card" }, h("h3", { text: "Let the server read a PDF, CSV or image" }),
+        h("p", { class: "hint", text: "Text PDFs and CSV files are read. Scanned PDFs and images are not interpreted (no OCR). The result says what was read." }),
+        fileControl(serverFile, "Choose a PDF, CSV or image", serverName), serverMsg)),
+    h("div", { class: "row mt16" }, go, h("span", { class: "hint m0", text: "Runs all nine stages and opens the investigation." })));
+  mount(h("p", { class: "eyebrow", text: "New discovery" }), h("h1", { text: "Describe a problem" }),
+    h("p", { class: "sub", text: "Plain sentences about what the parts are and how they act on each other. ISOMORPH extracts that structure and searches other domains for systems with the same shape." }),
+    h("div", { class: "newgrid" }, form, h("aside", { "aria-labelledby": "ex-h2" }, h("h2", { id: "ex-h2", text: "Start from an example" }),
+      h("p", { class: "hint", text: "Loads the text, and for worked examples the labelled parameters, into the form. Nothing runs until you press Run analysis." }), examples)),
+    disclaimer());
   text.focus();
+}
+
+function fileControl(input, text, nameEl) {
+  return h("div", { class: "file" }, input,
+    h("label", { for: input.id }, svg("svg", { class: "file-ico", viewBox: "0 0 16 16", "aria-hidden": "true" }, svg("path", { d: "M8 11V2M4.5 5.5 8 2l3.5 3.5M2 11v3h12v-3" })), text),
+    nameEl);
 }
 
 // ---------------------------------------------------------------- parameter editor
@@ -459,12 +698,15 @@ const hasParams = (form) => form.rows.length > 0 || !!(form.network && (form.net
 
 // ---------------------------------------------------------------- run view
 const TABS = [["progress", "Progress"], ["matches", "Matches"], ["transformations", "Transformations"], ["hypotheses", "Hypotheses"], ["validation", "Validation"], ["parameters", "Parameters"], ["report", "Report"]];
+let pendingStage = null; // set by a stage rail click on another tab, consumed by the Progress tab
 let pendingNeeds = null; // set by "Add the missing parameters" on the Validation tab, consumed by the Parameters tab
 
 async function viewRun(r) {
   const id = r.id;
   let run = await api("GET", "/discoveries/" + encodeURIComponent(id) + "?outputs=1");
-  const state = { run, selected: null, notes: null };
+  const schema = await loadSchema().catch(() => null);
+  const state = { run, selected: pendingStage, notes: null, seenDone: null };
+  pendingStage = null;
   const frame = h("div");
   const tabbody = h("div");
   let tab = r.tab;
@@ -482,24 +724,59 @@ async function viewRun(r) {
     try { await fn(); if (okMsg) toast(okMsg, "ok"); await reload(); watch(); } catch (e) { toast(e.message, "bad"); }
   }
 
+  function rail(rn) {
+    const just = [];
+    for (const st of rn.stages) {
+      if (st.status === "done" && state.seenDone && !state.seenDone.has(st.name)) just.push(st.name);
+    }
+    state.seenDone = new Set(rn.stages.filter((x) => x.status === "done").map((x) => x.name));
+    return h("ol", { class: "rail", "aria-label": "Pipeline stages" }, STAGES.map(([name, label, blurb], i) => {
+      const st = rn.stages.find((x) => x.name === name) || { status: "pending" };
+      const tone = statusTone(st.status);
+      const sym = { done: symIcon("supported"), failed: symIcon("refuted"), stale: "!", running: "", queued: "" }[st.status];
+      return h("li", { class: (st.status === "done" ? "done" : "") + (just.includes(name) ? " just" : "") },
+        h("button", { type: "button", "aria-pressed": String(state.selected === name && tab === "progress"), title: label + ": " + blurb,
+          "aria-label": label + ", " + st.status + ". Inspect output", onclick: () => {
+            state.selected = name;
+            if (tab !== "progress") { pendingStage = name; location.hash = "#/run/" + encodeURIComponent(id) + "/progress"; } else drawAll();
+          } },
+          h("span", { class: "mk " + tone, "aria-hidden": "true" }, sym === undefined ? String(i + 1) : sym),
+          h("span", { class: "lbl", text: STAGE_SHORT[name] || label }), h("span", { class: "st", text: st.status })));
+    }));
+  }
+
   function drawAll() {
     const rn = state.run;
     document.title = runTitle(rn) + " | ISOMORPH";
     const active = !TERMINAL.includes(rn.status);
+    const facts = runFacts(rn);
+    const dna = rn.stages.find((x) => x.name === "structural_dna");
+    const ext = rn.stages.find((x) => x.name === "structural_extraction");
+    const qd = ext && ext.status === "done" ? ext.output.query_domain : null;
+    const glyph = dna && dna.status === "done" && schema ? glyphFromFingerprint(dna.output.fingerprint, ext && ext.output ? ext.output.model.metrics : null, schema) : null;
+    const mOut = stageOut("structural_matching"), hOut = stageOut("hypothesis_generation");
+    const counts = { matches: mOut ? (mOut.matches || []).length : null, hypotheses: hOut ? (hOut.hypotheses || []).length : null };
     clear(frame);
     append(frame, [
-      h("div", { class: "row spread" },
-        h("div", {}, h("h1", { text: runTitle(rn) }), h("div", { class: "row" }, pill(rn.status, statusTone(rn.status)), h("span", { class: "muted mono", text: rn.id }))),
+      h("header", { class: "runhead" },
+        glyphSvg(glyph, schema, qd, 64),
+        h("div", {},
+          h("h1", { text: runTitle(rn) }),
+          h("div", { class: "meta" }, pill(rn.status, statusTone(rn.status)), qd ? domainChip(qd) : null,
+            h("span", { title: fmtTime(rn.created_at), text: "started " + relTime(rn.created_at) }), h("span", { class: "mono", title: "investigation id", text: rn.id.slice(0, 8) })),
+          h("p", { class: "finding", id: "finding" }, segments(findingSegments(facts)))),
         h("div", { class: "row" },
           active ? h("button", { text: "Cancel", onclick: () => act(() => api("POST", "/discoveries/" + id + "/cancel"), "Cancel requested") }) : null,
           !active && rn.status !== "done" ? h("button", { text: "Resume", onclick: () => act(() => api("POST", "/discoveries/" + id + "/resume"), "Resumed") }) : null,
-          h("button", { class: "danger", disabled: active, text: "Delete", onclick: async () => {
+          h("button", { class: "danger small", disabled: active, text: "Delete", onclick: async () => {
             if (!confirm("Delete this investigation and its notes? This cannot be undone.")) return;
             try { await api("DELETE", "/discoveries/" + id); location.hash = "#/"; } catch (e) { toast(e.message, "bad"); }
           } }))),
+      rail(rn),
       rn.error ? notice("Run " + rn.status + ": " + rn.error, "bad") : null,
       h("nav", { class: "tabs", "aria-label": "Investigation sections" }, TABS.map(([k, label]) =>
-        h("a", { href: "#/run/" + encodeURIComponent(id) + "/" + k, "aria-current": k === tab ? "page" : null, text: label }))),
+        h("a", { href: "#/run/" + encodeURIComponent(id) + "/" + k, "aria-current": k === tab ? "page" : null }, label,
+          counts[k] !== undefined && counts[k] !== null ? h("span", { class: "count", text: String(counts[k]) }) : null))),
       tabbody]);
     drawTab();
   }
@@ -507,7 +784,7 @@ async function viewRun(r) {
   async function drawTab() {
     clear(tabbody);
     const fn = { progress: tabProgress, matches: tabMatches, transformations: tabTransformations, hypotheses: tabHypotheses, validation: tabValidation, parameters: tabParameters, report: tabReport }[tab];
-    try { await fn(tabbody, state, { stageOut, act, reload, id }); } catch (e) { clear(tabbody); tabbody.append(notice(e.message, "bad")); }
+    try { await fn(tabbody, state, { stageOut, act, reload, id, redraw: drawAll }); } catch (e) { clear(tabbody); tabbody.append(notice(e.message, "bad")); }
     tabbody.append(disclaimer());
   }
 
@@ -572,22 +849,19 @@ function jsonBlock(obj) {
 async function tabProgress(body, state, ctx) {
   const rn = state.run;
   const frac = progressFraction(rn.stages);
-  body.append(h("div", { class: "row spread" }, h("strong", { text: Math.round(frac * 100) + "% complete" }),
-    h("span", { class: "muted", text: rn.stages.filter((s) => s.status === "done").length + " of " + rn.stages.length + " stages" })),
+  const running = rn.stages.find((s) => s.status === "running");
+  body.append(h("div", { class: "progress-line" }, h("strong", { text: Math.round(frac * 100) + "% complete" }),
+    h("span", { class: "muted", text: rn.stages.filter((s) => s.status === "done").length + " of " + rn.stages.length + " stages" + (running ? ", now: " + stageLabel(running.name) : "") })),
     h("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": Math.round(frac * 100), "aria-label": "Run progress", "data-fill": String(frac) }, fill(frac)));
-  const pipe = h("div", { class: "pipeline mt16" });
-  for (const [name, label, blurb] of STAGES) {
+  if (state.selected) body.append(inspector(state, ctx));
+  else body.append(h("div", { class: "pipeline mt16" }, STAGES.map(([name, label, blurb]) => {
     const st = rn.stages.find((s) => s.name === name) || { status: "pending" };
     const tone = statusTone(st.status);
-    pipe.append(h("button", { class: "stage", "aria-current": state.selected === name ? "true" : "false", onclick: () => {
-      state.selected = state.selected === name ? null : name; clear(body); tabProgress(body, state, ctx).then(() => body.append(disclaimer()));
-    } },
+    return h("button", { class: "stage", "aria-current": "false", onclick: () => { state.selected = name; ctx.redraw(); } },
       h("span", { class: "dot " + tone, "aria-hidden": "true" }),
       h("span", {}, h("b", { text: label }), h("small", { text: blurb })),
-      h("span", { class: "row" }, st.status === "done" ? provLabel(st.source) : null, pill(st.status, tone))));
-  }
-  body.append(pipe);
-  if (state.selected) body.append(inspector(state, ctx));
+      h("span", { class: "row" }, st.status === "done" ? provLabel(st.source) : null, pill(st.status, tone)));
+  })), h("p", { class: "hint", text: "Select a stage here or in the rail above to read, edit or rerun its stored output." }));
   await entityCorrections(body, state, ctx);
 }
 
@@ -596,8 +870,8 @@ async function entityCorrections(body, state, ctx) {
   const ents = correctableEntities(ctx.stageOut("perception"));
   if (!ents.length) return;
   const roles = (await api("GET", "/settings")).roles || [];
-  const card = h("div", { class: "card mt16" },
-    h("h3", { text: "Roles the engine guessed or could not place" }),
+  const card = h("details", { class: "card mt16 corr", open: ents.length <= 3 ? "" : null },
+    h("summary", {}, h("b", { text: "Roles the engine guessed or could not place" }), h("span", { class: "muted", text: " (" + ents.length + ")" })),
     h("p", { class: "muted", text: "Tell ISOMORPH the right role. A correction is recorded as evidence. A word is learned only after agreeing corrections from 2 different investigations pass the gate on the Learning page." }));
   for (const e of ents) {
     const sel = h("select", { "aria-label": "Role of " + e.label }, h("option", { value: "", text: "Choose a role" }),
@@ -623,8 +897,10 @@ function inspector(state, ctx) {
   const name = state.selected;
   const st = state.run.stages.find((s) => s.name === name);
   const box = h("div", { class: "card mt16" });
-  box.append(h("div", { class: "row spread" }, h("h3", { class: "m0", text: stageLabel(name) + " output" }),
-    h("span", { class: "muted", text: "version " + (st.version || 0) + " | source " + (st.source || "none") })));
+  const blurb = (STAGES.find((x) => x[0] === name) || [])[2] || "";
+  box.append(h("div", { class: "row spread" }, h("div", {}, h("h3", { class: "m0", text: stageLabel(name) + " output" }), h("span", { class: "muted", text: blurb })),
+    h("span", { class: "row" }, h("span", { class: "muted", text: "version " + (st.version || 0) + " · source " + (st.source || "none") }),
+      h("button", { type: "button", class: "small", id: "close-inspector", text: "All stages", onclick: () => { state.selected = null; ctx.redraw(); } }))));
   if (st.error) box.append(notice(st.error, "bad"));
   if (st.status === "stale") box.append(notice("An earlier stage changed, so this output is out of date. Rerun it to refresh.", "warn"));
   if (!st.output) {
@@ -648,42 +924,51 @@ function inspector(state, ctx) {
 }
 
 // ---------------------------------------------------------------- matches
-function mappingSvg(mapping) {
-  const g = layoutMapping(mapping, 640);
-  if (!g.nodes.length) return null;
-  const el = svg("svg", { class: "graph", viewBox: `0 0 ${g.width} ${g.height}`, role: "img", "aria-label": "Mapping between problem elements (left) and analog elements (right)" });
-  for (const l of g.links) {
-    el.append(svg("line", { x1: l.x1 + 54, y1: l.y1, x2: l.x2 - 54, y2: l.y2, "stroke-width": 1 + 3 * (l.score || 0), "stroke-opacity": 0.4 + 0.6 * (l.score || 0) }));
-  }
-  for (const n of g.nodes) {
-    el.append(svg("g", { class: "node" + (n.mapped ? "" : " un"), transform: `translate(${n.x - 54},${n.y - 12})` },
-      svg("rect", { width: 108, height: 24, rx: 6 }),
-      svg("text", { x: 54, y: 16, "text-anchor": "middle" }, n.id.length > 16 ? n.id.slice(0, 15) + "..." : n.id)));
-  }
-  return el;
+const systemCache = new Map();
+async function loadSystem(sid) {
+  if (!systemCache.has(sid)) systemCache.set(sid, api("GET", "/knowledge-systems/" + encodeURIComponent(sid)).catch((e) => { systemCache.delete(sid); throw e; }));
+  return systemCache.get(sid);
 }
 
-function matchCard(m, rank) {
+function matchCard(m, rank, ctx, open) {
   const rows = breakdownRows(m.components);
   const mp = m.mapping || {};
+  const ext = ctx.stageOut("structural_extraction");
+  const isoBox = h("div", { class: "mb12" }, h("div", { class: "skeleton" }));
+  let loaded = false;
+  async function loadIso() {
+    if (loaded) return;
+    loaded = true;
+    try {
+      const sys = await loadSystem(m.system_id);
+      clear(isoBox);
+      if (!ext) return isoBox.append(notice("The problem structure is not available (structural extraction has not finished).", "warn"));
+      isoBox.append(isoView(ext.model.graph, sys.graph, mp, { problemDomain: ext.query_domain, analogDomain: m.domain, analogName: m.system_name }, { animate: true, uid: "m" + rank }));
+    } catch (e) { loaded = false; clear(isoBox); isoBox.append(notice("Could not load the analog's structure: " + e.message, "bad")); }
+  }
+  const lists = [
+    (mp.rejected_pairs || []).length ? ["Pairs the mapper rejected", mp.rejected_pairs.map((p) => h("li", {}, h("b", { class: "mono", text: p.source + " → " + p.target }), " ", h("span", { class: "muted", text: p.reason })))] : null,
+    (mp.lost_edges || []).length ? ["Relationships lost in the mapping", mp.lost_edges.map((e) => h("li", { text: e.relation + " (" + e.source_edge + "): " + e.reason }))] : null,
+    (m.differences || []).length ? ["Differences", m.differences.slice(0, 12).map((d) => h("li", { text: d }))] : null,
+    (m.limitations || []).length ? ["Limitations", m.limitations.map((d) => h("li", { text: d }))] : null,
+  ].filter(Boolean);
   const body = h("div", { class: "body" },
+    isoBox,
+    h("p", { class: "muted", text: "Node coverage " + fmtPercent(mp.node_coverage) + ", edge F1 " + fmtScore(mp.edge_f1, 2) + ", mapping confidence " + fmtScore(mp.confidence, 2) + "." }),
     h("h3", { text: "Score breakdown" }),
     rows.map((r) => h("div", {}, h("div", { class: "dim" }, h("span", { text: r.name }), h("div", { class: "bar", role: "img", "aria-label": r.name + " " + fmtScore(r.contribution) + " of " + r.weight, "data-fill": String(r.fill) }, fill(r.fill)),
       h("span", { class: "mono", text: fmtScore(r.contribution) + " / " + r.weight })), h("div", { class: "dim" }, h("span"), h("span", { class: "dim-ex", text: r.explanation })))),
-    h("h3", { text: "Mapping" }),
-    h("p", { class: "muted", text: "Node coverage " + fmtPercent(mp.node_coverage) + ", edge F1 " + fmtScore(mp.edge_f1, 2) + ", mapping confidence " + fmtScore(mp.confidence, 2) + ". Left: your problem. Right: the analog. Dashed boxes are unmapped." }),
-    mappingSvg(mp) || h("p", { class: "notice warn", text: "No problem element maps onto this analog: every role compatible pair was rejected because its relationships disagree. The score comes only from role counts, graph shape, dynamics and constraint tags." }),
-    (mp.rejected_pairs || []).length ? h("details", {}, h("summary", { text: "Pairs the mapper rejected (" + mp.rejected_pairs.length + ")" }),
-      h("ul", { class: "plain" }, mp.rejected_pairs.map((p) => h("li", {}, h("b", { class: "mono", text: p.source + " -> " + p.target }), " ", h("span", { class: "muted", text: p.reason }))))) : null,
-    (mp.lost_edges || []).length ? h("div", {}, h("h3", { text: "Relationships lost in the mapping" }), h("ul", { class: "plain" }, mp.lost_edges.map((e) => h("li", { text: e.relation + " (" + e.source_edge + "): " + e.reason })))) : null,
-    (m.differences || []).length ? h("div", {}, h("h3", { text: "Differences" }), h("ul", { class: "plain" }, m.differences.slice(0, 12).map((d) => h("li", { text: d })))) : null,
-    (m.limitations || []).length ? h("div", {}, h("h3", { text: "Limitations" }), h("ul", { class: "plain" }, m.limitations.map((d) => h("li", { text: d })))) : null,
-    (m.flags || []).length ? h("p", {}, (m.flags).map((f) => pill(f, "warn")), " ") : null);
-  return h("details", { class: "card match" },
+    lists.map(([t, items]) => h("details", { class: "more" }, h("summary", { text: t + " (" + items.length + ")" }), h("ul", { class: "plain" }, items))),
+    (m.flags || []).length ? h("p", { class: "mt12" }, (m.flags).map((f) => pill(f, "warn")), " ") : null);
+  const det = h("details", { class: "card match", "data-system": m.system_id, open: open ? "" : null },
     h("summary", {}, h("span", { class: "rank", text: rank }),
-      h("span", {}, h("b", { text: m.system_name }), h("br"), h("span", { class: "muted", text: m.domain + " | domain distance " + fmtScore(m.domain_distance, 2) })),
+      h("span", {}, h("span", { class: "mname", text: m.system_name }), h("span", { class: "row" }, domainChip(m.domain), h("span", { class: "muted", text: "domain distance " + fmtScore(m.domain_distance, 2) }))),
+      scoreBar(m.score, m.domain),
       h("span", { class: "score" }, fmtScore(m.score), h("small", { text: "of 100, " + scoreBand(m.score) }))),
     body);
+  det.addEventListener("toggle", () => { if (det.open) loadIso(); });
+  if (open) loadIso();
+  return det;
 }
 
 async function tabMatches(body, state, ctx) {
@@ -691,8 +976,8 @@ async function tabMatches(body, state, ctx) {
   if (!out) return body.append(notice("Matches appear once the matching stage finishes.", ""));
   const ms = out.matches || [];
   if (!ms.length) return body.append(notice("No analog passed the structural filters. Add more detail about roles and relationships and rerun.", "warn"));
-  body.append(h("p", { class: "muted", text: "Scores are heuristic structural similarity on a 0 to 100 scale. A high score is a lead worth checking, not evidence that the analogy holds." }));
-  ms.forEach((m, i) => body.append(matchCard(m, i + 1)));
+  body.append(h("p", { class: "honest" }, h("b", { text: "Heuristic" }), h("span", { text: "Scores are structural similarity on a 0 to 100 scale. A high score is a lead worth checking, not evidence that the analogy holds." })));
+  ms.forEach((m, i) => body.append(matchCard(m, i + 1, ctx, i === 0)));
   if ((out.excluded || []).length) {
     body.append(h("details", { class: "card mt12" }, h("summary", { text: out.excluded.length + " candidates filtered out" }),
       h("ul", { class: "plain" }, out.excluded.slice(0, 40).map((e) => h("li", { text: e.system_id + ": " + e.reason })))));
@@ -718,6 +1003,16 @@ async function tabTransformations(body, state, ctx) {
   }
 }
 
+// In-page orientation for long tabs: one button per card that scrolls to it and moves focus there.
+function toc(items) {
+  if (items.length < 2) return null;
+  return h("nav", { class: "toc", "aria-label": "Jump to" }, items.map(([label, target, outcome]) => h("a", { href: "#" + target, onclick: (e) => {
+    e.preventDefault();
+    const el = document.getElementById(target);
+    if (el) { el.scrollIntoView({ behavior: reducedMotion() ? "auto" : "smooth", block: "start" }); el.focus({ preventScroll: true }); }
+  } }, outcome ? h("span", { class: "oc " + OUTCOME_TONE[outcome] }, symIcon(outcome)) : null, label)));
+}
+
 // ---------------------------------------------------------------- hypotheses arena
 const DECISION_LABEL = { none: "Undecided", saved: "Save", rejected: "Reject", promoted: "Accept" };
 async function tabHypotheses(body, state, ctx) {
@@ -726,7 +1021,8 @@ async function tabHypotheses(body, state, ctx) {
   const annots = (await api("GET", "/discoveries/" + ctx.id + "/annotations")).items;
   const items = mergeHypotheses(ctx.stageOut("validation"), gen, annots);
   if (!items.length) return body.append(notice("No hypotheses were generated for this problem.", "warn"));
-  body.append(h("p", { class: "muted", text: "Your decisions and notes are saved on this server and appear in the exported report." }));
+  body.append(h("p", { class: "muted", text: "Your decisions and notes are saved on this server and appear in the exported report." }),
+    toc(items.map((it) => [it.hypothesis.id, "hyp-" + it.hypothesis.id, it.validation ? it.validation.outcome : null])));
   for (const it of items) {
     const hyp = it.hypothesis;
     let decision = it.decision;
@@ -752,9 +1048,9 @@ async function tabHypotheses(body, state, ctx) {
     note.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(save, 700); });
     note.addEventListener("blur", () => { clearTimeout(timer); if (note.value !== it.note) { it.note = note.value; save(); } });
     const v = it.validation;
-    body.append(h("div", { class: "card mb14" },
+    body.append(h("div", { class: "card mb14", id: "hyp-" + hyp.id, tabindex: "-1" },
       h("div", { class: "row spread" }, h("span", { class: "row" }, h("b", { text: hyp.id }), pill(hyp.category || "hypothesis"), provLabel(hyp.provenance)),
-        v ? pill("validation: " + v.outcome, v.outcome === "supported" ? "ok" : v.outcome === "refuted" ? "bad" : "warn") : pill(hyp.status || "untested")),
+        v ? outcomePill(v.outcome, "validation: ") : pill(hyp.status || "untested")),
       h("p", { text: hyp.statement }),
       h("p", {}, h("b", { text: "Prediction: " }), hyp.prediction),
       h("p", {}, h("b", { text: "Falsifier: " }), hyp.falsifier),
@@ -765,26 +1061,45 @@ async function tabHypotheses(body, state, ctx) {
 }
 
 // ---------------------------------------------------------------- validation
-const OUTCOME_TONE = { supported: "ok", refuted: "bad", inconclusive: "warn", untested: "mute" };
 function fracRow(label, frac) {
   return h("div", { class: "frac" }, h("span", { text: label }),
     h("div", { class: "bar", role: "img", "aria-label": label + " " + fmtPercent(frac), "data-fill": String(frac) }, fill(frac)),
     h("span", { class: "mono", text: fmtPercent(frac) }));
 }
+// Parameter records used by a model. Values every record shares (provenance, confidence, verification, source) are
+// stated once above the table; a source that differs per row is a per-row detail opened on demand.
 function recordsTable(records) {
-  const rows = (records || []).map((r) => h("tr", {},
+  records = records || [];
+  const { shared } = groupShared(records, ["kind", "confidence", "verification", "source"]);
+  const has = (k) => k in shared;
+  const note = Object.keys(shared).length ? h("dl", { class: "shared-note", "aria-label": "Shared by all " + records.length + " records" },
+    h("dt", { text: "All " + records.length + " records" }), h("dd", {}, has("kind") ? kindPill(shared.kind) : null, " ",
+      has("confidence") ? h("span", { text: shared.confidence + " confidence" }) : null, has("verification") ? h("span", { class: "muted", text: " · " + shared.verification.replace(/_/g, " ") }) : null),
+    has("source") && shared.source ? [h("dt", { text: "Source" }), h("dd", { text: shared.source })] : null) : null;
+  const head = ["Parameter", "Nominal", "Range"].concat(has("kind") ? [] : ["Provenance"], has("confidence") ? [] : ["Confidence"], has("verification") ? [] : ["Verification"], has("source") ? [] : ["Source"]);
+  const rows = records.map((r) => h("tr", {},
     h("td", { class: "mono", text: r.name + (r.unit && r.unit !== "-" ? " (" + r.unit + ")" : "") }),
-    h("td", { class: "mono", text: String(r.nominal) }),
+    h("td", { class: "mono num", text: String(r.nominal) }),
     h("td", { class: "mono", text: r.high > r.low ? r.low + " to " + r.high : "fixed" }),
-    h("td", {}, kindPill(r.kind)), h("td", { text: r.confidence }), h("td", { class: "muted", text: r.verification }),
-    h("td", { class: "muted", text: r.source || "" })));
-  return h("div", { class: "tablewrap" }, h("table", {}, h("thead", {}, h("tr", {}, ["Parameter", "Nominal", "Range", "Provenance", "Confidence", "Verification", "Source"].map((t) => h("th", { text: t })))), h("tbody", {}, rows)));
+    has("kind") ? null : h("td", {}, kindPill(r.kind)), has("confidence") ? null : h("td", { text: r.confidence }),
+    has("verification") ? null : h("td", { class: "muted", text: String(r.verification || "").replace(/_/g, " ") }),
+    has("source") ? null : h("td", {}, r.source ? h("details", {}, h("summary", { text: "source" }), h("p", { text: r.source })) : h("span", { class: "muted", text: "none" }))));
+  return h("div", {}, note, h("div", { class: "tablewrap" }, h("table", {}, h("thead", {}, h("tr", {}, head.map((t) => h("th", { class: t === "Nominal" ? "num" : null, text: t })))), h("tbody", {}, rows))));
 }
 function networkSummary(net) {
   const lab = Object.fromEntries((net.nodes || []).map((n) => [n.id, n.label || n.id]));
   return h("div", {}, h("h3", { text: "Network (" + net.unit + ")" }),
     h("ul", { class: "plain" }, (net.edges || []).map((e) => h("li", {}, h("span", { class: "mono", text: e.id }), ": " + lab[e.from] + (e.bidirectional ? " <-> " : " -> ") + lab[e.to] + " ",
       e.proposed ? pill("proposed", "run") : pill("existing")))));
+}
+function sampledRanges(ranges) {
+  if (!(ranges || []).length) return h("p", { class: "muted", text: "Sampled: nothing (no ranged inputs)." });
+  const { shared } = groupShared(ranges, ["range_basis", "confidence"]);
+  const basis = (r) => [("range_basis" in shared) ? null : r.range_basis.replace(/_/g, " "), ("confidence" in shared) ? null : r.confidence + " confidence"].filter(Boolean).join(", ");
+  return h("details", { class: "more" }, h("summary", { text: "Sampled " + ranges.length + " inputs" +
+      (Object.keys(shared).length ? " (all " + [shared.range_basis && shared.range_basis.replace(/_/g, " "), shared.confidence && shared.confidence + " confidence"].filter(Boolean).join(", ") + ")" : "") }),
+    h("div", { class: "tablewrap" }, h("table", {}, h("tbody", {}, ranges.map((r) => h("tr", {}, h("td", { class: "mono", text: r.record }),
+      h("td", { class: "mono num", text: fmtScore(r.low, 3) + " to " + fmtScore(r.high, 3) }), basis(r) ? h("td", { class: "muted", text: basis(r) }) : null))))));
 }
 function sensitivityBlock(sens) {
   const crit = (sens.criteria || []).map((c) => c.metric + " " + c.op + " " + c.value + (c.from ? " (" + c.from + ")" : "")).join(", ");
@@ -795,7 +1110,7 @@ function sensitivityBlock(sens) {
     sens.scenarios.map((sc) => h("div", { class: "card mb12" },
       h("div", { class: "row spread" }, h("b", { text: sc.scenario ? "Scenario: " + sc.scenario : "Scenario" }),
         h("span", { class: "muted", text: sc.samples + " samples, " + sc.sampling + " sampling, seed " + sc.seed })),
-      h("p", { class: "muted", text: "Sampled: " + (sc.ranges.map((r) => r.record + " " + fmtScore(r.low, 3) + " to " + fmtScore(r.high, 3) + " (" + r.range_basis.replace(/_/g, " ") + ", " + r.confidence + " confidence)").join("; ") || "nothing (no ranged inputs)") }),
+      sampledRanges(sc.ranges),
       fracRow("Proposed better than baseline", sc.fraction_proposed_better),
       sc.baseline_pass_fraction !== null && sc.baseline_pass_fraction !== undefined ? fracRow("Baseline meets the limits", sc.baseline_pass_fraction) : null,
       sc.proposed_pass_fraction !== null && sc.proposed_pass_fraction !== undefined ? fracRow("Proposed meets the limits", sc.proposed_pass_fraction) : null,
@@ -846,10 +1161,23 @@ function networkGraph(net) {
   Object.keys(cols).sort((a, b) => a - b).forEach((d, ci) => {
     cols[d].forEach((n, ri) => { pos[n.id] = { x: 70 + (ncol > 1 ? ci * (W - 140) / (ncol - 1) : (W - 140) / 2), y: (H / (cols[d].length + 1)) * (ri + 1) }; });
   });
-  const el = svg("svg", { class: "netgraph", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Network: " + nodes.length + " nodes, " + edges.length + " edges, " + edges.filter((e) => e.proposed).length + " proposed" },
+  const el = svg("svg", { class: "netgraph", "data-labels": "1", viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Network: " + nodes.length + " nodes, " + edges.length + " edges, " + edges.filter((e) => e.proposed).length + " proposed" },
     svg("defs", {}, svg("marker", { id: "arrow", viewBox: "0 0 10 10", refX: "9", refY: "5", markerWidth: "7", markerHeight: "7", orient: "auto-start-reverse" },
       svg("path", { d: "M0,0 L10,5 L0,10 z", class: "net-arrow" }))));
+  el.style.maxWidth = "780px";
+  // Edges first, then labels. Labels are placed greedily with collision avoidance (placeLabels in lib.js): node labels
+  // try below, above, right and left of the node; edge labels try several points along their curve, above or below.
+  const CW = { sans: 6.4, mono: 6.5 }, LH = 16;
+  const box = (cx, top, text, cw) => ({ x: cx - (text.length * cw) / 2 - 2, y: top, w: text.length * cw + 4, h: LH });
+  const fixed = nodes.map((n) => ({ x: pos[n.id].x - 20, y: pos[n.id].y - 20, w: 40, h: 40 }));
+  const nodeText = nodes.map((n) => (n.label || n.id).slice(0, 24));
+  const nodeLabels = placeLabels(fixed, nodes.map((n, i) => {
+    const p = pos[n.id], t = nodeText[i], w = t.length * CW.sans + 4;
+    return { id: n.id, candidates: [box(p.x, p.y + 23, t, CW.sans), box(p.x, p.y - 23 - LH, t, CW.sans),
+      { x: p.x + 24, y: p.y - LH / 2, w, h: LH }, { x: p.x - 24 - w, y: p.y - LH / 2, w, h: LH }] };
+  }), 2, { w: W, h: H });
   let bend = 0;
+  const curves = [];
   for (const e of edges) {
     const a = pos[e.from], b = pos[e.to];
     if (!a || !b) continue;
@@ -862,17 +1190,30 @@ function networkGraph(net) {
     const ex = b.x + (cx - b.x) / Math.hypot(cx - b.x, cy - b.y) * r, ey = b.y + (cy - b.y) / Math.hypot(cx - b.x, cy - b.y) * r;
     const attrs = { d: `M${sx.toFixed(1)},${sy.toFixed(1)} Q${cx.toFixed(1)},${cy.toFixed(1)} ${ex.toFixed(1)},${ey.toFixed(1)}`, class: "net-edge" + (e.proposed ? " proposed" : "") };
     if (!e.bidirectional) attrs["marker-end"] = "url(#arrow)";
-    el.append(svg("path", attrs));
-    const mx = (a.x + 2 * cx + b.x) / 4, my = (a.y + 2 * cy + b.y) / 4;
-    el.append(svg("text", { x: mx.toFixed(1), y: (my - 7).toFixed(1), "text-anchor": "middle", class: "net-elabel" + (e.proposed ? " proposed" : "") },
-      (e.proposed ? e.id + " (proposed)" : e.id) + (e.bidirectional ? " <->" : "")));
+    el.append(svg("path", attrs, svg("title", {}, e.id + ": " + e.from + (e.bidirectional ? " <-> " : " -> ") + e.to + (e.proposed ? " (proposed)" : ""))));
+    const text = (e.proposed ? e.id + " (proposed)" : e.id) + (e.bidirectional ? " <->" : "");
+    const at = (t) => [(1 - t) * (1 - t) * sx + 2 * (1 - t) * t * cx + t * t * ex, (1 - t) * (1 - t) * sy + 2 * (1 - t) * t * cy + t * t * ey];
+    const cands = [];
+    for (const t of [0.5, 0.4, 0.6, 0.3, 0.7, 0.22, 0.78]) {
+      const [px, py] = at(t), bw = text.length * CW.mono + 4;
+      for (const dyo of [-LH - 3, 4]) cands.push(box(px, py + dyo, text, CW.mono));
+      cands.push({ x: px + 8, y: py - LH / 2, w: bw, h: LH }, { x: px - 8 - bw, y: py - LH / 2, w: bw, h: LH }); // beside steep edges
+    }
+    curves.push({ e, text, cands });
   }
-  for (const n of nodes) {
-    const p = pos[n.id];
+  const edgeLabels = placeLabels(fixed.concat(nodeLabels), curves.map((c) => ({ id: c.e.id, candidates: c.cands })), 2, { w: W, h: H });
+  curves.forEach((c, i) => {
+    const b = edgeLabels[i];
+    el.append(svg("rect", { class: "net-lbg", x: b.x.toFixed(1), y: b.y.toFixed(1), width: b.w.toFixed(1), height: b.h, rx: 3 }),
+      svg("text", { x: (b.x + b.w / 2).toFixed(1), y: (b.y + 12).toFixed(1), "text-anchor": "middle", class: "net-elabel" + (c.e.proposed ? " proposed" : "") }, c.text));
+  });
+  nodes.forEach((n, i) => {
+    const p = pos[n.id], b = nodeLabels[i];
     el.append(svg("g", { class: "net-node " + n.type, transform: `translate(${p.x},${p.y})` },
-      svg("circle", { r: 18 }), svg("text", { y: 34, "text-anchor": "middle" }, (n.label || n.id).slice(0, 18)),
-      svg("text", { y: 4, "text-anchor": "middle", class: "net-type" }, n.type === "source" ? "S" : n.type === "sink" ? "D" : "J")));
-  }
+      svg("title", {}, (n.label || n.id) + " (" + n.type + ")"),
+      svg("circle", { r: 18 }), svg("text", { y: 4, "text-anchor": "middle", class: "net-type" }, n.type === "source" ? "S" : n.type === "sink" ? "D" : "J")),
+    svg("text", { x: (b.x + b.w / 2).toFixed(1), y: (b.y + 12).toFixed(1), "text-anchor": "middle", class: "net-nlabel" }, nodeText[i]));
+  });
   return el;
 }
 
@@ -889,8 +1230,8 @@ function outcomeLedger(vs, ctx) {
 
 function validationCard(v, hyp, ctx) {
   const e = v.evidence || {};
-  const card = h("div", { class: "card mb14 model-card", "data-hypothesis": v.hypothesis_id },
-    h("div", { class: "row spread" }, h("span", { class: "row" }, h("b", { class: "mono", text: v.hypothesis_id }), pill(v.outcome, OUTCOME_TONE[v.outcome] || "mute")),
+  const card = h("div", { class: "card mb14 model-card", "data-hypothesis": v.hypothesis_id, id: "val-" + v.hypothesis_id, tabindex: "-1" },
+    h("div", { class: "row spread" }, h("span", { class: "row" }, h("b", { class: "mono", text: v.hypothesis_id }), outcomePill(v.outcome)),
       h("span", { class: "muted", text: v.method === "none" ? "not simulated" : v.method })),
     hyp ? h("p", { text: hyp.statement }) : null);
   if (e.requirements) {
@@ -948,7 +1289,7 @@ async function tabValidation(body, state, ctx) {
   const vs = out.validations || [];
   body.append(h("p", { class: "muted", text: out.note || "" }));
   if (!vs.length) return body.append(notice("There are no hypotheses to validate.", "warn"));
-  body.append(outcomeLedger(vs, ctx));
+  body.append(outcomeLedger(vs, ctx), toc(vs.map((v) => [v.hypothesis_id, "val-" + v.hypothesis_id, v.outcome])));
   const note = ((state.run.input || {}).parameters || {}).note;
   if (note) body.append(notice(note, "warn"));
   const hyps = {};
@@ -1019,46 +1360,58 @@ async function tabReport(body, state, ctx) {
 // ---------------------------------------------------------------- knowledge library
 async function viewKnowledge(r) {
   document.title = "Knowledge library | ISOMORPH";
-  const [doms] = await Promise.all([api("GET", "/domains?limit=100")]);
+  const [doms, schema] = await Promise.all([api("GET", "/domains?limit=100"), loadSchema()]);
   const all = [];
   for (let off = 0; ; off += 100) {
     const page = await api("GET", "/knowledge-systems?limit=100&offset=" + off);
     all.push(...page.items);
     if (all.length >= page.total || !page.items.length) break;
   }
-  const q = h("input", { type: "search", id: "q", placeholder: "Search systems", "aria-label": "Search systems" });
-  const dom = h("select", { "aria-label": "Filter by domain" }, h("option", { value: "", text: "All domains" }),
-    doms.items.map((d) => h("option", { value: d.id, text: (d.name || d.id) + " (" + d.system_count + ")" })));
-  const list = h("div", { class: "grid" });
+  let domain = "";
+  const q = h("input", { type: "search", id: "q", placeholder: "Search names and summaries", "aria-label": "Search systems" });
+  const chipBtns = [];
+  const chip = (id, label, count, cls) => {
+    const b = h("button", { type: "button", class: "chipbtn " + cls, "aria-pressed": String(domain === id), "data-domain": id, onclick: () => {
+      domain = id; for (const x of chipBtns) x.setAttribute("aria-pressed", String(x.dataset.domain === domain)); draw();
+    } }, id ? domainChip(id) : h("span", { text: label }), h("span", { class: "count", text: String(count) }));
+    chipBtns.push(b);
+    return b;
+  };
+  const chips = h("div", { class: "chips", role: "group", "aria-label": "Filter by domain" }, chip("", "All domains", all.length, ""),
+    doms.items.map((d) => chip(d.id, d.name, d.system_count, domainInfo(d.id).cls)));
+  const list = h("div", { class: "kgrid" });
   const detail = h("div");
-  const count = h("p", { class: "muted" });
+  const count = h("p", { class: "muted", "aria-live": "polite" });
   function draw() {
     clear(list);
-    const rows = filterSystems(all, q.value, dom.value);
+    const rows = filterSystems(all, q.value, domain);
     count.textContent = rows.length + " of " + all.length + " systems";
     for (const s of rows) {
-      list.append(h("a", { class: "card link", href: "#/knowledge/" + encodeURIComponent(s.id) },
-        h("div", { class: "row spread" }, pill(s.domain), pill(s.confidence, s.confidence === "high" ? "ok" : "mute")),
-        h("h3", { text: s.name }), h("p", { class: "muted", text: s.summary })));
+      list.append(h("a", { class: "card link kcard", href: "#/knowledge/" + encodeURIComponent(s.id), "data-system": s.id },
+        glyphSvg(s.glyph, schema, s.domain, 56),
+        h("div", {}, h("div", { class: "row spread" }, domainChip(s.domain), h("span", { class: "muted mono", text: s.node_count + "·" + s.edge_count, title: s.node_count + " elements, " + s.edge_count + " relationships" })),
+          h("h3", { text: s.name }), h("p", { text: s.summary }))));
     }
     if (!rows.length) list.append(h("div", { class: "empty" }, "No systems match that search."));
   }
   q.addEventListener("input", draw);
-  dom.addEventListener("change", draw);
-  mount(h("h1", { text: "Knowledge library" }), h("p", { class: "sub", text: "The curated systems ISOMORPH searches for analogies. Each is a qualitative abstraction with cited sources." }),
-    detail, h("div", { class: "row" }, h("div", { class: "grow minw200" }, q), h("div", { class: "minw200" }, dom)), count, list);
+  mount(h("p", { class: "eyebrow", text: "Knowledge library" }), h("h1", { text: all.length + " systems the search compares against" }),
+    h("p", { class: "sub", text: "Each is a qualitative abstraction with cited sources, drawn as its fingerprint glyph. Systems with similar glyphs have similar graph shape, dynamics and constraints." }),
+    detail, h("div", { class: "filters" }, q, chips), count, list, disclaimer());
   draw();
   if (r.id) {
     const s = await api("GET", "/knowledge-systems/" + encodeURIComponent(r.id));
-    detail.append(h("div", { class: "card mb18" },
+    detail.append(h("div", { class: "card mb18 " + domainInfo(s.domain).cls },
       h("div", { class: "row spread" }, h("h2", { class: "m0", text: s.name }), h("a", { class: "btn small", href: "#/knowledge", text: "Close" })),
-      h("p", { class: "row" }, pill(s.domain), pill(s.kind), pill("confidence " + s.confidence)),
-      h("p", { text: s.summary }),
-      h("p", { class: "muted", text: s.limitations }),
-      h("h3", { text: "Structure" }),
-      h("p", { class: "muted", text: (s.graph.nodes || []).length + " elements, " + (s.graph.edges || []).length + " relationships" }),
-      h("ul", { class: "plain" }, (s.graph.nodes || []).map((n) => h("li", {}, h("b", { text: n.label }), " ", h("span", { class: "muted", text: "(" + (n.role || "no role") + ")" })))),
-      (s.dynamics || []).length ? h("p", {}, h("b", { text: "Dynamics: " }), s.dynamics.join(", ")) : null,
+      h("p", { class: "row mt12" }, domainChip(s.domain), pill(s.kind), pill("confidence " + s.confidence)),
+      h("div", { class: "kdetail" },
+        h("div", {},
+          h("p", { class: "prose", text: s.summary }),
+          h("p", { class: "honest" }, h("b", { text: "Limits" }), h("span", { text: s.limitations })),
+          h("h3", { text: "Structure" }),
+          h("p", { class: "muted", text: (s.graph.nodes || []).length + " elements, " + (s.graph.edges || []).length + " relationships" + ((s.dynamics || []).length ? ". Dynamics: " + s.dynamics.join(", ").replace(/_/g, " ") : "") }),
+          structureView(s.graph, s.domain, s.name)),
+        h("div", {}, s.glyph ? glyphLegend(s.glyph, schema, s.domain) : null)),
       h("h3", { text: "Sources" }),
       h("ul", { class: "plain" }, (s.sources || []).map((x) => h("li", {}, provLabel("source"), " ", x.citation || "", x.note ? " " : "", h("span", { class: "muted", text: x.note || "" }))))));
   }
