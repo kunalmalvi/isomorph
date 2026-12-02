@@ -1,6 +1,6 @@
 """`isomorph` command line: run, check and manage the app. Stdlib only.
 
-Subcommands: serve, doctor, analyze, seed, validate, backup, restore, export, reset, list, learn, version.
+Subcommands: serve, doctor, analyze, eval-perception, seed, validate, backup, restore, export, reset, list, learn, version.
 Every command takes --home (or ISOMORPH_HOME) so one data directory holds the database, uploads and backups.
 """
 from __future__ import annotations
@@ -293,7 +293,12 @@ def cmd_analyze(args) -> int:
     app = _open_app(args, synchronous=True)
     fmt = "json" if args.format == "json" else "md"
     try:
-        run = app.analyze(text, args.title or "", None)
+        config = None
+        if args.ai_perception:
+            config = {"ai_perception": True}
+            if args.provider:
+                config["provider"] = args.provider
+        run = app.analyze(text, args.title or "", config)
         if run["status"] != "done":
             _err(f"analysis {run['status']}: {run.get('error')}")
             return 1
@@ -311,6 +316,33 @@ def cmd_analyze(args) -> int:
     else:
         _out(body)
         _err(f"run {run['id']} saved")
+    return 0
+
+
+def cmd_eval_perception(args) -> int:
+    """Measure AI-assisted perception on the held-out perception set. Needs a real provider and network access."""
+    from ai_providers import ProviderConfigError, get_provider
+    from core.config import load_settings
+    from evaluation.ai_perception import (MeasurementRefused, default_results_path, format_report, run_measurement,
+                                          write_results)
+    try:
+        settings = load_settings()
+        if args.plumbing_test:
+            from ai_providers.fake import FakeProvider
+            provider = FakeProvider()
+        else:
+            provider = get_provider(settings, args.provider)
+        result = run_measurement(provider, plumbing_test=args.plumbing_test, limit=args.limit)
+    except (ProviderConfigError, MeasurementRefused) as e:
+        _err(f"refused: {e}")
+        _err("No numbers were produced and no results file was written.")
+        return 2
+    _out(format_report(result))
+    if result["metrics"] is None:
+        _err("no valid AI output; no results file written")
+        return 1
+    path = write_results(result, args.out or default_results_path(result, ROOT))
+    _err(f"results written to {path}")
     return 0
 
 
@@ -558,7 +590,19 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--title", help="report title")
     a.add_argument("--format", choices=("md", "json"), default="md")
     a.add_argument("--out", "-o", help="write the report to this file")
+    a.add_argument("--ai-perception", action="store_true",
+                   help="OPT IN: let an AI provider propose entities, roles, relations and constraints (marked ai_hypothesis). "
+                        "Needs AI_PROVIDER and its API key; fails instead of falling back")
+    a.add_argument("--provider", choices=("openai", "gemini", "anthropic"), help="provider for --ai-perception (default: $AI_PROVIDER)")
     a.set_defaults(fn=cmd_analyze)
+
+    ev = sub.add_parser("eval-perception", help="measure AI-assisted perception on the held-out set (needs a provider key and network)")
+    ev.add_argument("--provider", choices=("openai", "gemini", "anthropic"), help="default: $AI_PROVIDER")
+    ev.add_argument("--out", "-o", help="results file (default: data/benchmark_problems/ai_perception_results/)")
+    ev.add_argument("--limit", type=int, help="only the first N problems (cheap smoke run; do not quote as the result)")
+    ev.add_argument("--plumbing-test", action="store_true",
+                    help="use the built-in fake provider to test the harness. Output is NOT AI performance")
+    ev.set_defaults(fn=cmd_eval_perception)
 
     u = sub.add_parser("upload", parents=[common], help="validate, store and read a file (txt, md, csv, pdf, png, jpeg)")
     u.add_argument("file")

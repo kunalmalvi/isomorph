@@ -26,6 +26,7 @@ from intelligence.fingerprint import compute_fingerprint, vector_similarity
 from intelligence.hypothesis_engine import generate
 from intelligence.mapping_engine import Mapping, map_graphs
 from intelligence.perception import perceive_text
+from intelligence.perception.ai import perceive_text_ai
 from intelligence.schemas import (Fingerprint, Graph, Hypothesis, Problem, Provenance, SchemaError, ScoreWeights)
 from intelligence.structural_model import StructuralModel, build_model
 from intelligence.transformation_engine import Concept, derive_concepts, select_distinct
@@ -39,7 +40,7 @@ STAGES = ("perception", "structural_extraction", "structural_dna", "cross_domain
 
 DEFAULT_CONFIG = {"weights": None, "threshold": 0.0, "top_k": 10, "mapping_k": 5, "cross_domain_only": True,
                   "query_domain": None, "seeds": 20, "concept_overrides": None, "experiment_context": None,
-                  "provider": "local"}
+                  "provider": "local", "ai_perception": None}
 
 PERCEPTION_SCHEMA = {"type": "object", "required": ["problem"],
                      "properties": {"problem": {"type": "object", "required": ["id", "graph"],
@@ -94,6 +95,8 @@ def validate_config(config: Optional[dict]) -> dict:
         raise ValidationFailed("mapping_k must be an integer between 1 and 20")
     if not isinstance(cfg["seeds"], int) or not 1 <= cfg["seeds"] <= 200:
         raise ValidationFailed("seeds must be an integer between 1 and 200")
+    if cfg["ai_perception"] is not None and not isinstance(cfg["ai_perception"], bool):
+        raise ValidationFailed("ai_perception must be true, false or null (null uses the AI_PERCEPTION setting)")
     thr = cfg["threshold"]
     if isinstance(thr, bool) or not isinstance(thr, (int, float)) or not 0 <= thr <= 100:
         raise ValidationFailed("threshold must be a number between 0 and 100")
@@ -103,8 +106,9 @@ def validate_config(config: Optional[dict]) -> dict:
 class Orchestrator:
     def __init__(self, store: RunStore, knowledge: Optional[KnowledgeBase] = None, provider: Optional[Provider] = None,
                  clock: Callable[[], float] = time.time, provider_factory: Optional[Callable[[str], Provider]] = None,
-                 learned_source: Optional[Callable[[], Optional[dict]]] = None):
+                 learned_source: Optional[Callable[[], Optional[dict]]] = None, ai_perception_default: bool = False):
         self.store = store
+        self.ai_perception_default = ai_perception_default  # AI_PERCEPTION setting; a run's config.ai_perception overrides it
         self.learned_source = learned_source  # returns the active learned version dict (id, config) or None
         self.kb = knowledge or default_knowledge()
         self.provider = provider or LocalProvider()
@@ -127,6 +131,9 @@ class Orchestrator:
             except (SchemaError, KeyError, TypeError, ValueError) as e:
                 raise ValidationFailed(f"invalid problem: {e}")
         cfg = validate_config(config)
+        if problem is not None and cfg["ai_perception"] is True:
+            raise ValidationFailed("ai_perception is true but the input is a structured problem, so there is no text to "
+                                   "perceive. Send text input, or set ai_perception to false or null.")
         now = self.clock()
         run = RunRecord(run_id or uuid.uuid4().hex, {"text": text, "problem": problem, "title": title}, cfg,
                         "queued", None, {n: StageRecord(n) for n in STAGES}, now, now)
@@ -275,13 +282,51 @@ class Orchestrator:
             raise ValidationFailed(f"provider '{name}' is not available")
         return self.provider_factory(name)
 
+    def _ai_perception(self, run, inp):
+        """Opt-in AI-assisted perception: rule based result plus validated AI items marked ai_hypothesis.
+        The provider is the run's `provider`, or the AI_PROVIDER setting when that is 'local'. If it is local or has no
+        key the stage fails; there is no silent fallback to rule based perception."""
+        name = run.config.get("provider", "local")
+        if name == "local":
+            name = None  # factory resolves the configured default provider
+        if self.provider.name != "local" and (name is None or self.provider.name == name):
+            provider = self.provider
+        elif self.provider_factory is None:
+            raise ValidationFailed("AI perception needs a non-local AI provider; set AI_PROVIDER and its API key")
+        else:
+            provider = self.provider_factory(name)
+        learned = self.learned_source() if self.learned_source else None
+        overlay = ((learned or {}).get("config") or {}).get("lexicon_overlay") or None
+        res = perceive_text_ai(inp["text"], inp.get("title") or "", provider, mode="augment", overlay=overlay,
+                               overlay_version=learned["id"] if learned else None)
+        out = res.to_dict()
+        errs = validate_schema(out, PERCEPTION_SCHEMA)
+        if errs:
+            raise ProviderSchemaError("; ".join(errs[:5]))
+        out["provider"] = {"name": provider.name, "model": provider.model, "usage": provider.usage.snapshot()}
+        out["ai_assisted"] = True
+        if learned:
+            out["learned_version"] = learned["id"]
+        return out, "ai_hypothesis"
+
     def _perception(self, run, ctx):
         inp = run.input
         if inp.get("problem"):
+            if run.config.get("ai_perception") is True:
+                raise ValidationFailed("ai_perception is true but the input is a structured problem, so there is no text to "
+                                       "perceive. Send text input, or set ai_perception to false or null.")
             problem = Problem.from_dict(inp["problem"])
+            flags = ["structured input supplied by the user, perception skipped"]
+            if run.config.get("ai_perception") is None and self.ai_perception_default:
+                flags.append("AI perception is enabled by the AI_PERCEPTION setting but was not applied: structured input has no text to perceive")
             return {"problem": problem.to_dict(), "facts": [], "inferences": [], "assumptions": [], "unknowns": [],
-                    "clarification_questions": [], "flags": ["structured input supplied by the user, perception skipped"],
+                    "clarification_questions": [], "flags": flags,
                     "limitations": "", "available": True, "provider": "user"}, "user"
+        use_ai = run.config.get("ai_perception")
+        if use_ai is None:
+            use_ai = self.ai_perception_default
+        if use_ai:
+            return self._ai_perception(run, inp)
         provider = self._provider_for(run)
         learned = self.learned_source() if self.learned_source else None
         overlay = ((learned or {}).get("config") or {}).get("lexicon_overlay") or None
@@ -384,7 +429,10 @@ class Orchestrator:
     def _hypotheses(self, run, ctx):
         problem = self._problem(ctx)
         concepts = [Concept(**c) for c in ctx["transformation"]["concepts"]]
-        hyps = generate(concepts, problem, run.config.get("experiment_context"))
+        # hypotheses built on a problem model that includes AI proposed items must not look purely computed
+        ai = bool((ctx.get("perception") or {}).get("ai_assisted"))
+        hyps = generate(concepts, problem, run.config.get("experiment_context"),
+                        provenance=Provenance.AI_HYPOTHESIS if ai else Provenance.COMPUTATION)
         return {"hypotheses": [h.to_dict() for h in hyps]}, "computation"
 
     def _validation(self, run, ctx):

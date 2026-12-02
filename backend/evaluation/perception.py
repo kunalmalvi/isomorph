@@ -36,15 +36,18 @@ def _match(phrase, nodes):
     return None
 
 
-def evaluate(overlay=None, overlay_version=None):
+def evaluate(overlay=None, overlay_version=None, perceive=None, problem_ids=None):
+    """perceive(text, problem_id) -> PerceptionResult overrides the deterministic perception (used by the AI harness)."""
     data = json.load(open(DATA))
     gold_total = detected = correct = assigned = assigned_correct = 0
     perceived_total = perceived_with_role = 0
     misses = []
-    for prob in data["problems"]:
+    probs = [p for p in data["problems"] if problem_ids is None or p["id"] in problem_ids]
+    for prob in probs:
         for g in prob["entities"]:
             assert g["role"] in ROLES, g
-        nodes = [n for n in perceive_text(prob["text"], prob["id"], overlay=overlay, overlay_version=overlay_version).problem.graph.nodes]
+        res = perceive(prob["text"], prob["id"]) if perceive else perceive_text(prob["text"], prob["id"], overlay=overlay, overlay_version=overlay_version)
+        nodes = list(res.problem.graph.nodes)
         perceived_total += len(nodes)
         perceived_with_role += sum(1 for n in nodes if n.role is not None)
         for g in prob["entities"]:
@@ -63,7 +66,7 @@ def evaluate(overlay=None, overlay_version=None):
             else:
                 misses.append((prob["id"], g["phrase"], g["role"], f"got {n.role}"))
     return {
-        "problems": len(data["problems"]), "gold_entities": gold_total,
+        "problems": len(probs), "gold_entities": gold_total,
         "detection_recall": round(detected / gold_total, 4),
         "role_coverage": round(perceived_with_role / max(perceived_total, 1), 4),
         "role_accuracy": round(correct / gold_total, 4),
