@@ -12,6 +12,7 @@ from .transformation_engine import derive_concepts, select_distinct
 from .hypothesis_engine import generate
 from .validation_engine import validate
 from .learning_engine import MemoryStore, learned_prior
+from experiments.models import parse_parameters
 
 
 def investigate(problem_or_text, systems: Sequence[System], domains: DomainRegistry, title: str = "",
@@ -20,11 +21,14 @@ def investigate(problem_or_text, systems: Sequence[System], domains: DomainRegis
                 problem_hook: Optional[Callable[[Problem], Problem]] = None,
                 concept_overrides: Optional[Dict[str, Dict[str, float]]] = None,
                 experiment_context: Optional[dict] = None, memory: Optional[MemoryStore] = None,
-                seeds: Sequence[int] = tuple(range(20)), learned: Optional[dict] = None) -> dict:
+                seeds: Sequence[int] = tuple(range(20)), learned: Optional[dict] = None,
+                parameters: Optional[dict] = None) -> dict:
     """Run perception, matching, transformation, hypotheses, validation and learning.
 
     problem_or_text: a free text string or a Problem. problem_hook may enrich the perceived Problem
     (for example with user supplied parameters and checked constraints).
+    parameters: optional {"records": [ParameterRecord dicts], "categorical": {...}} for THIS problem. Hypotheses are only
+    simulated with a model these parameters (or numeric problem variables) fit; see experiments.models.
     learned: an active learned version dict (id and config from the ModelRegistry). Its lexicon overlay is passed to
     perception and its priors are applied only when their recorded conditions match this run (query_domain).
     """
@@ -61,7 +65,7 @@ def investigate(problem_or_text, systems: Sequence[System], domains: DomainRegis
                 a = max(-0.1, min(0.1, a + learned_prior(learned["config"], c.concept_type, run_conditions)))
             return a
         concepts.sort(key=lambda c: (-(round(c.analog_score / 100.0 + adjust(c), 6)), c.id))
-    hypotheses = generate(concepts, problem, experiment_context)
+    hypotheses = generate(concepts, problem, experiment_context, parameters=parse_parameters(parameters))
     validations = [validate(h, seeds) for h in hypotheses]
     for h, v in zip(hypotheses, validations):
         h.status = v.outcome

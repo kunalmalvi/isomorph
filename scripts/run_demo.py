@@ -166,12 +166,18 @@ def run_demo(reduction_percent=None, material="copper", memory=None):
 
     overrides = {"close_feedback_loop": {"rms_dev_mm": mv["feedback_rms_dev_mm"]},
                  "distribute_load": {"roll_force_kn": mv["two_pass"]["peak_roll_force_kn"], "reduction_fraction": 1 - (1 - red) ** 0.5}}
-    ctx = {"material": material, "friction": params["friction"], "roll_radius_mm": params["roll_radius_mm"],
-           "mill_modulus_kn_per_mm": params["mill_modulus_kn_per_mm"], "tolerance_mm": params["tolerance_mm"]}
+    # Hypotheses are simulated with the model fitted to these parameter records, the same records and the same model
+    # selection the app uses for this example (knowledge_base.load_examples, experiments.models).
+    materials = [material] + [m for m in spec["categorical_parameters"]["material"] if m != material]
+    records = [dict(r) for r in spec["parameter_records"]]
+    for r in records:
+        if r["name"] == "reduction_percent" and reduction_percent is not None:
+            r.update(nominal=float(reduction_percent), low=float(reduction_percent), high=float(reduction_percent),
+                     source="set with --reduction on scripts/run_demo.py")
     domains = DomainRegistry(load_domains())
     result = investigate(spec["statement"], load_systems(), domains, title=spec["title"], query_domain="mechanical_engineering",
                          cross_domain_only=True, problem_hook=hook, concept_overrides=overrides,
-                         experiment_context=ctx, memory=memory, seeds=SEEDS)
+                         memory=memory, seeds=SEEDS, parameters={"records": records, "categorical": {"material": materials}})
     result["params"], result["material"], result["model_values"], result["spec"] = params, material, mv, spec
     records = load_records(spec)
     result["records"] = records
@@ -325,6 +331,10 @@ def render_report(r, table):
         ev = v.evidence
         if "baseline_mean" in ev:
             w(f"- Baseline mean {ev['metric']}: {ev['baseline_mean']:.4g}; proposed mean: {ev['proposed_mean']:.4g}; relative improvement {ev['mean_relative_improvement']:.1%} (95% CI half-width {ev['ci95_half_width']:.1%}); proposed wins in {ev['win_rate']:.0%} of {ev['n']} seeded runs. Config hashes {ev['config_hashes']}, code version {ev['code_version']}.")
+            for sc in (ev.get("sensitivity") or {}).get("scenarios", []):
+                w(f"- Sensitivity ({sc['scenario']}, {sc['samples']} paired samples over the parameter ranges, same model and records as the app): "
+                  f"proposed better in {sc['fraction_proposed_better']:.0%}; tolerance met by baseline in {sc['baseline_pass_fraction']:.0%}, "
+                  f"by proposed in {sc['proposed_pass_fraction']:.0%}.")
             if ev["other_metric_changes"]:
                 w("- Other metrics that moved more than 5 percent: " + "; ".join(f"{t['metric']} {t['baseline_mean']:.4g} -> {t['proposed_mean']:.4g}" for t in ev["other_metric_changes"]))
         w(f"- Caveats: {v.caveats}")

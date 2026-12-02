@@ -56,7 +56,7 @@ Weights: {'functional': 25, 'relationship': 25, 'topological': 20, 'dynamic': 15
 | 1 | Variable air volume zone control | architecture | 37.5 | 0.34 | 0.17 | 0.72 | 0.00 | 1.00 | 0.08 | 0.3 |
 | 2 | Human core temperature regulation | biology | 36.5 | 0.42 | 0.05 | 0.74 | 0.00 | 1.00 | 0.00 | 0.6 |
 | 3 | Daylight-responsive shading control | architecture | 34.7 | 0.38 | 0.18 | 0.69 | 0.00 | 0.67 | 0.00 | 0.3 |
-| 4 | Passive solar gain with thermal mass | architecture | 33.4 | 0.30 | 0.05 | 0.90 | 0.20 | 0.25 | 0.17 | 0.3 |
+| 4 | Passive solar gain with thermal mass | architecture | 32.0 | 0.30 | 0.00 | 0.90 | 0.20 | 0.25 | 0.17 | 0.3 |
 | 5 | Plasma calcium homeostasis | biology | 31.1 | 0.34 | 0.05 | 0.54 | 0.00 | 1.00 | 0.12 | 0.6 |
 | 6 | Blood glucose homeostasis | biology | 30.7 | 0.31 | 0.04 | 0.55 | 0.00 | 1.00 | 0.19 | 0.6 |
 | 7 | Hot water thermal storage tank | energy_systems | 30.0 | 0.15 | 0.00 | 0.78 | 0.50 | 0.25 | 0.15 | 0.3 |
@@ -130,14 +130,26 @@ Reading the table: the best score is 37.5 out of 100. That is a weak match overa
 - Constraint c_bite (hard): satisfied (draft 0.400 mm vs maximum bite draft 0.637 mm)
 - Constraint c_tol (soft): satisfied (rms_dev_mm=0.00903371 <= 0.02: True)
 
-### Introduce a buffer between supply and demand (from Passive solar gain with thermal mass, analog score 33.4)
+### Introduce a buffer between supply and demand (from Passive solar gain with thermal mass, analog score 32.0)
 - Concept type: `add_buffer`. Constraint status: **ok**.
 - Why: Passive solar gain with thermal mass uses a buffer element that absorbs mismatch between inflow and outflow.
   1. Locate the point where inflow and outflow rates differ in time
   2. Insert a store with finite capacity there
   3. Size the store to the largest expected mismatch
-- Relies on mapping pairs (problem, analog, confidence): [['energy', 'room', 0.262]]
+- Relies on mapping pairs (problem, analog, confidence): [['strip', 'room', 0.262]]
 - Expected effect: Short bursts are absorbed instead of propagating, at the cost of added storage and delay.
+- Constraint c_force (hard): satisfied (roll_force_kn=37.9071 <= 90: True)
+- Constraint c_bite (hard): satisfied (draft 0.400 mm vs maximum bite draft 0.637 mm)
+- Constraint c_tol (soft): satisfied (rms_dev_mm=0.0168866 <= 0.02: True)
+
+### Add a controlled dissipation path (from Passive solar gain with thermal mass, analog score 32.0)
+- Concept type: `add_dissipation_path`. Constraint status: **ok**.
+- Why: Passive solar gain with thermal mass removes excess energy or activity through a dedicated dissipating element.
+  1. Find the energy or activity that causes overshoot or oscillation
+  2. Add a path that removes a share in proportion to it
+  3. Tune the share so response stays fast but does not ring
+- Relies on mapping pairs (problem, analog, confidence): [['strip', 'room', 0.262]]
+- Expected effect: Overshoot and oscillation decay faster.
 - Constraint c_force (hard): satisfied (roll_force_kn=37.9071 <= 90: True)
 - Constraint c_bite (hard): satisfied (draft 0.400 mm vs maximum bite draft 0.637 mm)
 - Constraint c_tol (soft): satisfied (rms_dev_mm=0.0168866 <= 0.02: True)
@@ -155,34 +167,47 @@ Reading the table: the best score is 37.5 out of 100. That is a weak match overa
 
 ## 5. Hypotheses and validation
 ### H1-add_sensing (robustness)
-- Statement: If the design applies 'Add an upstream measurement for anticipation' (transferred from Variable air volume zone control), the problem's key outcome will improve compared with the current design. No simulation model is available for this idea, so the outcome metric still has to be defined by the user.
-- Prediction: the relevant outcome metric improves; no quantitative prediction is possible without an applicable model.
-- Falsifier: The hypothesis is falsified if the mean improvement in the relevant outcome metric is below 5% or the proposed arm wins in fewer than 90% of seeded runs, or if any hard constraint is violated.
-- Outcome: **untested** by none
-- Caveats: Not tested: no applicable experiment. No claim about this hypothesis is made.
+- Statement: If the design applies 'Add an upstream measurement for anticipation' (transferred from Variable air volume zone control), then rms_dev_mm will be lower than in the current design.
+- Prediction: rms_dev_mm is lower by at least 5% on average and in at least 90% of seeded runs compared with the baseline arm.
+- Falsifier: The hypothesis is falsified if the mean improvement in rms_dev_mm is below 5% or the proposed arm wins in fewer than 90% of seeded runs, or if any hard constraint is violated.
+- Outcome: **inconclusive** by fitted model: Flat strip cold rolling (plane strain pass model) (strip_rolling_gauge)
+- Baseline mean rms_dev_mm: 0.01689; proposed mean: 0.01398; relative improvement 16.0% (95% CI half-width 11.2%); proposed wins in 65% of 20 seeded runs. Config hashes ['aa3bb80532031cd6', 'fa95ee06b4b93959'], code version isomorph-experiments-0.1.0.
+- Sensitivity (copper, 60 paired samples over the parameter ranges, same model and records as the app): proposed better in 68%; tolerance met by baseline in 77%, by proposed in 88%.
+- Sensitivity (silver, 60 paired samples over the parameter ranges, same model and records as the app): proposed better in 77%; tolerance met by baseline in 73%, by proposed in 88%.
+- Other metrics that moved more than 5 percent: exit_std_mm 0.014 -> 0.009415; fraction_within_tolerance 0.7472 -> 0.8057; max_abs_dev_mm 0.03939 -> 0.02867; peak_roll_force_kn 44.14 -> 46.52
+- Caveats: Simulation results come from simplified models with stated assumptions. They are not real-world validation. Elastic mill stretch plus power-law flow stress; modes open, feedback (delayed exit gauge) and feedforward (entry gauge, gauge-meter set point; hardness unmeasured); disturbances are Gaussian with AR(1) persistence 0.95 and a random-walk gap drift; mill modulus (default 200 kN/mm, a small lab mill) is an ASSUMPTION; real mills have more dynamics. Omits roll flattening, strip tension, temperature rise, roll deflection and edge effects. Not compared with measured mill data. Low confidence inputs: friction, mill_modulus_kn_per_mm, roll_radius_mm. Every parameter is unverified unless its record says otherwise. Fixed screw setting versus feedforward from an entry thickness gauge: the set point is re-solved from the gauge-meter equation for each measured entry thickness. Hardness variation is not measured, so feedforward cannot remove it. Gap drift is not corrected. Disturbance sizes, persistence and gap drift are model assumptions, not measured for this mill. Material copper (annealed): K 315 MPa, n 0.54, confidence medium, unverified_no_network.
 
 ### H2-close_feedback_loop (robustness)
 - Statement: If the design applies 'Close a measurement and correction loop' (transferred from Human core temperature regulation), then rms_dev_mm will be lower than in the current design.
 - Prediction: rms_dev_mm is lower by at least 5% on average and in at least 90% of seeded runs compared with the baseline arm.
 - Falsifier: The hypothesis is falsified if the mean improvement in rms_dev_mm is below 5% or the proposed arm wins in fewer than 90% of seeded runs, or if any hard constraint is violated.
-- Outcome: **supported** by seeded simulation: strip_rolling_gauge
+- Outcome: **supported** by fitted model: Flat strip cold rolling (plane strain pass model) (strip_rolling_gauge)
 - Baseline mean rms_dev_mm: 0.01689; proposed mean: 0.009034; relative improvement 42.6% (95% CI half-width 6.7%); proposed wins in 100% of 20 seeded runs. Config hashes ['aa3bb80532031cd6', '37448b2f326ec8b2'], code version isomorph-experiments-0.1.0.
+- Sensitivity (copper, 60 paired samples over the parameter ranges, same model and records as the app): proposed better in 100%; tolerance met by baseline in 77%, by proposed in 100%.
+- Sensitivity (silver, 60 paired samples over the parameter ranges, same model and records as the app): proposed better in 100%; tolerance met by baseline in 73%, by proposed in 97%.
 - Other metrics that moved more than 5 percent: exit_std_mm 0.014 -> 0.009023; fraction_within_tolerance 0.7472 -> 0.972; max_abs_dev_mm 0.03939 -> 0.02604; peak_roll_force_kn 44.14 -> 46.58
-- Caveats: SUPPORTED IN SIMULATION ONLY under the stated model assumptions; not confirmed by real-world evidence. Simulation results come from simplified models with stated assumptions. They are not real-world validation. Elastic mill stretch plus power-law flow stress; disturbances are Gaussian with AR(1) persistence 0.95 and a random-walk gap drift; mill modulus (default 200 kN/mm, a small lab mill) is an ASSUMPTION; real mills have more dynamics. Simulation results come from simplified models with stated assumptions. They are not real-world validation. Fixed screw setting vs integral gauge feedback with 2 coil delay. Disturbance, drift and mill modulus values are assumptions, see runner limitations.
+- Caveats: SUPPORTED IN SIMULATION ONLY under the stated model assumptions; not confirmed by real-world evidence. Simulation results come from simplified models with stated assumptions. They are not real-world validation. Elastic mill stretch plus power-law flow stress; modes open, feedback (delayed exit gauge) and feedforward (entry gauge, gauge-meter set point; hardness unmeasured); disturbances are Gaussian with AR(1) persistence 0.95 and a random-walk gap drift; mill modulus (default 200 kN/mm, a small lab mill) is an ASSUMPTION; real mills have more dynamics. Omits roll flattening, strip tension, temperature rise, roll deflection and edge effects. Not compared with measured mill data. Low confidence inputs: friction, mill_modulus_kn_per_mm, roll_radius_mm. Every parameter is unverified unless its record says otherwise. Fixed screw setting versus integral gauge feedback with a 2 coil measurement delay. Disturbance sizes, persistence and gap drift are model assumptions, not measured for this mill. Material copper (annealed): K 315 MPa, n 0.54, confidence medium, unverified_no_network.
 
 ### H3-add_buffer (scalability)
-- Statement: If the design applies 'Introduce a buffer between supply and demand' (transferred from Passive solar gain with thermal mass), the problem's key outcome will improve compared with the current design. No simulation model is available for this idea, so the outcome metric still has to be defined by the user.
-- Prediction: the relevant outcome metric improves; no quantitative prediction is possible without an applicable model.
-- Falsifier: The hypothesis is falsified if the mean improvement in the relevant outcome metric is below 5% or the proposed arm wins in fewer than 90% of seeded runs, or if any hard constraint is violated.
+- Statement: If the design applies 'Introduce a buffer between supply and demand' (transferred from Passive solar gain with thermal mass), the problem's key outcome will improve compared with the current design. No model fitted to this problem covers this idea, so the outcome metric and its model still have to be supplied.
+- Prediction: the relevant outcome metric improves; no quantitative prediction is possible without a fitted model (see the validation result for what it needs).
+- Falsifier: Not falsifiable yet: define the outcome metric and supply a model fitted to this problem.
 - Outcome: **untested** by none
-- Caveats: Not tested: no applicable experiment. No claim about this hypothesis is made.
+- Caveats: No fitted model for this problem, so nothing was simulated. No registered model covers this idea. A model for it would need measured inflow and outflow rates over time (or their distributions), the current storage capacity and what a larger store costs. No claim about this hypothesis is made.
 
-### H4-allocate_resources (efficiency)
-- Statement: If the design applies 'Allocate the limited resource by marginal value' (transferred from Airport runway arrival queue), the problem's key outcome will improve compared with the current design. No simulation model is available for this idea, so the outcome metric still has to be defined by the user.
-- Prediction: the relevant outcome metric improves; no quantitative prediction is possible without an applicable model.
-- Falsifier: The hypothesis is falsified if the mean improvement in the relevant outcome metric is below 5% or the proposed arm wins in fewer than 90% of seeded runs, or if any hard constraint is violated.
+### H4-add_dissipation_path (stability)
+- Statement: If the design applies 'Add a controlled dissipation path' (transferred from Passive solar gain with thermal mass), the problem's key outcome will improve compared with the current design. No model fitted to this problem covers this idea, so the outcome metric and its model still have to be supplied.
+- Prediction: the relevant outcome metric improves; no quantitative prediction is possible without a fitted model (see the validation result for what it needs).
+- Falsifier: Not falsifiable yet: define the outcome metric and supply a model fitted to this problem.
 - Outcome: **untested** by none
-- Caveats: Not tested: no applicable experiment. No claim about this hypothesis is made.
+- Caveats: No fitted model for this problem, so nothing was simulated. No registered model covers this idea. A model for it would need inertia, stiffness and present damping of the oscillating quantity, or its measured step response. No claim about this hypothesis is made.
+
+### H5-allocate_resources (efficiency)
+- Statement: If the design applies 'Allocate the limited resource by marginal value' (transferred from Airport runway arrival queue), the problem's key outcome will improve compared with the current design. No model fitted to this problem covers this idea, so the outcome metric and its model still have to be supplied.
+- Prediction: the relevant outcome metric improves; no quantitative prediction is possible without a fitted model (see the validation result for what it needs).
+- Falsifier: Not falsifiable yet: define the outcome metric and supply a model fitted to this problem.
+- Outcome: **untested** by none
+- Caveats: No fitted model for this problem, so nothing was simulated. No registered model covers this idea. A model for it would need the total budget and a measured or estimated benefit curve for each competing use. No claim about this hypothesis is made.
 
 ## 6. Rolling model uncertainty (single pass versus two passes)
 Analysis status: conceptual simplified model, not verified engineering analysis, not certified. Force limit 90 kN is a what-if rating, not a measured one. Ranges below sample friction and roll radius (triangular, mode at nominal) and the material K and n ranges, 200 samples, fixed seed 7. 'Pass' means force within the limit AND the bite condition holds.

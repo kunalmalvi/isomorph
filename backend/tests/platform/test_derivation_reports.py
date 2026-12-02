@@ -15,8 +15,11 @@ from tests.platform.test_orchestrator import TEXT
 
 @pytest.fixture(scope="module")
 def run():
+    # TEXT has no fitted model, so its parameters come from the roller example (same records the app demo sends)
+    from knowledge_base.loader import load_examples
+    ex = next(e for e in load_examples() if e["id"] == "roller_strip_demo")
     o = Orchestrator(InMemoryRunStore(), default_knowledge())
-    return o.run(o.create_run(text=TEXT).id)
+    return o.run(o.create_run(text=TEXT, parameters=ex["parameters"]).id)
 
 
 def test_stepwise_derivation_matches_pipeline(run):

@@ -59,3 +59,19 @@ def make_rewired_control(system: System, new_id: Optional[str] = None) -> System
         e.target = t
     s.sources = [{"citation": "synthetic benchmark control, not a real system", "kind": "synthetic", "note": ""}]
     return s
+
+
+def load_examples(path: Optional[str] = None) -> List[dict]:
+    """Worked example problems from data/demo/*_problem.json, in the form a discovery run takes:
+    {id, title, statement, parameters: {records, categorical}, note}. The app and scripts/run_demo.py read the same file."""
+    out = []
+    for fp in sorted(glob.glob(os.path.join(data_dir(path), "demo", "*_problem.json"))):
+        with open(fp, encoding="utf-8") as f:
+            spec = json.load(f)
+        params = {"records": list(spec.get("parameter_records") or [])}
+        if spec.get("categorical_parameters"):
+            params["categorical"] = dict(spec["categorical_parameters"])
+        out.append({"id": spec["id"], "title": spec["title"], "statement": spec["statement"],
+                    "parameters": params, "note": spec.get("parameter_records_note", ""),
+                    "demo_only": bool(spec.get("demo_only"))})
+    return out

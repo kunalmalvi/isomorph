@@ -1,6 +1,6 @@
 # ISOMORPH
 
-ISOMORPH is a cross-domain structural reasoning platform. You describe a problem in plain language. The platform extracts its structure (components, relations, feedback, constraints), searches a curated knowledge base for systems in other domains with a similar structure, maps mechanisms across, derives candidate transformations and writes testable hypotheses. Hypotheses can be checked with seeded simulations.
+ISOMORPH is a cross-domain structural reasoning platform. You describe a problem in plain language. The platform extracts its structure (components, relations, feedback, constraints), searches a curated knowledge base for systems in other domains with a similar structure, maps mechanisms across, derives candidate transformations and writes testable hypotheses. Hypotheses are simulated only when a model fitted to the problem's own parameters exists; otherwise the app says which model and parameters would be needed.
 
 Everything it produces is a hypothesis from structural analogy. Nothing is proven, and simulation outcomes are not real world evidence. Every claim carries a provenance label: `source`, `computation`, `user` or `ai_hypothesis`.
 
@@ -17,14 +17,16 @@ Run it from a checkout. A plain `pip install .` (wheel) ships the code but not t
 
 Optional: `./install.sh` creates `.venv` and installs an `isomorph` command (`.venv/bin/isomorph serve`). `make run`, `make test`, `make doctor` and `make backup` are shortcuts. `python3 ./isomorph doctor` checks your setup, `backup` and `restore` manage the database, and `analyze "your problem text"` prints a report without the UI.
 
-> **Read the status section first.** The zero-dependency app (stdlib HTTP server, SQLite, bundled web UI, CLI) is tested by running it. The browser UI has been syntax checked and served over HTTP but never rendered in a real browser, because the authoring sandbox had none. The older FastAPI, Next.js and Postgres stack below is optional and still unverified. See [What is complete, incomplete and unverified](#status).
+> **Read the status section first.** The zero-dependency app (stdlib HTTP server, SQLite, bundled web UI, CLI) is tested by running it. The bundled UI is checked in headless Chromium by `scripts/ui_smoke.mjs` (every page, the roller demo through the UI, no console errors or CSP violations, bar widths proportional to values); what the script does not click is not browser-verified. The older FastAPI, Next.js and Postgres stack below is optional and still UNVERIFIED. See [What is complete, incomplete and unverified](#status).
 
 ## Honest limits
 - Perception is keyword and sentence-pattern based. Unusual wording can be missed, so check the extracted structure in the Progress tab and edit it.
 - Uploads: .txt, .md, .csv and text PDFs (best effort, stdlib extractor tested only on generated PDFs) are read. JSON, scanned or encrypted PDFs and images are stored but reported as not interpreted. Remote vision is UNVERIFIED.
 - Perception of unfamiliar words is better but weak: on a 25 problem held-out set written by the author, role coverage went from 0.22 to 0.44 and accuracy from 0.12 to 0.40, and about 1 in 7 assigned roles is wrong. See `docs/benchmark-notes.md`.
 - Benchmarks: the 7 pair tuning set was seen during matcher development. A separate 20 query held-out set exists with graded labels, a labelling guide and a review template (`docs/labelling-guide.md`, `docs/label-review-template.md`). All labels are author-written and no independent review has happened, and the author also wrote the matcher, so the held-out set is not independent. Run `python3 scripts/evaluate_heldout.py`. Citations in the knowledge base are unverified. See `docs/benchmark-notes.md`.
-- The roller demo scores about 37.5 out of 100 against its best analog (VAV zone control, with 36.5 second), which is a weak match. Its material parameters are recalled and unverified (no source was checked, silver is a low confidence estimate), so its simulations are capped at inconclusive and its uncertainty ranges are conceptual, not verified or certified engineering analysis.
+- The roller demo scores about 37.5 out of 100 against its best analog in `scripts/run_demo.py` (VAV zone control, with 36.5 second) and 34.6 in the app (Passive solar gain, from text alone), which are weak matches. Its parameters are labelled records in `data/demo/roller_problem.json`, recalled and unverified (no source was checked, silver is a low confidence estimate). Results of its strip rolling model are conceptual, not verified or certified engineering analysis.
+- Simulation is problem specific. A hypothesis is simulated only with a model that fits the parameters supplied for that problem (`backend/experiments/models.py`); today the only such model is flat strip cold rolling, covering gauge feedback, entry-gauge feedforward and two-pass rolling. Every other idea is reported as untested with the parameters or model it would need. A `supported` result must hold in 90 percent of paired samples over the stated parameter ranges. The UI has no form for parameter records yet; send them with `POST /api/v1/discoveries` as `parameters: {records, categorical}`.
+- The mapper rejects element pairs whose relationships disagree in direction or sign and lists them in the Matches tab. A match can still rank first with nothing mapped; it is flagged `no_anchored_mapping`.
 - Runs execute in the server process (thread pool). A restart marks interrupted runs failed and you can resume them.
 - Single user, local mode. Binding a non-local address requires `ISOMORPH_TOKEN`; put a TLS proxy in front if you expose it.
 
@@ -35,7 +37,7 @@ ISOMORPH can learn from your corrections without changing its frozen benchmark d
 - **Proposals** use only that log. A word enters the lexicon only after at least 2 corrections from distinct runs with at least 80 percent agreement. Conflicting corrections are not learned. Words that occur in the held-out benchmark files are quarantined. A prior needs at least 3 matching records and stays within plus or minus 0.1.
 - **Versions and gate.** Each candidate becomes a numbered version. The gate re-runs the perception, held-out retrieval and tuning metrics and rejects any candidate that lowers one. The before/after table is stored with the version and in `audit.jsonl`. Versions live under `<ISOMORPH_HOME>/learning`.
 - **Rollback** makes the parent (or a chosen) version active again and is audited.
-- **Limits.** The gate guards only the metrics in the frozen sets. It cannot detect harm outside them, is not sensitive to priors, and does not notice words absent from those sets. On the current data nothing is learned, perception role accuracy stays 0.404, and no accuracy improvement is claimed. The orchestrator applies only the lexicon overlay, and remote AI perception ignores it. The Learning page in the browser UI was never rendered (UNVERIFIED).
+- **Limits.** The gate guards only the metrics in the frozen sets. It cannot detect harm outside them, is not sensitive to priors, and does not notice words absent from those sets. On the current data nothing is learned, perception role accuracy stays 0.404, and no accuracy improvement is claimed. The orchestrator applies only the lexicon overlay, and remote AI perception ignores it. The Learning page renders in headless Chromium (smoke script); its cycle and rollback buttons were not clicked in a browser.
 
 CLI:
 ```
@@ -124,7 +126,8 @@ Rule based perception stays the default. An opt-in mode asks a provider to propo
 ## Tests
 | Suite | Command | Status |
 |---|---|---|
-| Everything runnable (engine, SQLite app, HTTP server, CLI, UI assets) | `cd backend && python3 -m pytest tests -q -rs` | 336 passed, 2 skipped (FastAPI and SQLAlchemy missing) |
+| Everything runnable (engine, SQLite app, HTTP server, CLI, UI assets) | `cd backend && python3 -m pytest tests -q -rs` | 412 passed, 2 skipped (FastAPI and SQLAlchemy missing) |
+| Bundled UI in a real browser | start `python3 ./isomorph serve --no-browser`, then `node scripts/ui_smoke.mjs` (needs `playwright-core` and a Chromium; see the script header) | Passing in headless Chromium, screenshots in `$OUT` |
 | UI helper functions | `node backend/tests/platform/ui_helpers.test.mjs` (also run by pytest) | Passing |
 | Backend API with FastAPI | same command, after installing `requirements-dev.txt` | Skipped in the sandbox, never run |
 | Frontend unit (vitest) | `cd frontend && npm test` | Written, never run |
@@ -154,10 +157,10 @@ See [docs/deployment.md](docs/deployment.md) for configuration, security notes a
 
 **Known gaps (by design in this version)**
 - In the FastAPI stack, PDF and image uploads are validated but not interpreted. The zero-dependency app reads text PDFs (best effort) and reports scans and images as not interpreted (no OCR).
-- The 3D Discovery Universe view is a dependency free SVG projection and is UNVERIFIED (never rendered). Its layout math ran under Node.
+- The 3D Discovery Universe view (Next.js frontend) is a dependency free SVG projection and is UNVERIFIED (never rendered). Its layout math ran under Node.
 - Hypothesis decisions and notes are saved server side through phase 2 endpoints (UNVERIFIED, API not runnable here), with browser storage as fallback.
 - Saved default weights are used by the Advanced form and are not applied by the server on its own.
-- The auth token is kept in `localStorage`, so an XSS bug would expose it. Content Security Policy and cookie based sessions are not done.
+- In the Next.js frontend the auth token is kept in `localStorage`, so an XSS bug would expose it; cookie based sessions are not done. The bundled UI keeps it in `sessionStorage` and is served with a strict Content-Security-Policy (`default-src 'self'`, no inline styles or scripts).
 - The job runner is in process. Startup recovery marks interrupted runs failed (single process assumed, also for the JSON annotation store). The rate limiter is in memory.
 - Seed data is served from `data/` JSON. An idempotent seeding function exists but is not run automatically and is UNVERIFIED against a database.
 - No `package-lock.json` (npm install blocked here).

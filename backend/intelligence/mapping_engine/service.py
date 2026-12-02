@@ -1,14 +1,18 @@
 """Role- and relation-constrained mapping between two typed graphs.
 
 Method (similarity flooding style, deterministic):
-1. Candidate pairs only where roles are compatible (equal role 1.0, same role family 0.5, missing role 0.3).
+1. Candidate pairs only where roles are compatible (equal role 1.0, same role family 0.5, missing role 0.3) and
+   entity kinds agree. Incompatible pairs are never candidates; their counts are reported in `excluded_counts`.
 2. Iteratively refine pair score S(a,b) = compat(a,b) * (0.25 + 0.75 * N(a,b)) where N is the mean of an
    out-neighbourhood and an in-neighbourhood term. For each incident edge of a the best matching edge of b is
    found (relation equal 1.0, different relation with same sign 0.3, otherwise 0), weighted by the current score
    of the neighbour pair, summed and divided by max(degree(a), degree(b)). Nodes with equal (zero) degree match
    fully on that side. Scores are damped with the previous round.
-3. Greedy one-to-one assignment by descending score (ties by ids). Mapping is injective.
-4. Edges: preserved (same relation between mapped endpoints), modified (different relation or reversed
+3. Pairs whose relationships disagree are rejected before assignment: if both elements have relationships, at least
+   one outgoing (or incoming) relation must have a same-sign outgoing (or incoming) counterpart; if one has none, only
+   an exact role match is kept. Rejections are listed in `rejected_pairs` with the reason.
+4. Greedy one-to-one assignment by descending score (ties by ids). Mapping is injective.
+5. Edges: preserved (same relation between mapped endpoints), modified (different relation or reversed
    direction), lost (source edge with no counterpart or unmapped endpoint).
 
 Confidence = 0.3 * mean node pair score + 0.4 * weighted edge recall + 0.3 * node coverage of the source graph.
@@ -58,6 +62,8 @@ class Mapping:
     node_coverage: float = 0.0
     mean_pair_score: float = 0.0
     formula: str = CONFIDENCE_FORMULA
+    rejected_pairs: List[dict] = field(default_factory=list)  # role compatible but unanchored, with reason
+    excluded_counts: Dict[str, int] = field(default_factory=dict)  # pairs never considered: role or kind incompatible
 
     @property
     def preserved(self) -> List[dict]:
@@ -76,7 +82,27 @@ class Mapping:
                 "unmapped_source": self.unmapped_source, "unmapped_target": self.unmapped_target,
                 "confidence": self.confidence, "edge_recall": self.edge_recall,
                 "edge_precision": self.edge_precision, "edge_f1": self.edge_f1,
-                "node_coverage": self.node_coverage, "formula": self.formula}
+                "node_coverage": self.node_coverage, "formula": self.formula,
+                "rejected_pairs": self.rejected_pairs, "excluded_counts": self.excluded_counts}
+
+
+def candidate_compat(src: Graph, tgt: Graph, counts: Optional[Dict[str, int]] = None) -> Dict[Tuple[str, str], float]:
+    """Role compatibility of every node pair, dropping pairs with incompatible roles or different entity kinds."""
+    out: Dict[Tuple[str, str], float] = {}
+    role_x = kind_x = 0
+    for a in src.nodes:
+        for b in tgt.nodes:
+            if a.kind and b.kind and a.kind != b.kind:
+                kind_x += 1
+                continue
+            c = role_compat(a.role, b.role)
+            if c <= 0:
+                role_x += 1
+                continue
+            out[(a.id, b.id)] = c
+    if counts is not None:
+        counts.update(role_incompatible=role_x, kind_incompatible=kind_x)
+    return out
 
 
 def _incident(g: Graph):
@@ -92,10 +118,7 @@ def _incident(g: Graph):
 def pair_scores(src: Graph, tgt: Graph, iterations: int = 6) -> Dict[Tuple[str, str], float]:
     s_out, s_in = _incident(src)
     t_out, t_in = _incident(tgt)
-    roles_s = {n.id: n.role for n in src.nodes}
-    roles_t = {n.id: n.role for n in tgt.nodes}
-    compat = {(a, b): role_compat(roles_s[a], roles_t[b]) for a in roles_s for b in roles_t}
-    compat = {k: v for k, v in compat.items() if v > 0}
+    compat = candidate_compat(src, tgt)
     score = dict(compat)
 
     def side(a, b, ea, eb, forward):
@@ -123,18 +146,76 @@ def pair_scores(src: Graph, tgt: Graph, iterations: int = 6) -> Dict[Tuple[str, 
     return score
 
 
-def map_graphs(src: Graph, tgt: Graph, iterations: int = 6, min_score: float = MIN_PAIR_SCORE) -> Mapping:
-    scores = pair_scores(src, tgt, iterations)
-    ranked = sorted(scores.items(), key=lambda kv: (-round(kv[1], 12), kv[0][0], kv[0][1]))
+def _greedy(ranked, min_score: float, banned: set) -> List[Tuple[str, str, float]]:
     used_s, used_t, pairs = set(), set(), []
     for (a, b), sc in ranked:
-        if sc < min_score or a in used_s or b in used_t:
+        if sc < min_score or a in used_s or b in used_t or (a, b) in banned:
             continue
         used_s.add(a)
         used_t.add(b)
         pairs.append((a, b, round(sc, 6)))
+    return pairs
+
+
+def _agrees(a: str, b: str, s_out, s_in, t_out, t_in, role_c: float) -> bool:
+    """Local structural agreement of a candidate pair.
+
+    When both elements take part in relationships, at least one relationship must agree in direction and sign:
+    an outgoing edge of `a` with a same-sign outgoing edge of `b`, or the same for incoming edges. A pair whose only
+    shared relation runs the other way (one element dissipates, the other is dissipated into) or has the opposite
+    sign (controls versus constrains) plays a different part in its system and is rejected.
+    When either element has no relationships there is no structural evidence, so only an exact role match is kept."""
+    if not (s_out[a] or s_in[a]) or not (t_out[b] or t_in[b]):
+        return role_c >= 1.0
+    for ea, eb in ((s_out[a], t_out[b]), (s_in[a], t_in[b])):
+        if any(relation_compat(x.relation, y.relation) > 0 for x in ea for y in eb):
+            return True
+    return False
+
+
+def _edge_text(nid: str, out_edges, in_edges) -> str:
+    parts = [f"{e.relation} to {e.target}" for e in out_edges[nid]] + [f"{e.relation} from {e.source}" for e in in_edges[nid]]
+    return ", ".join(parts) if parts else "no relations"
+
+
+def map_graphs(src: Graph, tgt: Graph, iterations: int = 6, min_score: float = MIN_PAIR_SCORE) -> Mapping:
+    """Map src onto tgt. A pair is a candidate only if roles are compatible and kinds agree, and it is kept only if its
+    relationships agree in direction and sign (see _agrees). Rejected pairs are recorded in `rejected_pairs` with the
+    reason (those that touch an element left unmapped or outranked the chosen pair)."""
+    scores = pair_scores(src, tgt, iterations)
+    ranked = sorted(scores.items(), key=lambda kv: (-round(kv[1], 12), kv[0][0], kv[0][1]))
+    s_out, s_in = _incident(src)
+    t_out, t_in = _incident(tgt)
+    counts: Dict[str, int] = {}
+    compat = candidate_compat(src, tgt, counts)
+    rejected: List[dict] = []
+    keep = []
+    for (a, b), sc in ranked:
+        if sc < min_score:
+            continue
+        if _agrees(a, b, s_out, s_in, t_out, t_in, compat.get((a, b), 0.0)):
+            keep.append(((a, b), sc))
+        else:
+            no_edges = not (s_out[a] or s_in[a]) or not (t_out[b] or t_in[b])
+            rejected.append({"source": a, "target": b, "score": round(sc, 6),
+                             "reason": ((f"no relationships on one side and the roles only match at family level or are unknown")
+                                        if no_edges else
+                                        (f"roles are compatible but the relationships disagree: '{a}' has {_edge_text(a, s_out, s_in)}; "
+                                         f"'{b}' has {_edge_text(b, t_out, t_in)}; none agrees in direction and sign"))})
+    pairs = _greedy(keep, min_score, set())
+    # report only rejections that touch elements left unmapped or would have outranked the chosen pair
+    # (at most 3 per problem element, highest score first)
+    chosen = {a: sc for a, _, sc in pairs}
+    per: Dict[str, int] = {}
+    shown = []
+    for r in rejected:
+        if (r["source"] not in chosen or r["score"] > chosen[r["source"]]) and per.get(r["source"], 0) < 3:
+            per[r["source"]] = per.get(r["source"], 0) + 1
+            shown.append(r)
+    rejected = shown
+    counts["relationship_disagreement"] = sum(1 for (a, b), sc in ranked if sc >= min_score) - len(keep)
     pairs.sort()
-    m = Mapping(node_pairs=pairs)
+    m = Mapping(node_pairs=pairs, rejected_pairs=rejected, excluded_counts=counts)
     pm = m.pair_dict()
     m.unmapped_source = sorted(n.id for n in src.nodes if n.id not in pm)
     inv = set(pm.values())

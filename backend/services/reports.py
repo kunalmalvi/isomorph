@@ -29,8 +29,9 @@ def build_report(title: str, run: dict) -> dict:
         "hypotheses": [{"id": h["id"], "statement": h["statement"], "prediction": h["prediction"], "falsifier": h["falsifier"],
                         "provenance": h["provenance"], "status": h["status"],
                         "validation": vals.get(h["id"])} for h in hyps],
-        "disclaimer": "Matches are heuristic structural analogies. Validation outcomes come from seeded simulation under stated "
-                      "assumptions and are not real-world evidence.",
+        "disclaimer": "Matches are heuristic structural analogies. Validation outcomes come from seeded simulation of models fitted "
+                      "to the problem's stated parameters, under stated assumptions, and are not real-world evidence. "
+                      "Hypotheses without a fitted model are not simulated.",
     }
 
 
@@ -56,8 +57,24 @@ def report_markdown(rep: dict) -> str:
     for h in rep["hypotheses"]:
         L += [f"### {h['id']} ({h['status']}, provenance: {h['provenance']})", f"- Statement: {h['statement']}",
               f"- Prediction: {h['prediction']}", f"- Falsifier: {h['falsifier']}"]
-        if h.get("validation"):
-            L.append(f"- Validation: {h['validation']['outcome']}. {h['validation']['caveats']}")
+        v = h.get("validation")
+        if v:
+            L.append(f"- Validation: {v['outcome']} ({v.get('method', 'none')}). {v['caveats']}")
+            ev = v.get("evidence") or {}
+            if "baseline_mean" in ev:
+                L.append(f"- Nominal parameters: {ev['metric']} {ev['baseline_mean']:.4g} (baseline) vs {ev['proposed_mean']:.4g} "
+                         f"(proposed), proposed better in {ev['win_rate']:.0%} of {ev['n']} seeded runs.")
+            for sc in (ev.get("sensitivity") or {}).get("scenarios", []):
+                ranged = ", ".join(f"{r['record']} {r['low']:g} to {r['high']:g}" for r in sc["ranges"]) or "none"
+                line = (f"- Sensitivity{' (' + sc['scenario'] + ')' if sc['scenario'] else ''}: {sc['samples']} paired samples over "
+                        f"{ranged}; proposed better in {sc['fraction_proposed_better']:.0%}")
+                if sc.get("baseline_pass_fraction") is not None:
+                    line += (f"; limits met by baseline in {sc['baseline_pass_fraction']:.0%} and by proposed in "
+                             f"{sc['proposed_pass_fraction']:.0%}")
+                L.append(line + ".")
+            req = ev.get("requirements")
+            if req:
+                L.append("- Model needed: " + (req.get("generic_need") or ""))
     if not rep["hypotheses"]:
         L.append("- none")
     L += ["", "## Disclaimer", rep["disclaimer"], ""]

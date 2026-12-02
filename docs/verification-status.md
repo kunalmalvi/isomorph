@@ -334,3 +334,48 @@ Every quality metric is identical. **No accuracy improvement is claimed from thi
 - `ai_perception: true` with structured `problem` input is rejected at run creation with a clear error. If only the `AI_PERCEPTION` setting is on, the perception stage records a flag that it was not applied.
 - Long text failure message now names the limit, the 5 MB upload allowance and the `ai_perception: false` option.
 - Output escaping: the bundled web UI uses `textContent` only (existing test forbids `innerHTML`). Markdown reports print AI text as plain markdown without escaping; the text is now limited to quotes from the user's own problem text. UNVERIFIED: browser rendering, FastAPI path, and any real provider call.
+
+## Phase 11: browser-verified bundled UI, relationship-consistent mapping, fitted-model validation
+
+### What ran (sandbox: Python 3.11.15, Node 22.23, headless Chromium shell 1232 via playwright-core, no network, no FastAPI, no Postgres)
+| Check | Command | Before | After |
+|---|---|---|---|
+| Full test suite | `cd backend && python3 -m pytest tests -q` | 384 passed, 2 skipped | 412 passed, 2 skipped |
+| Tuning benchmark | `python3 scripts/evaluate_benchmarks.py` | MRR 0.9286, margin 13.0658, hit@1 1.0 | unchanged |
+| Held-out retrieval | `python3 scripts/evaluate_heldout.py` | MRR 0.975, nDCG@10 0.8324, hit@1 0.95 | unchanged |
+| Held-out perception | `python3 scripts/evaluate_perception.py` | accuracy 0.404, coverage 0.440, precision 0.857, recall 0.846 | unchanged |
+| Seed data | `python3 scripts/validate_seed_data.py` | seed data OK | seed data OK |
+| Demo script | `python3 scripts/run_demo.py` | top 37.5; H2 gauge feedback supported; other hypotheses untested | top 37.5; gauge feedback supported, feedforward inconclusive, 3 untested with a stated model need. Rewrote `docs/sample-discovery-report.md` and `data/demo/sample_investigation.json` |
+| Browser smoke | server plus `node scripts/ui_smoke.mjs` (see below) | not available (run against the phase 10 code it fails: over 150 CSP violation events, repeated caveat sentences, and no value bars it can check) | passes, 0 console errors, 0 CSP violations |
+
+### Browser verification (what is now VERIFIED, and only this)
+`scripts/ui_smoke.mjs` drives a running server in headless Chromium: it visits Investigations, New discovery, Knowledge library (list and one detail), Learning and Settings, runs the roller demo from the home page button, opens Progress, Matches, Transformations, Hypotheses, Validation and Report, repeats Matches at a 390 px viewport, and saves full-page screenshots. It fails on any console error, page error, failed request or `securitypolicyviolation` event; on any value bar whose rendered width differs from its value by more than 1.5 percentage points (or if all bars render the same width); on a literal `null` or `undefined` line; on a repeated caveat sentence; on a note box taller than 100 px; on a focus outline around `<main>`; and if no hypothesis used the fitted model. Run against the phase 10 code it fails; against this phase it passes.
+
+How it was run here (background processes do not survive between shell commands in this sandbox, so start and test in one command):
+```
+# 1. a small Python launcher: spawn `python3 ./isomorph serve --no-browser --port 8765` with a fresh ISOMORPH_HOME
+#    and start_new_session=True, then poll /api/v1/health
+# 2. in the same command:
+HOME=/tmp/chh PLAYWRIGHT_CORE=<dir that resolves playwright-core> CHROME=<chrome-headless-shell binary> OUT=<dir> node scripts/ui_smoke.mjs
+```
+With a normal `playwright-core` install, `BASE=http://127.0.0.1:8765/ node scripts/ui_smoke.mjs` is enough.
+
+Fixed and verified in the browser:
+- CSP blocked every inline `style` attribute (bars all at 100 percent width, margins lost). All styling is now in classes; bar widths are set through the CSSOM (`el.style.width`), which the CSP allows. `h()` throws if a `style` attribute is passed. The CSP is unchanged (`default-src 'self'`, no `unsafe-inline`). The `data:` favicon (also blocked) is now `/favicon.svg`.
+- The literal "null" under the run title came from the native `Element.append(null)`; the run frame now uses the null-skipping helper.
+- Caveats repeated the model disclaimer (`LIMITATIONS[kind]` already embeds it and it was prepended again). `validate()` now joins caveats sentence-unique.
+- Note boxes are 64 px; the teal edge was the `:focus-visible` outline of `<main>` after programmatic focus; role correction rows are a grid.
+Not verified in a browser: keyboard-only use, screen readers, contrast, browsers other than Chromium, the token form, uploads through the file inputs, stage JSON editing and rerun buttons, Learning cycle and rollback clicks, hypothesis decision clicks, and long-running SSE reconnects.
+
+### Engine changes
+- **Mapping.** Pairs whose relationships disagree in direction or sign are rejected with a reason, and entity kinds must match. Details and numbers in `docs/benchmark-notes.md` (phase 11). Frozen-set metrics are unchanged; scores of some non-benchmark problems dropped slightly.
+- **Validation.** No template simulation is attached to hypotheses any more. `backend/experiments/models.py` selects a model only from the problem's supplied parameter records, stated numeric variables and categorical choices (never from its wording). The strip rolling family covers gauge feedback, entry-gauge feedforward (new runner mode) and two-pass load splitting. Without a fit the hypothesis is `untested` and the result names the missing parameters or the kind of model needed. A fitted result carries the parameter records it used, and a paired Monte Carlo over their ranges for each listed material; `supported` needs 90 percent of samples in every scenario.
+- **Same demo data in the app and the script.** `GET /api/v1/examples` serves `data/demo/*_problem.json` (statement, parameter records, `categorical_parameters`). The home page demo button, the New discovery example and `isomorph seed` send those records with the text. `scripts/run_demo.py` passes the same records to the same model selection. A test asserts the fitted validations agree number for number. The match lists still differ: the script adds three constraints and computed variables through its problem hook and forces the query domain, the app does not.
+
+### UNVERIFIED or open
+- FastAPI, SQLAlchemy, Alembic, PostgreSQL and the Next.js frontend: unchanged and still UNVERIFIED. `services/derivation.py` (used by the FastAPI routes) gets the new hypothesis behaviour but was not run through FastAPI.
+- The browser UI has no form to enter parameter records for your own problem. They can be sent through `POST /api/v1/discoveries` (`parameters: {records, categorical}`) or come from a `data/demo/*_problem.json` file.
+- Only one fitted model family exists. Buffer, dissipation, overload protection and allocation ideas are never simulated until someone adds a family with real parameters.
+- Every roller parameter is still recalled and unverified; the fitted-model results are conceptual.
+- Perception still gives `bite` and `target` no role in the roller text. Not changed in this phase.
+- A match with no mapped elements can still rank first (the score formula was not changed).

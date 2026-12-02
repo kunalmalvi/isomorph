@@ -41,8 +41,9 @@ class App:
         self.jobs = JobRunner(self.orch, max_workers=config.worker_threads, synchronous=synchronous)
 
     # ------------------------------------------------------------------ runs
-    def start_run(self, text=None, problem=None, title: str = "", config: Optional[dict] = None) -> dict:
-        run = self.orch.create_run(text=text, problem=problem, title=title, config=config)
+    def start_run(self, text=None, problem=None, title: str = "", config: Optional[dict] = None,
+                  parameters: Optional[dict] = None) -> dict:
+        run = self.orch.create_run(text=text, problem=problem, title=title, config=config, parameters=parameters)
         self.jobs.submit(run.id)
         return {"id": run.id, "status": run.status}
 
@@ -101,9 +102,9 @@ class App:
         self.jobs.submit(run.id)
         return {"id": run.id, "status": run.status}
 
-    def analyze(self, text: str, title: str = "", config: Optional[dict] = None) -> dict:
+    def analyze(self, text: str, title: str = "", config: Optional[dict] = None, parameters: Optional[dict] = None) -> dict:
         """Run a discovery to completion in the calling thread and return the run record dict."""
-        run = self.orch.create_run(text=text, title=title, config=config)
+        run = self.orch.create_run(text=text, title=title, config=config, parameters=parameters)
         self.orch.run(run.id)
         return self.store.get(run.id).to_dict()
 
@@ -228,6 +229,13 @@ class App:
         return run
 
     # ------------------------------------------------------------------ misc
+    def examples(self) -> list:
+        """Worked examples from data/demo (same files scripts/run_demo.py reads), cached after the first read."""
+        if "_examples" not in self.__dict__:
+            from knowledge_base.loader import load_examples
+            self._examples = load_examples()
+        return self._examples
+
     def health(self) -> dict:
         from . import __version__
         return {"status": "ok", "version": __version__, "schema_version": self.db.schema_version(),

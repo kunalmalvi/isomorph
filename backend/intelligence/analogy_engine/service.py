@@ -162,7 +162,8 @@ class AnalogyEngine:
         dist = self.domains.distance(query_domain, c.domain)
         m = Match(id=match_id or f"match-{c.id}", system_id=c.id, system_name=c.name, domain=c.domain,
                   score=round(total, 4), components=comps, domain_distance=dist,
-                  same_domain=(query_domain == c.domain), mapping=mapping, flags=f1 + f2)
+                  same_domain=(query_domain == c.domain), mapping=mapping,
+                  flags=f1 + f2 + ([] if mapping.node_pairs else ["no_anchored_mapping"]))
         m.differences = self.differences(q, c, mapping)
         m.limitations = self.limitations(c, mapping, m)
         return m
@@ -196,7 +197,10 @@ class AnalogyEngine:
         out = []
         if s is not None:
             out.append(f"Analog entry confidence is {s.confidence}; " + (s.limitations or "no stated limitations"))
-        if mp.node_coverage < 0.7:
+        if not mp.node_pairs:
+            out.append("No problem element is anchored to this analog by a shared relationship, so nothing maps across; "
+                       "the score comes only from role counts, graph shape, dynamics and constraint tags")
+        elif mp.node_coverage < 0.7:
             out.append(f"Only {mp.node_coverage:.0%} of problem elements are mapped; the analogy is partial")
         if m.same_domain:
             out.append("Same-domain match: not a cross-domain insight")
