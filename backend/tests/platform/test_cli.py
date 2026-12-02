@@ -43,7 +43,7 @@ def test_validate_and_version(tmp_path, capsys):
 def test_analyze_text_file_and_errors(tmp_path, capsys):
     home = tmp_path / "h"
     code, out, err = run(["analyze", TEXT, "--title", "Pump"], home, capsys)
-    assert code == 0 and out.startswith("# Pump") and "## Hypotheses" in out
+    assert code == 0 and out.startswith("## Summary") and "# Pump" in out and "## Hypotheses" in out
     f = tmp_path / "p.txt"
     f.write_text(TEXT)
     dest = tmp_path / "r.json"
@@ -129,3 +129,20 @@ def test_serve_refuses_open_bind(tmp_path):
     p = subprocess.run([sys.executable, "-m", "isomorph_app", "serve", "--no-browser", "--host", "0.0.0.0", "--port", "0"],
                        cwd=BACKEND, env=env, capture_output=True, text=True, timeout=30)
     assert p.returncode == 2 and "ISOMORPH_TOKEN" in p.stderr
+
+
+def test_examples_lists_four_and_analyze_example_prints_summary(tmp_path, capsys):
+    code, out, _ = run(["examples"], tmp_path / "h", capsys)
+    ids = re.findall(r"^(\w+_demo):", out, re.M)
+    assert code == 0 and len(ids) == 4 and "roller_strip_demo" in ids
+    code, out, _ = run(["analyze", "--example", "roller_strip_demo"], tmp_path / "h", capsys)
+    assert code == 0 and out.startswith("## Summary") and "Detected domain:" in out and "match strength" in out
+    assert "hypotheses from structural analogy" in out
+    assert out.index("## Summary") < out.index("## Top matches") and "## Hypotheses" in out
+    assert run(["analyze", "--example", "nope"], tmp_path / "h", capsys)[0] == 2
+    assert run(["analyze", "--example", "roller_strip_demo", TEXT], tmp_path / "h", capsys)[0] == 2
+
+
+def test_doctor_ends_with_next_step(tmp_path, capsys):
+    code, out, _ = run(["doctor"], tmp_path / "ok", capsys)
+    assert code == 0 and out.strip().splitlines()[-1].startswith("Next step:")

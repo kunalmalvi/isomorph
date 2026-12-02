@@ -528,3 +528,23 @@ Water entities before: treatment, supply, water, works through, trunk main, junc
 - The domain classifier is lexical. It reads vocabulary from the knowledge base, so a field the knowledge base covers thinly (wolves and deer in ecology, photo uploads in computer science) gets low confidence or a wrong answer. Low confidence is flagged; the cross-domain filter still excludes only the single best domain, also when confidence is low.
 - The development set, its labels and the rules were written by the same author in the same session. No independent review.
 - The in-app milk buffer hypothesis now comes from the 10th displayed match (Signalised intersection queue, 27.5), a weak analog; the hypothesis and its fitted simulation are unchanged.
+
+
+## Documentation and first-run pass (adoption)
+
+### What changed
+- README reorganised: pitch, three commands, a real `analyze` excerpt and a `How much to trust it` table in the first screen. The long limits, learning loop, provider and full stack sections moved without removing statements to `docs/limits.md`, `docs/learning.md`, `docs/providers.md` and `docs/full-stack.md`. `docs/trust.md` and `CONTRIBUTING.md` are new.
+- CLI: `isomorph examples`, `analyze --example <id>`, a summary block at the top of the `analyze` report (detected domain with confidence, top 3 matches with strength labels, a hypotheses notice), a first-run hint in `serve`, and a next-step line at the end of `doctor`.
+- `test_readme_claims.py` now also checks the trust table values against `scripts/bench_all.py`, the first screen content and that internal links resolve.
+
+### Measured
+| Check | Result |
+|---|---|
+| `cd backend && python3 -m pytest tests -q -rs` | 574 passed, 2 skipped (FastAPI and SQLAlchemy missing) |
+| `python3 scripts/bench_all.py --check` | passes; numbers in `docs/trust.md` |
+
+### UNVERIFIED or open
+- All label sets are author-written with no independent review. Held-out perception aggregates were used as a go/no-go gate, so they are no longer clean.
+- Everyday prose matching is weak (hit@1 0.083, MRR 0.19 on 24 author-labelled probes; 5 return no match).
+- Match strength thresholds are unvalidated. No LICENSE file exists; choosing one is the owner's decision.
+- The README screenshots were not regenerated.

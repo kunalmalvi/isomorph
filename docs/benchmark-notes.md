@@ -197,4 +197,19 @@ Rules changed in `backend/intelligence/perception/service.py`: (1) the verb-fram
 | Held-out: precision when assigned | 0.841 | 0.849 |
 | Held-out retrieval mrr_strong / nDCG@10 | 0.975 / 0.8327 | 0.975 / 0.8327 |
 
-The development set was used to tune; the held-out gain is aggregate only and was not used to pick rules, apart from rejecting a vocabulary list that lowered held-out precision (see docs/perception-dev-labelling.md). Role accuracy is still low in absolute terms: most remaining misses are element words the lexicon does not know and the rules cannot infer.
+The development set was used to tune; the held-out gain is aggregate only. CORRECTION (final documentation pass): held-out aggregates were used as a go/no-go gate while choosing the role rules, not only to reject one vocabulary list, so the held-out figures are no longer a clean estimate (see docs/perception-dev-labelling.md). Role accuracy is still low in absolute terms: most remaining misses are element words the lexicon does not know and the rules cannot infer.
+
+
+## Final numbers (documentation pass, from `python3 scripts/bench_all.py`)
+| Set | n | Labels | Metric | Value |
+|---|---|---|---|---|
+| Tuning pairs | 7 | author, seen in development | MRR | 0.9286 |
+| Held-out retrieval | 20 queries | author, no independent review | MRR (strong) / hit@1 / nDCG@10 | 0.975 / 0.95 / 0.8327 |
+| Held-out perception | 25 problems, 104 entities | author, aggregates used as a go/no-go gate | detection recall / role accuracy / precision when assigned | 0.971 / 0.538 / 0.849 |
+| Entity dev | 42 problems, 276 entities | author, used for tuning | strict recall / precision | 0.7717 / 0.9138 |
+| Role dev | 49 problems, 336 roles | author, used for tuning | role accuracy / precision when assigned | 0.4048 / 0.7514 |
+| Match probe | 24 everyday problems | author, no independent review | hit@1 / hit@3 / MRR | 0.083 / 0.25 / 0.19 |
+
+- Everyday prose matches weakly: 5 of the 24 probes return no match. The main cause is that perception extracts little structure from everyday text. The held-out retrieval MRR of 0.975 does not describe this case.
+- Match strength labels are computation heuristics with unvalidated thresholds. The roller demo's best match (37.7) reads moderate with 1 of 6 relationships preserved.
+- See [trust.md](trust.md) for which sets are used for tuning and what is not independent.
