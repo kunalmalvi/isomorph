@@ -10,26 +10,30 @@
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
-<div class="shell">
-  <header class="side">
+<header class="topbar">
+  <div class="topbar-in">
     <a class="brand" href="#/" aria-label="ISOMORPH home">
-      <svg viewBox="0 0 32 32" width="26" height="26" aria-hidden="true"><path d="M8 22L16 8l8 14z" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"/></svg>
+      <svg class="brand-mark" viewBox="0 0 40 24" width="40" height="24" aria-hidden="true">
+        <g class="bm-l"><circle cx="5" cy="5" r="3"/><circle cx="5" cy="19" r="3"/><path d="M5 8v8"/></g>
+        <g class="bm-r"><circle cx="35" cy="5" r="3"/><circle cx="35" cy="19" r="3"/><path d="M35 8v8"/></g>
+        <path class="bm-map" d="M9 5h22M9 19h22"/>
+      </svg>
       <span>ISOMORPH</span>
     </a>
     <nav id="nav" aria-label="Main">
       <a href="#/" data-nav="home">Investigations</a>
-      <a href="#/new" data-nav="new">New discovery</a>
-      <a href="#/knowledge" data-nav="knowledge">Knowledge library</a>
+      <a href="#/knowledge" data-nav="knowledge">Library</a>
       <a href="#/learning" data-nav="learning">Learning</a>
       <a href="#/settings" data-nav="settings">Settings</a>
     </nav>
-    <p class="side-note">Hypotheses from structural analogy. Not proof.</p>
-  </header>
-  <main id="main" tabindex="-1">
-    <noscript><p class="notice bad">ISOMORPH needs JavaScript enabled in the browser.</p></noscript>
-    <div id="app" aria-live="polite"></div>
-  </main>
-</div>
+    <a class="btn primary nav-new" href="#/new" data-nav="new">New discovery</a>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <noscript><p class="notice bad">ISOMORPH needs JavaScript enabled in the browser.</p></noscript>
+  <div id="app" aria-live="polite"></div>
+</main>
+<footer class="foot"><p>ISOMORPH finds structure a problem shares with systems in other domains. Its results are hypotheses from structural analogy, not proof.</p></footer>
 <div id="toasts" class="toasts" role="status" aria-live="polite"></div>
 <script type="module" src="/app.js"></script>
 </body>

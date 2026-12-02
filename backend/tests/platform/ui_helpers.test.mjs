@@ -6,7 +6,12 @@ import {
   gateRows, versionStatusText, correctableEntities, learnableTerm, LEARNING_LIMITS,
   parseNum, specIndex, validateRecordRow, validateNetwork, formToParameters, parametersToForm, missingParameters, addMissingRows,
   provenanceText, PARAM_LIMITS,
+  DOMAINS, domainInfo, glyphFromFingerprint, glyphGeometry, glyphText, layoutIsomorphism, boxesOverlap, placeLabels, groupShared,
+  findingSegments, contrastRatio,
 } from "../../isomorph_app/static/lib.js";
+import fs from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 let n = 0;
 const t = (name, fn) => { fn(); n += 1; };
@@ -168,5 +173,90 @@ t("missing parameters from no-fit validations become empty rows", () => {
   assert.deepEqual(addMissingRows(form, m[0].missing), []);
   assert.match(provenanceText({ kind: "user_input", confidence: "low", source: "me" }), /Entered by you, low confidence\. Source: me/);
   assert.equal(PARAM_LIMITS.records, 100);
+});
+// ---------------------------------------------------------------- phase 13 design system
+const SCHEMA = { roles: ["source", "sink"], dynamics: ["negative_feedback", "delay", "damping"], constraints: ["capacity_limit", "hard_limit"] };
+t("glyph features are the fingerprint slices, nothing inferred", () => {
+  const fp = { schema_version: 1, topological: [0.1, 0.2, 0.3, 0.4, 0.5, 0.6, 0.7, 0.8, 0.9, 1, 0, 0.5], dynamic: [1, 0, 1], constraint: [0, 1], functional: [0.75, 0.25, 1, 0], hash: "abcdef0123456789" };
+  const g = glyphFromFingerprint(fp, { node_count: 4, edge_count: 3, cycle_count: 1 }, SCHEMA);
+  assert.deepEqual(g.dynamics, ["negative_feedback", "damping"]);
+  assert.deepEqual(g.constraints, ["hard_limit"]);
+  assert.deepEqual(g.roles, { source: 0.75, sink: 0.25 });
+  assert.equal(g.nodes, 4);
+  assert.equal(glyphFromFingerprint(fp, null, SCHEMA).nodes, null);
+  assert.equal(glyphFromFingerprint({ topological: [1] }, null, SCHEMA), null);
+  const geo = glyphGeometry(g, SCHEMA, 64);
+  assert.equal(geo.points.length, 12);
+  const r = geo.points.map(([x, y]) => Math.hypot(x - 32, y - 32));
+  assert.ok(r[9] > r[8] && r[8] > r[0] && Math.abs(r[11] - r[4]) < 1e-9); // radius grows with the feature value
+  assert.ok(r.every((x) => x <= geo.rMax + 1e-9));
+  assert.deepEqual(geo.marks.filter((m) => m.present).map((m) => m.tag), ["negative_feedback", "damping", "hard_limit"]);
+  assert.equal(geo.marks.length, 5); // fixed positions for every tag in the schema
+  assert.match(glyphText(g), /4 elements, 3 relationships, 1 cycles; dynamics: negative feedback, damping; constraints: hard limit/);
+});
+t("isomorphism layout puts each recorded pair on one row and classifies edges from the mapping", () => {
+  const P = { nodes: [{ id: "a" }, { id: "b" }, { id: "c" }], edges: [{ id: "e1", source: "a", target: "b" }, { id: "e2", source: "b", target: "c" }] };
+  const A = { nodes: [{ id: "x", label: "X" }, { id: "y" }], edges: [{ id: "f1", source: "x", target: "y" }] };
+  const mp = { node_pairs: [["b", "y", 0.4], ["a", "x", 0.9], ["zz", "x", 1]], edge_pairs: [{ source_edge: "e1", target_edge: "f1", status: "preserved" }] };
+  const g = layoutIsomorphism(P, A, mp);
+  assert.equal(g.links.length, 2); // a pair naming an unknown node is not drawn
+  assert.deepEqual(g.links.map((l) => [l.from, l.to]), [["a", "x"], ["b", "y"]]); // problem walk order
+  for (const l of g.links) {
+    const L = g.nodes.find((n) => n.side === "L" && n.id === l.from), R = g.nodes.find((n) => n.side === "R" && n.id === l.to);
+    assert.equal(L.y, l.y); assert.equal(R.y, l.y);
+  }
+  assert.equal(g.nodes.find((n) => n.id === "c").mapped, false);
+  assert.deepEqual(g.arcs.map((a) => a.id + ":" + a.status), ["e1:preserved", "e2:lost", "f1:preserved"]);
+  assert.equal(g.preserved, 1);
+  const ys = g.nodes.filter((n) => n.side === "L").map((n) => n.y);
+  assert.equal(new Set(ys).size, ys.length); // one row per element, so labels cannot collide
+  const cut = layoutIsomorphism(P, A, mp, { maxUnmapped: 0 });
+  assert.equal(cut.hiddenL, 1);
+  assert.ok(!cut.arcs.some((a) => a.id === "e2"));
+  assert.equal(layoutIsomorphism(P, { nodes: [], edges: [] }, null, { single: true }).arcs[0].status, "plain");
+});
+t("label placement avoids collisions and stays in bounds", () => {
+  assert.ok(boxesOverlap({ x: 0, y: 0, w: 10, h: 10 }, { x: 5, y: 5, w: 10, h: 10 }));
+  assert.ok(!boxesOverlap({ x: 0, y: 0, w: 10, h: 10 }, { x: 11, y: 0, w: 10, h: 10 }));
+  const fixed = [{ x: 0, y: 0, w: 40, h: 20 }];
+  const out = placeLabels(fixed, [
+    { id: "a", candidates: [{ x: 10, y: 5, w: 20, h: 10 }, { x: 50, y: 5, w: 20, h: 10 }] },
+    { id: "b", candidates: [{ x: 55, y: 5, w: 20, h: 10 }, { x: 50, y: 30, w: 20, h: 10 }] },
+    { id: "c", candidates: [{ x: 190, y: 0, w: 20, h: 10 }, { x: 120, y: 0, w: 20, h: 10 }] }], 2, { w: 200, h: 100 });
+  assert.deepEqual(out.map((o) => [o.x, o.y, o.clean]), [[50, 5, true], [50, 30, true], [120, 0, true]]);
+  const forced = placeLabels(fixed, [{ id: "d", candidates: [{ x: 0, y: 0, w: 40, h: 20 }, { x: 30, y: 10, w: 20, h: 10 }] }]);
+  assert.equal(forced[0].clean, false); assert.equal(forced[0].x, 30); // least overlap when nothing is free
+});
+t("shared record fields are grouped once", () => {
+  const recs = [{ kind: "user_input", source: "same", confidence: "low" }, { kind: "user_input", source: "same", confidence: "high" }];
+  assert.deepEqual(groupShared(recs, ["kind", "source", "confidence"]), { shared: { kind: "user_input", source: "same" }, varying: ["confidence"] });
+  assert.deepEqual(groupShared(recs.slice(0, 1), ["kind"]).shared, {}); // one record: nothing to group
+});
+t("finding sentence uses only stored facts", () => {
+  const txt = (s) => findingSegments(s).map((x) => x[0]).join("");
+  assert.equal(txt({ status: "done", top_match: { system_name: "Valve", domain: "physics", score: 34.56 }, outcomes: { supported: 1, refuted: 0, inconclusive: 1, untested: 2 } }),
+    "Closest analog: Valve (Physics), 34.6 of 100, a weak structural match. Of 4 hypotheses, 1 supported in simulation, 1 inconclusive and 2 untested.");
+  assert.equal(txt({ status: "running", top_match: null, outcomes: null, stages_done: 3, stages_total: 9 }), "Matching has not finished (3 of 9 stages done). ");
+  assert.match(txt({ status: "done", top_match: { system_name: "V", domain: "x_y", score: 80 }, outcomes: null }), /\(x y\).*strong.*Validation has not finished/);
+  assert.equal(domainInfo("nope").cls, "d-none");
+});
+t("palette text pairs meet WCAG AA (4.5:1) in the shipped stylesheet", () => {
+  const css = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../../isomorph_app/static/styles.css"), "utf8");
+  const v = Object.fromEntries([...css.matchAll(/--([a-z0-9_-]+):\s*(#[0-9a-f]{6})\b/gi)].map((m) => [m[1], m[2]]));
+  const bgs = ["bg", "surface", "surface-2", "sunken"];
+  const fgs = ["text", "muted", "ok", "bad", "warn", "info", "paper"].concat(Object.keys(DOMAINS).map((d) => "d-" + d), ["d-none"]);
+  assert.equal(Object.keys(DOMAINS).length, 12);
+  const rows = [];
+  for (const f of fgs) for (const b of bgs) {
+    assert.ok(v[f] && v[b], "missing colour " + f + " or " + b);
+    const r = contrastRatio(v[f], v[b]);
+    rows.push([f, b, r]);
+    assert.ok(r >= 4.5, `${f} ${v[f]} on ${b} ${v[b]} is ${r.toFixed(2)}:1`);
+  }
+  const ink = contrastRatio(v.ink, v.paper); // primary buttons
+  assert.ok(ink >= 4.5, "ink on paper " + ink);
+  const min = rows.reduce((a, b) => (b[2] < a[2] ? b : a));
+  if (process.env.CONTRAST_REPORT) for (const [f, b, r] of rows) console.log(`contrast ${f} on ${b}: ${r.toFixed(2)}`);
+  console.log(`contrast: ${rows.length} text/background pairs >= 4.5:1, lowest ${min[0]} on ${min[1]} ${min[2].toFixed(2)}:1; ink on paper ${ink.toFixed(2)}:1`);
 });
 console.log(`ui helper tests passed: ${n}`);

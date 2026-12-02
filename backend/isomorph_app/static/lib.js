@@ -456,3 +456,215 @@ export function provenanceText(r) {
   const kind = KIND_TEXT[r.kind] || r.kind || "unlabelled";
   return kind + ", " + (r.confidence || "?") + " confidence" + (r.source ? ". Source: " + r.source : "");
 }
+
+// ---------------------------------------------------------------- design system data helpers (phase 13)
+
+/** The 12 knowledge-base domains: short label shown next to every domain colour, so colour is never the only cue.
+ * The colours themselves live in styles.css (--d-<id>), the only place they are defined. */
+export const DOMAINS = {
+  biology: ["BIO", "Biology"], physics: ["PHY", "Physics"], mechanical_engineering: ["MECH", "Mechanical engineering"],
+  mathematics: ["MATH", "Mathematics"], chemistry: ["CHEM", "Chemistry"], architecture: ["ARCH", "Architecture"],
+  economics: ["ECON", "Economics"], ecology: ["ECOL", "Ecology"], transportation: ["TRAN", "Transportation"],
+  energy_systems: ["ENRG", "Energy systems"], computer_science: ["CS", "Computer science"], logistics: ["LOG", "Logistics"],
+};
+
+/** {id, abbr, name, cls} for a domain id. Unknown or missing domains get a neutral class and their id as the name. */
+export function domainInfo(id) {
+  const d = DOMAINS[id];
+  if (!d) return { id: id || "", abbr: id ? String(id).slice(0, 4).toUpperCase() : "?", name: id ? String(id).replace(/_/g, " ") : "unknown domain", cls: "d-none" };
+  return { id, abbr: d[0], name: d[1], cls: "d-" + id };
+}
+
+/** Glyph features from a structural_dna fingerprint, the same slices the server's overview.glyph_features takes. */
+export function glyphFromFingerprint(fp, metrics, schema) {
+  if (!fp || !Array.isArray(fp.topological) || fp.topological.length !== 12 || !schema) return null;
+  const pick = (names, vec) => names.filter((_, i) => vec && vec[i]);
+  const roles = {};
+  schema.roles.forEach((r, i) => { const x = (fp.functional || [])[i]; if (x) roles[r] = x; });
+  const m = metrics || {};
+  return { version: fp.schema_version, topological: fp.topological.slice(), dynamics: pick(schema.dynamics, fp.dynamic),
+    constraints: pick(schema.constraints, fp.constraint), roles, nodes: m.node_count ?? null, edges: m.edge_count ?? null,
+    cycles: m.cycle_count ?? null, hash: String(fp.hash || "").slice(0, 12) };
+}
+
+/** Geometry of the fingerprint glyph in a size x size box.
+ * Shape: 12 spokes, one per topological feature in schema order, radius = feature value (0..1).
+ * Ring: one mark per dynamics tag then per constraint tag, at fixed angles, present = filled. */
+export function glyphGeometry(glyph, schema, size = 64) {
+  const c = size / 2, R = size / 2 - 1, ring = R - 3, r0 = R * 0.12, rMax = ring - 6;
+  const topo = glyph.topological;
+  const pts = topo.map((v, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / topo.length;
+    const r = r0 + Math.max(0, Math.min(1, v)) * (rMax - r0);
+    return [c + r * Math.cos(a), c + r * Math.sin(a)];
+  });
+  const tags = schema.dynamics.map((t) => ["dynamic", t]).concat(schema.constraints.map((t) => ["constraint", t]));
+  const have = new Set(glyph.dynamics.map((t) => "dynamic:" + t).concat(glyph.constraints.map((t) => "constraint:" + t)));
+  const marks = tags.map(([kind, t], i) => {
+    const a = -Math.PI / 2 + ((i + 0.5) * 2 * Math.PI) / tags.length;
+    return { kind, tag: t, present: have.has(kind + ":" + t), x: c + ring * Math.cos(a), y: c + ring * Math.sin(a), angle: a };
+  });
+  const spokes = topo.map((_, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / topo.length;
+    return [c + r0 * Math.cos(a), c + r0 * Math.sin(a), c + rMax * Math.cos(a), c + rMax * Math.sin(a)];
+  });
+  return { size, c, ring, rMax, points: pts, spokes, marks };
+}
+
+/** Plain-words description of a glyph for its aria-label. */
+export function glyphText(glyph) {
+  const parts = [];
+  if (glyph.nodes !== null && glyph.nodes !== undefined) parts.push(glyph.nodes + " elements, " + glyph.edges + " relationships" + (glyph.cycles ? ", " + glyph.cycles + " cycles" : ""));
+  parts.push(glyph.dynamics.length ? "dynamics: " + glyph.dynamics.join(", ").replace(/_/g, " ") : "no dynamics tags");
+  parts.push(glyph.constraints.length ? "constraints: " + glyph.constraints.join(", ").replace(/_/g, " ") : "no constraint tags");
+  return "Structural fingerprint. " + parts.join("; ") + ".";
+}
+
+/** Order nodes by a breadth-first walk from the nodes nothing points to, so connected elements sit close together. */
+function walkOrder(graph) {
+  const nodes = (graph.nodes || []).map((n) => n.id);
+  const adj = {}, indeg = {};
+  for (const n of nodes) { adj[n] = []; indeg[n] = 0; }
+  for (const e of graph.edges || []) {
+    if (!(e.source in adj) || !(e.target in adj)) continue;
+    adj[e.source].push(e.target); adj[e.target].push(e.source); indeg[e.target]++;
+  }
+  const seen = new Set(), out = [];
+  const starts = nodes.filter((n) => !indeg[n]).concat(nodes);
+  for (const s of starts) {
+    if (seen.has(s)) continue;
+    const q = [s]; seen.add(s);
+    while (q.length) { const x = q.shift(); out.push(x); for (const y of adj[x]) if (!seen.has(y)) { seen.add(y); q.push(y); } }
+  }
+  return out;
+}
+
+/** Side-by-side isomorphism layout.
+ * Each mapped pair shares a row (problem element left, analog element right, joined by a link whose width is the pair
+ * score). Unmapped elements follow on their own side. Relationships inside each structure are arcs on the outer side.
+ * Edge status: preserved / modified (from mapping.edge_pairs) or lost / unmatched. */
+export function layoutIsomorphism(problem, analog, mapping, opts = {}) {
+  const rowH = opts.rowH || 30, pill = opts.pill || 168, gap = opts.gap || 150, arc = opts.arc || 64, pad = 10;
+  const mp = mapping || {};
+  const pairs = (mp.node_pairs || []).filter(([s, t]) => (problem.nodes || []).some((n) => n.id === s) && (analog.nodes || []).some((n) => n.id === t));
+  const order = walkOrder(problem);
+  const rank = Object.fromEntries(order.map((id, i) => [id, i]));
+  pairs.sort((a, b) => (rank[a[0]] ?? 1e9) - (rank[b[0]] ?? 1e9));
+  const leftIds = pairs.map((p) => p[0]), rightIds = pairs.map((p) => p[1]);
+  for (const id of order) if (!leftIds.includes(id)) leftIds.push(id);
+  for (const id of walkOrder(analog)) if (!rightIds.includes(id)) rightIds.push(id);
+  let hiddenL = 0, hiddenR = 0;
+  if (opts.maxUnmapped !== undefined) {
+    const keep = pairs.length + opts.maxUnmapped;
+    hiddenL = Math.max(0, leftIds.length - keep); hiddenR = Math.max(0, rightIds.length - keep);
+    leftIds.length = Math.min(leftIds.length, keep); rightIds.length = Math.min(rightIds.length, keep);
+  }
+  const lx = pad + arc, rx = lx + pill + gap;
+  const width = opts.single ? lx + pill + pad : rx + pill + arc + pad;
+  const rows = Math.max(leftIds.length, rightIds.length, 1);
+  const height = pad * 2 + rows * rowH;
+  const y = (i) => pad + i * rowH + rowH / 2;
+  const lab = (g) => Object.fromEntries((g.nodes || []).map((n) => [n.id, n]));
+  const L = lab(problem), R = lab(analog);
+  const nPairs = pairs.length;
+  const nodes = leftIds.map((id, i) => ({ side: "L", id, label: (L[id] && L[id].label) || id, role: L[id] && L[id].role, x: lx, y: y(i), w: pill, mapped: i < nPairs }))
+    .concat(rightIds.map((id, i) => ({ side: "R", id, label: (R[id] && R[id].label) || id, role: R[id] && R[id].role, x: rx, y: y(i), w: pill, mapped: i < nPairs })));
+  const links = pairs.map(([s, t, score], i) => ({ from: s, to: t, score: Number(score) || 0, x1: lx + pill, x2: rx, y: y(i) }));
+  const status = {}, tstatus = {};
+  for (const ep of mp.edge_pairs || []) { status[ep.source_edge] = ep.status; tstatus[ep.target_edge] = ep.status; }
+  const rowOf = (ids) => Object.fromEntries(ids.map((id, i) => [id, i]));
+  const lr = rowOf(leftIds), rr = rowOf(rightIds);
+  const arcs = [];
+  const addArcs = (g, rowmap, side, st, missing) => {
+    for (const e of g.edges || []) {
+      const a = rowmap[e.source], b = rowmap[e.target];
+      if (a === undefined || b === undefined || a === b) continue;
+      const x = side === "L" ? lx : rx + pill;
+      const bulge = Math.min(arc - 6, 10 + Math.abs(a - b) * 9) * (side === "L" ? -1 : 1);
+      arcs.push({ side, id: e.id, relation: e.relation, source: e.source, target: e.target, status: st[e.id] || missing,
+        d: `M${x},${y(a)} C${x + bulge},${y(a)} ${x + bulge},${y(b)} ${x},${y(b)}` });
+    }
+  };
+  addArcs(problem, lr, "L", status, opts.single ? "plain" : "lost");
+  addArcs(analog, rr, "R", tstatus, "unmatched");
+  const preserved = (mp.edge_pairs || []).filter((e) => e.status === "preserved").length;
+  return { width, height, nodes, links, arcs, pairs: nPairs, preserved, problemEdges: (problem.edges || []).length, hiddenL, hiddenR };
+}
+
+/** Axis-aligned box intersection with an optional margin. Boxes are {x, y, w, h}. */
+export function boxesOverlap(a, b, margin = 0) {
+  return a.x < b.x + b.w + margin && b.x < a.x + a.w + margin && a.y < b.y + b.h + margin && b.y < a.y + a.h + margin;
+}
+
+/** Greedy label placement. `fixed` boxes cannot move (nodes, already placed labels); each label offers candidate
+ * boxes in order of preference and takes the first that overlaps nothing placed so far (or its least-overlapping one). */
+export function placeLabels(fixed, labels, margin = 2, bounds = null) {
+  const placed = fixed.slice();
+  const outside = (c) => bounds && (c.x < 0 || c.y < 0 || c.x + c.w > bounds.w || c.y + c.h > bounds.h);
+  const area = (a, b) => Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+  return labels.map((lab) => {
+    let best = null, bestCost = Infinity;
+    for (const c of lab.candidates) {
+      const cost = placed.filter((p) => boxesOverlap(c, p, margin)).reduce((s, p) => s + area(c, p) + 1, 0) + (outside(c) ? 1e6 : 0);
+      if (cost === 0) { best = c; bestCost = 0; break; }
+      if (cost < bestCost) { best = c; bestCost = cost; }
+    }
+    placed.push(best);
+    return Object.assign({}, best, { id: lab.id, clean: bestCost === 0 });
+  });
+}
+
+/** Split record fields into values every record shares and fields that vary, so a table can state shared text once. */
+export function groupShared(records, keys) {
+  const shared = {}, varying = [];
+  for (const k of keys) {
+    const vals = new Set((records || []).map((r) => (r[k] === undefined || r[k] === null ? "" : String(r[k]))));
+    if ((records || []).length > 1 && vals.size === 1) shared[k] = [...vals][0];
+    else varying.push(k);
+  }
+  return { shared, varying };
+}
+
+/** Main finding of a run as text segments ([text, bold?]), built only from stored outputs. */
+export function findingSegments(s) {
+  const seg = [];
+  const top = s.top_match;
+  if (top) {
+    seg.push(["Closest analog: ", false], [top.system_name, true], [" (" + domainInfo(top.domain).name + "), ", false],
+      [fmtScore(top.score) + " of 100", true], [", a " + scoreBand(top.score) + " structural match. ", false]);
+  } else if (s.status === "done") {
+    seg.push(["No analog passed the structural filters. ", false]);
+  } else {
+    seg.push(["Matching has not finished (" + (s.stages_done || 0) + " of " + (s.stages_total || 9) + " stages done). ", false]);
+  }
+  const o = s.outcomes;
+  if (o) {
+    const n = o.supported + o.refuted + o.inconclusive + o.untested;
+    if (!n) seg.push(["No hypotheses were generated.", false]);
+    else {
+      const parts = [[o.supported, "supported in simulation"], [o.refuted, "refuted"], [o.inconclusive, "inconclusive"], [o.untested, "untested"]].filter((p) => p[0]);
+      seg.push(["Of " + n + " hypotheses, ", false]);
+      parts.forEach(([k, t], i) => seg.push([String(k), true], [" " + t + (i < parts.length - 2 ? ", " : i === parts.length - 2 ? " and " : "."), false]));
+    }
+  } else if (top) {
+    seg.push(["Validation has not finished.", false]);
+  }
+  return seg;
+}
+
+/** WCAG relative luminance contrast ratio of two #rrggbb colours. */
+export function contrastRatio(a, b) {
+  const lum = (hex) => {
+    const v = String(hex).replace("#", "");
+    const ch = [0, 2, 4].map((i) => parseInt(v.slice(i, i + 2), 16) / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * ch[0] + 0.7152 * ch[1] + 0.0722 * ch[2];
+  };
+  const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+}
+
+/** Short stage labels for the compact stage rail. */
+export const STAGE_SHORT = {
+  perception: "Read", structural_extraction: "Structure", structural_dna: "DNA", cross_domain_search: "Search",
+  structural_matching: "Match", mechanism_mapping: "Map", transformation: "Transfer", hypothesis_generation: "Hypothesise", validation: "Validate",
+};
