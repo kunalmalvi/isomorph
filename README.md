@@ -165,7 +165,7 @@ Rule based perception stays the default. An opt-in mode asks a provider to propo
 ## Tests
 | Suite | Command | Status |
 |---|---|---|
-| Everything runnable (engine, SQLite app, HTTP server, CLI, UI assets) | `cd backend && python3 -m pytest tests -q -rs` | 544 passed, 2 skipped (FastAPI and SQLAlchemy missing) |
+| Everything runnable (engine, SQLite app, HTTP server, CLI, UI assets) | `cd backend && python3 -m pytest tests -q -rs` | 545 passed, 2 skipped (FastAPI and SQLAlchemy missing) |
 | Bundled UI in a real browser | start `python3 ./isomorph serve --no-browser`, then `node scripts/ui_smoke.mjs` (needs `playwright-core` and a Chromium; see the script header) | Passing in headless Chromium, screenshots in `$OUT` |
 | UI helper functions | `node backend/tests/platform/ui_helpers.test.mjs` (also run by pytest) | Passing |
 | Backend API with FastAPI | same command, after installing `requirements-dev.txt` | Skipped in the sandbox, never run |
