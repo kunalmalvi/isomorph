@@ -131,6 +131,9 @@ class Orchestrator:
             except (SchemaError, KeyError, TypeError, ValueError) as e:
                 raise ValidationFailed(f"invalid problem: {e}")
         cfg = validate_config(config)
+        if problem is not None and cfg["ai_perception"] is True:
+            raise ValidationFailed("ai_perception is true but the input is a structured problem, so there is no text to "
+                                   "perceive. Send text input, or set ai_perception to false or null.")
         now = self.clock()
         run = RunRecord(run_id or uuid.uuid4().hex, {"text": text, "problem": problem, "title": title}, cfg,
                         "queued", None, {n: StageRecord(n) for n in STAGES}, now, now)
@@ -309,9 +312,15 @@ class Orchestrator:
     def _perception(self, run, ctx):
         inp = run.input
         if inp.get("problem"):
+            if run.config.get("ai_perception") is True:
+                raise ValidationFailed("ai_perception is true but the input is a structured problem, so there is no text to "
+                                       "perceive. Send text input, or set ai_perception to false or null.")
             problem = Problem.from_dict(inp["problem"])
+            flags = ["structured input supplied by the user, perception skipped"]
+            if run.config.get("ai_perception") is None and self.ai_perception_default:
+                flags.append("AI perception is enabled by the AI_PERCEPTION setting but was not applied: structured input has no text to perceive")
             return {"problem": problem.to_dict(), "facts": [], "inferences": [], "assumptions": [], "unknowns": [],
-                    "clarification_questions": [], "flags": ["structured input supplied by the user, perception skipped"],
+                    "clarification_questions": [], "flags": flags,
                     "limitations": "", "available": True, "provider": "user"}, "user"
         use_ai = run.config.get("ai_perception")
         if use_ai is None:

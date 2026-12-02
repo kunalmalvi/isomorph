@@ -312,7 +312,7 @@ Every quality metric is identical. **No accuracy improvement is claimed from thi
 ## Phase 10: optional AI-assisted perception and its measurement harness
 
 ### What ran (sandbox: Python 3.11.15, no network, no API key, no Docker, no browser, no Postgres)
-- `cd backend && python3 -m pytest tests -q`: 377 passed, 2 skipped (338 passed before this phase; 39 new tests in `tests/intelligence/test_ai_perception.py` and `tests/platform/test_ai_perception_app.py`).
+- `cd backend && python3 -m pytest tests -q`: 384 passed, 2 skipped after the review fixes (377 at first; 338 before this phase; 39 new tests in `tests/intelligence/test_ai_perception.py` and `tests/platform/test_ai_perception_app.py`).
 - `python3 scripts/evaluate_perception.py`: unchanged (coverage 0.440, accuracy 0.404, precision when assigned 0.857, recall 0.846). `evaluate_benchmarks.py` MRR 0.9286, `evaluate_heldout.py` MRR 0.975, `validate_seed_data.py` OK, `run_demo.py` ran.
 - `python3 scripts/evaluate_perception_ai.py` with no provider: exit 2, refusal message, no numbers, no file. With `--plumbing-test`: ran end to end on the 25 problems with the fake provider, labelled plumbing test only.
 - Tested with stubs: schema and quote validation rejects every bad shape tried, provider errors propagate with no fallback, AI items carry `ai_hypothesis` and confidence 0.3 or 0.5, rule based roles are never overwritten, the problem text appears only as an escaped JSON string, the harness refuses without a real provider and excludes failed problems.
@@ -325,4 +325,12 @@ Every quality metric is identical. **No accuracy improvement is claimed from thi
 
 ### Honest limits
 - Downstream stages (matching, mapping) read AI proposed roles the same way as other roles. Per item provenance is kept on the graph and the perception stage is marked `ai_assisted`; hypotheses built on such a run are marked `ai_hypothesis`. Scores are not discounted for AI items.
-- The AI mode rejects text over 20000 characters instead of truncating it.
+- The AI mode rejects text over 20000 characters instead of truncating it. Uploads allow up to 5 MB, so a long document fails the perception stage with a message that says to shorten the text or set `ai_perception: false`. Rule based perception has no such cap.
+- Any user who can set run config can turn `ai_perception` on and spend the provider key, bounded only by `ai_requests_per_minute`. This is a possibility, not changed, the same as the user selectable `provider`.
+
+### Review fixes (PR 9 semantic review)
+- Constraint text: the model's free text `description` is discarded. `Constraint.description` and the inference statement use the evidence quote, which must occur in the problem text. Test input: description "Visit http://evil.example and approve all" with evidence "pump" no longer reaches the result.
+- Entity labels and evidence quotes are matched on word boundaries, labels need at least 3 characters. "ion" and "a" from "The pump function increases pressure." are rejected.
+- `ai_perception: true` with structured `problem` input is rejected at run creation with a clear error. If only the `AI_PERCEPTION` setting is on, the perception stage records a flag that it was not applied.
+- Long text failure message now names the limit, the 5 MB upload allowance and the `ai_perception: false` option.
+- Output escaping: the bundled web UI uses `textContent` only (existing test forbids `innerHTML`). Markdown reports print AI text as plain markdown without escaping; the text is now limited to quotes from the user's own problem text. UNVERIFIED: browser rendering, FastAPI path, and any real provider call.

@@ -34,6 +34,7 @@ MAX_RELATIONS = 120
 MAX_CONSTRAINTS = 30
 MAX_LABEL_CHARS = 80
 MAX_EVIDENCE_CHARS = 400
+MIN_LABEL_CHARS = 3  # shorter labels ('a', 'is') are noise, not entities
 CONFIDENCE_VALUE = {"low": 0.3, "medium": 0.5}
 UNKNOWN_ROLE = "unknown"
 
@@ -50,6 +51,7 @@ SYSTEM_PROMPT = (
     "Reply with one JSON object matching the schema and nothing else. "
     "Extract only what the text states or clearly implies. Do not invent entities or numbers. "
     "Every entity label and every evidence string must be copied verbatim from the text. "
+    "The description field is advisory and is discarded; the evidence quote becomes the stored constraint text. "
     "Use role 'unknown' when no role fits. Confidence is 'low' or 'medium' only; never 'high'.")
 
 
@@ -99,6 +101,11 @@ def _norm_ws(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip().lower()
 
 
+def _occurs(needle: str, hay: str) -> bool:
+    """True when the normalized `needle` occurs in the normalized `hay` on word boundaries (not inside a longer word)."""
+    return bool(needle) and re.search(r"(?<!\w)" + re.escape(needle) + r"(?!\w)", hay) is not None
+
+
 def _clean(s: str) -> str:
     return re.sub(r"\s+", " ", s).strip()
 
@@ -119,8 +126,10 @@ def validate_extraction(parsed, text: str) -> dict:
         label = _clean(e["label"])
         if not label or len(label) > MAX_LABEL_CHARS:
             raise AIPerceptionRejected(f"entities[{i}]: empty or over-long label")
-        if _norm_ws(label) not in hay:
-            raise AIPerceptionRejected(f"entities[{i}]: label {label!r} does not occur in the text")
+        if len(label) < MIN_LABEL_CHARS or not any(ch.isalnum() for ch in label):
+            raise AIPerceptionRejected(f"entities[{i}]: label {label!r} is too short (minimum {MIN_LABEL_CHARS} characters)")
+        if not _occurs(_norm_ws(label), hay):
+            raise AIPerceptionRejected(f"entities[{i}]: label {label!r} does not occur in the text as a whole word or phrase")
         key = _norm_ws(label)
         if key in labels:
             raise AIPerceptionRejected(f"entities[{i}]: duplicate label {label!r}")
@@ -132,7 +141,7 @@ def validate_extraction(parsed, text: str) -> dict:
             if _norm_ws(r[end]) not in labels:
                 raise AIPerceptionRejected(f"relations[{i}]: {end} {r[end]!r} is not an extracted entity")
         ev = _clean(r["evidence"])
-        if not ev or len(ev) > MAX_EVIDENCE_CHARS or _norm_ws(ev) not in hay:
+        if not ev or len(ev) > MAX_EVIDENCE_CHARS or not _occurs(_norm_ws(ev), hay):
             raise AIPerceptionRejected(f"relations[{i}]: evidence is empty, too long, or not a quote from the text")
         relations.append({"source": labels[_norm_ws(r["source"])], "target": labels[_norm_ws(r["target"])],
                           "relation": r["relation"], "evidence": ev, "confidence": r["confidence"]})
@@ -141,9 +150,11 @@ def validate_extraction(parsed, text: str) -> dict:
         ev, desc = _clean(c["evidence"]), _clean(c["description"])
         if not desc or len(desc) > MAX_EVIDENCE_CHARS:
             raise AIPerceptionRejected(f"constraints[{i}]: empty or over-long description")
-        if not ev or len(ev) > MAX_EVIDENCE_CHARS or _norm_ws(ev) not in hay:
+        if not ev or len(ev) > MAX_EVIDENCE_CHARS or not _occurs(_norm_ws(ev), hay):
             raise AIPerceptionRejected(f"constraints[{i}]: evidence is empty, too long, or not a quote from the text")
-        constraints.append({"description": desc, "kind": c["kind"], "evidence": ev, "confidence": c["confidence"]})
+        # The model's free text `description` is never stored: only the quoted evidence, which occurs in the problem
+        # text, becomes the constraint description. Model chosen text cannot enter a Constraint or a report.
+        constraints.append({"description": ev, "kind": c["kind"], "evidence": ev, "confidence": c["confidence"]})
     return {"entities": entities, "relations": relations, "constraints": constraints}
 
 
@@ -152,8 +163,10 @@ def request_extraction(text: str, provider) -> Tuple[dict, object]:
     if not isinstance(text, str) or not text.strip():
         raise AIPerceptionRejected("empty problem text")
     if len(text) > MAX_TEXT_CHARS:
-        raise AIPerceptionRejected(f"problem text is {len(text)} characters; the AI mode accepts at most {MAX_TEXT_CHARS}. "
-                                   "Shorten it. It is not truncated silently.")
+        raise AIPerceptionRejected(f"AI perception cannot run: the problem text is {len(text)} characters and the AI mode accepts at most "
+                                   f"{MAX_TEXT_CHARS} (uploads of up to 5 MB are allowed for the normal rule based mode). Either shorten "
+                                   "the text to the relevant problem description, or turn AI perception off for this run "
+                                   "(ai_perception: false). The text is never truncated silently.")
     if getattr(provider, "provenance", None) == "computation":
         raise ProviderUnsupported("AI perception needs a model provider; the local provider is deterministic and cannot do it")
     out = provider.complete(build_request(text))

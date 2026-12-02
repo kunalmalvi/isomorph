@@ -101,3 +101,23 @@ def test_cli_eval_perception_plumbing_test_is_labelled(tmp_path, capsys):
     assert "PLUMBING TEST ONLY" in text
     d = json.load(open(out))
     assert d["kind"] == "plumbing_test_only" and d["real_ai_performance"] is False and d["provider"] == "fake"
+
+
+def test_ai_perception_true_with_structured_problem_is_rejected_not_ignored(kb):
+    seed = Orchestrator(InMemoryRunStore(), kb)
+    prob = seed.run(seed.create_run(text=TEXT).id).stages["perception"].output["problem"]
+    p = FakeProvider(responder=lambda t: ANS)
+    o = Orchestrator(InMemoryRunStore(), kb, provider=p)
+    with pytest.raises(ValidationFailed, match="structured problem"):
+        o.create_run(problem=prob, config={"ai_perception": True})
+    assert p.calls == []
+
+
+def test_structured_problem_with_setting_default_on_records_a_note(kb):
+    seed = Orchestrator(InMemoryRunStore(), kb)
+    prob = seed.run(seed.create_run(text=TEXT).id).stages["perception"].output["problem"]
+    p = FakeProvider(responder=lambda t: ANS)
+    o = Orchestrator(InMemoryRunStore(), kb, provider=p, ai_perception_default=True)
+    r = o.run(o.create_run(problem=prob).id)
+    assert p.calls == []
+    assert any("not applied" in f for f in r.stages["perception"].output["flags"])
