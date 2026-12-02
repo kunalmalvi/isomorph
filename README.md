@@ -6,46 +6,18 @@ Everything it produces is a hypothesis from structural analogy. Nothing is prove
 
 Default mode is deterministic and offline. No API key and no network are needed. Remote AI providers are optional and only used for the perception stage.
 
-## 60 second demo
-Needs only Python (no install, no network, no API key). The app was run on Python 3.9 and 3.11 (`doctor`, `scripts/run_demo.py`, `analyze`); the test suite was run on 3.11 only.
-1. `python3 ./isomorph doctor` confirms the setup (if the data directory is read-only, run `ISOMORPH_HOME=/tmp/isomorph python3 ./isomorph doctor`).
-2. `python3 ./isomorph serve` and open http://localhost:8765 (use the same `ISOMORPH_HOME` prefix if needed).
-3. On the home page click a worked example (strip rolling, water network, milk buffer or office heating). The run finishes in seconds.
-4. Look at: **Matches** (problem structure next to the analog from another domain, with the mapped element pairs and rejected pairs), **Hypotheses** (each with a provenance label), **Validation** (a simulation result only where a fitted model exists, otherwise "untested" and the parameters still needed), and **Progress** (what perception extracted and dropped).
-5. No browser: `python3 ./isomorph analyze "your problem text"` prints a report, and `python3 scripts/run_demo.py` runs the roller scenario offline.
-
-## For judges: what is real and what is not
-- **Real and run in this repo:** the whole zero-dependency app (stdlib HTTP server, SQLite, bundled UI, CLI), the structural engine, the 111 system knowledge base and the four simulation model families. `cd backend && python3 -m pytest tests -q -rs` gives 545 passed, 2 skipped. The bundled UI was checked in headless Chromium in earlier phases (`scripts/ui_smoke.mjs`, see `docs/verification-status.md`); it was not re-run for this submission.
-- **Heuristic:** perception is keyword and pattern based (role accuracy 0.51 on an author-written held-out set), and match scores are heuristics. Several worked-example matches are weak and the app says so.
-- **Not independent or not verified:** all benchmark labels are author-written, citations in the knowledge base are unverified, simulation results are not real world evidence, and the FastAPI, Next.js, Postgres and Docker stack was never run. Everything is a hypothesis from structural analogy, not a proven result.
-
-## Built with Kiro
-The repo contains the Kiro workspace used for this project: nine spec folders in `.kiro/specs` (requirements, design and tasks for areas such as structural DNA engine, cross-domain discovery and hypothesis validation), seven steering files in `.kiro/steering` (architecture, coding conventions, data integrity, product vision, testing requirements and others) and six hooks in `.kiro/hooks` (for example `tests-on-change` runs the test suite when backend Python files are edited).
-
-## Get started
+## Quick start (Python only)
 ```bash
 git clone https://github.com/kunalmalvi/isomorph.git
 cd isomorph
-python3 ./isomorph doctor
+python3 ./isomorph doctor       # checks the setup
 python3 ./isomorph serve        # http://localhost:8765
-cd backend && python3 -m pytest tests -q -rs   # about 3.5 minutes
 ```
-
-## License
-MIT, see [LICENSE](LICENSE).
-
-## Quick start (Python only)
-```bash
-git clone https://github.com/kunalmalvi/isomorph.git && cd isomorph
-python3 ./isomorph serve
-```
-The app opens in your browser at http://localhost:8765. It needs no install, no Docker, no Node and no Postgres. Data is kept in `~/.isomorph` (set `ISOMORPH_HOME` to move it). On a fresh start, click one of the four worked examples on the home page to see a full run in seconds.
+The app opens in your browser at http://localhost:8765. It needs no install, no Docker, no Node and no Postgres, and no network or API key. Python 3.9 or newer is required. Data is kept in `~/.isomorph` (set `ISOMORPH_HOME` to move it; if that directory is read-only, run for example `ISOMORPH_HOME=/tmp/isomorph python3 ./isomorph serve`). On a fresh start, click one of the four worked examples on the home page to see a full run in seconds.
 
 Run it from a checkout. A plain `pip install .` (wheel) ships the code but not the `data/` knowledge files, so `serve` and `doctor` report an error; use `pip install -e .` (what `./install.sh` does) or set `ISOMORPH_DATA_DIR`. `restore` and `reset` refuse to run while a server uses the same data directory; stop the server first. Without a token the server only answers requests addressed to localhost and rejects cross-origin and non-JSON writes.
 
-Optional: `./install.sh` creates `.venv` and installs an `isomorph` command (`.venv/bin/isomorph serve`). `make run`, `make test`, `make doctor` and `make backup` are shortcuts. `python3 ./isomorph doctor` checks your setup, `backup` and `restore` manage the database, and `analyze "your problem text"` prints a report without the UI.
-
-> **Read the status section first.** The zero-dependency app (stdlib HTTP server, SQLite, bundled web UI, CLI) is tested by running it. The bundled UI was checked in headless Chromium by `scripts/ui_smoke.mjs` in earlier phases (every page, the roller demo through the UI, no console errors or CSP violations, bar widths proportional to values); what the script does not click is not browser-verified. The older FastAPI, Next.js and Postgres stack below is optional and still UNVERIFIED. See [What is complete, incomplete and unverified](#status).
+Optional: `./install.sh` creates `.venv` and installs an `isomorph` command (`.venv/bin/isomorph serve`). `make run`, `make test`, `make doctor` and `make backup` are shortcuts. `backup` and `restore` manage the database, and `analyze "your problem text"` prints a report without the UI.
 
 ## Screenshots
 Desktop screenshots of the bundled UI, taken by `scripts/ui_smoke.mjs` (with `DOCS_DIR=docs/images`) on the four worked examples. The visual language is described in [docs/design-system.md](docs/design-system.md).
@@ -55,6 +27,11 @@ Desktop screenshots of the bundled UI, taken by `scripts/ui_smoke.mjs` (with `DO
 | ![Home page](docs/images/ui-home.jpg) | ![Matches tab](docs/images/ui-run-matches.jpg) |
 | **Validation: fitted flow model, network drawn with label collision avoidance** | **Knowledge library: one fingerprint glyph per system** |
 | ![Validation tab](docs/images/ui-run-validation.jpg) | ![Knowledge library](docs/images/ui-knowledge.jpg) |
+
+## What is implemented and what is not
+- **Implemented and run:** the whole zero-dependency app (stdlib HTTP server, SQLite, bundled UI, CLI), the structural engine, the 111 system knowledge base and the four simulation model families. `cd backend && python3 -m pytest tests -q -rs` gives 545 passed, 2 skipped. The bundled UI was checked in headless Chromium by `scripts/ui_smoke.mjs` (see `docs/verification-status.md`).
+- **Heuristic:** perception is keyword and pattern based (role accuracy 0.51 on an author-written held-out set), and match scores are heuristics. Several worked-example matches are weak and the app says so.
+- **Not independent or not verified:** all benchmark labels are author-written, citations in the knowledge base are unverified, and simulation results are not real world evidence. The FastAPI, Next.js, Postgres and Docker stack has never been run in the environment where this code was written, and the frontend build, lint, vitest and Playwright suites have never been run. `install.sh` was checked with `bash -n` and by reading it, and was not executed. Everything is a hypothesis from structural analogy, not a proven result.
 
 ## Honest limits
 - Perception is keyword and sentence-pattern based. Unusual wording can be missed, so check the extracted structure in the Progress tab and edit it. The Progress tab also lists every phrase perception dropped or merged (for example a participle like "rated", or "the works" as a short mention of "the treatment works") with the rule and the reason.
@@ -105,7 +82,7 @@ Sensitivity analysis can also take an optional, user supplied correlation betwee
 ## Developer quick start: engine scripts and tests
 ```bash
 python3 scripts/validate_seed_data.py
-python3 scripts/run_demo.py          # the flagship roller scenario, end to end, prints results
+python3 scripts/run_demo.py          # the strip rolling scenario, end to end, prints results
 cd backend && python3 -m pytest tests -q -rs
 ```
 
@@ -132,7 +109,7 @@ uvicorn api.main:create_app --factory --reload
 Frontend (Node 20 or newer):
 ```bash
 cd frontend
-npm ci            # or npm install if no lock file exists yet
+npm install
 npm run dev       # http://localhost:3000, expects the API at http://localhost:8000/api/v1
 ```
 Set `NEXT_PUBLIC_API_URL` to point the frontend at a different API. Set `CORS_ORIGINS` on the backend to the frontend origin.
@@ -165,44 +142,75 @@ Rule based perception stays the default. An opt-in mode asks a provider to propo
 ## Tests
 | Suite | Command | Status |
 |---|---|---|
-| Everything runnable (engine, SQLite app, HTTP server, CLI, UI assets) | `cd backend && python3 -m pytest tests -q -rs` | 545 passed, 2 skipped (FastAPI and SQLAlchemy missing) |
+| Everything runnable (engine, SQLite app, HTTP server, CLI, UI assets) | `cd backend && python3 -m pytest tests -q -rs` | 545 passed, 2 skipped (FastAPI, SQLAlchemy and related packages not installed) |
 | Bundled UI in a real browser | start `python3 ./isomorph serve --no-browser`, then `node scripts/ui_smoke.mjs` (needs `playwright-core` and a Chromium; see the script header) | Passing in headless Chromium, screenshots in `$OUT` |
 | UI helper functions | `node backend/tests/platform/ui_helpers.test.mjs` (also run by pytest) | Passing |
-| Backend API with FastAPI | same command, after installing `requirements-dev.txt` | Skipped in the sandbox, never run |
+| Backend API with FastAPI | same command, after installing `requirements-dev.txt` | Skipped without those packages, never run by the author |
 | Frontend unit (vitest) | `cd frontend && npm test` | Written, never run |
 | Frontend type check and lint | `npm run typecheck`, `npm run lint` | Never run |
 | End to end (Playwright) | start the stack, then `cd frontend && npx playwright install chromium && npm run test:e2e` | Written, never run |
 
 E2E specs register a fresh user per test, so they can run against an empty database. Override `E2E_BASE_URL` if the frontend is not on port 3000.
 
-## Flagship demo
-The demo scenario reduces copper or silver strip thickness with rolls. Walkthrough: [docs/demo-script.md](docs/demo-script.md). Sample report: [docs/sample-discovery-report.md](docs/sample-discovery-report.md). The demo material model is a clearly labelled demo only scenario with labelled but unverified parameters (see docs/verification-status.md, Phase 7). It omits roll flattening, tension, temperature, roll deflection and edge effects, and was not compared with measured mill data.
+### Running the 2 skipped tests
+The two skipped tests are `backend/tests/platform/test_api.py` (needs `fastapi`, `sqlalchemy`, `pydantic` and `httpx`) and the Alembic migration check in `backend/tests/platform/test_migration_schema.py` (needs `sqlalchemy` and `alembic`). Install the development requirements and run the suite again:
+```bash
+pip install -r backend/requirements-dev.txt
+cd backend && python3 -m pytest tests -q -rs
+```
+These tests have never been run by the author, so a failure there is possible and worth reporting as an issue.
+
+## Quick demo
+1. Start the app (`python3 ./isomorph serve`) and open http://localhost:8765.
+2. On the home page click a worked example (start with office heating or milk buffer; water network and strip rolling are also there). The run finishes in seconds.
+3. Look at: **Matches** (problem structure next to the analog from another domain, with the mapped element pairs and rejected pairs), **Hypotheses** (each with a provenance label), **Validation** (a simulation result only where a fitted model exists, otherwise "untested" and the parameters still needed), and **Progress** (what perception extracted and dropped).
+4. No browser: `python3 ./isomorph analyze "your problem text"` prints a report, and `python3 scripts/run_examples.py` runs the four examples offline (`python3 scripts/run_demo.py` runs the strip rolling scenario alone).
+
+## Worked examples
+Four examples ship with the app, from everyday to specialist:
+- **Office heating** ("keep an office zone near its temperature setpoint"): a thermostat problem. The tool finds feedback systems in other domains, such as an electronic amplifier, and tests two ideas (add feedback, add a disturbance sensor) in a fitted control model.
+- **Milk buffer** ("smooth daily milk deliveries to a dairy plant"): a storage tank problem. Tests whether extra buffer capacity reduces overflow and shortfall.
+- **Water network** (a pipe network with a limited route): tests whether a redundant path helps.
+- **Strip rolling** (reducing copper or silver strip thickness with rolls): the most specialist example, used as the engine's end to end scenario.
+
+Run all four offline with `python3 scripts/run_examples.py`; results are in [docs/worked-examples-report.md](docs/worked-examples-report.md). Walkthrough of the app: [docs/demo-script.md](docs/demo-script.md). Sample report (strip rolling): [docs/sample-discovery-report.md](docs/sample-discovery-report.md). The parameter values of the office, milk and water examples are illustrative inputs, not measurements. The strip rolling parameters are labelled, recalled and unverified (see docs/verification-status.md, Phase 7); that model omits roll flattening, tension, temperature, roll deflection and edge effects and was not compared with measured mill data.
 
 ## Deploy
 See [docs/deployment.md](docs/deployment.md) for configuration, security notes and a pre-flight checklist.
 
-<a id="status"></a>
 ## What is complete, incomplete and unverified
-**Complete and tested (stdlib, runs in the sandbox)**
+**Complete and tested (stdlib)**
 - Structural engine: schemas, perception heuristics, graph engine, fingerprints, multi-stage matching with configurable weights, mapping, transformation with hard constraint checks, hypotheses, seeded validation, learning memory, benchmarks.
 - Seed knowledge with sources and a validator script.
 - Security helpers, rate limiter, upload validator, AI provider abstraction (mocked transport), nine stage orchestrator with edit and rerun, job runner, report builder.
 - Migration versus design document check (all documented tables and columns).
 
-**Written to specification, never executed (UNVERIFIED)**
-- `backend/api`, `backend/database`, `backend/migrations`: need FastAPI, SQLAlchemy and PostgreSQL to run. The 13 API tests exist and are skipped here.
-- Frontend: all 11 sections, command palette, API client, SSE client, vitest and Playwright specs. `npm install` was blocked, so nothing was built, type checked against real React and Next types, linted or rendered. A partial TypeScript pass without the React and Next type packages showed only errors caused by those missing packages. Phase 2 backend result: 169 passed, 2 skipped. Pure logic modules (universe layout, formatting, CSV, SSE parsing, graph layout, comparison limit) were executed under Node and behaved as expected.
+**Written to specification, never executed by the author (UNVERIFIED)**
+- `backend/api`, `backend/database`, `backend/migrations`: need FastAPI, SQLAlchemy and PostgreSQL to run. The 13 API tests exist and are skipped without FastAPI and SQLAlchemy.
+- Frontend: all 11 sections, command palette, API client, SSE client, vitest and Playwright specs. `npm install` was never completed in the authoring environment, so nothing was built, type checked against real React and Next types, linted or rendered. A partial TypeScript pass without the React and Next type packages showed only errors caused by those missing packages. Pure logic modules (universe layout, formatting, CSV, SSE parsing, graph layout, comparison limit) were executed under Node and behaved as expected.
 - `docker-compose.yml`, `frontend/Dockerfile`, `backend/Dockerfile`: never built.
 
 **Known gaps (by design in this version)**
 - In the FastAPI stack, PDF and image uploads are validated but not interpreted. The zero-dependency app reads text PDFs (best effort) and reports scans and images as not interpreted (no OCR).
 - The 3D Discovery Universe view (Next.js frontend) is a dependency free SVG projection and is UNVERIFIED (never rendered). Its layout math ran under Node.
-- Hypothesis decisions and notes are saved server side through phase 2 endpoints (UNVERIFIED, API not runnable here), with browser storage as fallback.
+- Hypothesis decisions and notes are saved server side through phase 2 endpoints (UNVERIFIED, API stack not run), with browser storage as fallback.
 - Saved default weights are used by the Advanced form and are not applied by the server on its own.
 - In the Next.js frontend the auth token is kept in `localStorage`, so an XSS bug would expose it; cookie based sessions are not done. The bundled UI keeps it in `sessionStorage` and is served with a strict Content-Security-Policy (`default-src 'self'`, no inline styles or scripts).
 - The job runner is in process. Startup recovery marks interrupted runs failed (single process assumed, also for the JSON annotation store). The rate limiter is in memory.
 - Seed data is served from `data/` JSON. An idempotent seeding function exists but is not run automatically and is UNVERIFIED against a database.
-- No `package-lock.json` (npm install blocked here).
+- No `frontend/package-lock.json` is committed, so frontend installs (`npm install`, and the frontend Docker build, which falls back to `npm install`) resolve the latest versions matching the ranges in `package.json`. Commit a lock file after the first successful `npm install`.
 - Seed knowledge is a curated starting set, not a complete reference. Domain distance and scores are heuristics.
 
 More detail: [docs/verification-status.md](docs/verification-status.md).
+
+## Development workspace
+The repo contains the Kiro workspace used for this project: nine spec folders in `.kiro/specs` (requirements, design and tasks for areas such as structural DNA engine, cross-domain discovery and hypothesis validation), seven steering files in `.kiro/steering` (architecture, coding conventions, data integrity, product vision, testing requirements and others) and six hooks in `.kiro/hooks` (for example `tests-on-change` runs the test suite when backend Python files are edited). See [CONTRIBUTING.md](CONTRIBUTING.md) for the rules that apply to changes.
+
+## Contributing, security and changelog
+- [CONTRIBUTING.md](CONTRIBUTING.md): how to run the tests and the rules for changes.
+- [SECURITY.md](SECURITY.md): how to report a vulnerability.
+- [CHANGELOG.md](CHANGELOG.md): notable changes.
+- [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md)
+
+## License
+MIT, see [LICENSE](LICENSE).
