@@ -1,0 +1,179 @@
+{
+  "id": "water_network_demo",
+  "title": "Keep three towns supplied when a main fails",
+  "demo_only": true,
+  "illustrative": true,
+  "note": "Worked example for the flow network model. The engine treats it like any other problem; nothing in the code refers to it.",
+  "statement": "The treatment works supplies drinking water to three towns. Water flows from the works through the trunk main to a junction. From the junction, water flows through branch mains to Northtown, Eastville and Southport. Each main carries a flow up to its rated capacity. Each town consumes water. The trunk main carries the whole flow, so a trunk main failure cuts off every town. The goal is to meet the demand of every town without overloading any main.",
+  "parameter_records": [
+    {
+      "name": "max_n1_unmet_fraction",
+      "unit": "-",
+      "nominal": 0.5,
+      "low": 0.5,
+      "high": 0.5,
+      "kind": "user_input",
+      "source": "illustrative value chosen for this worked example; not a measurement and not taken from any utility, farm or building",
+      "range_basis": "none",
+      "confidence": "low",
+      "verification": "illustrative_not_measured",
+      "notes": "Illustrative service target: with any one main out, at most half of the demand may go unmet."
+    }
+  ],
+  "network": {
+    "unit": "ML/day",
+    "nodes": [
+      {
+        "id": "works",
+        "label": "Treatment works",
+        "type": "source",
+        "nominal": 90.0,
+        "low": 80.0,
+        "high": 95.0,
+        "kind": "user_input",
+        "confidence": "low",
+        "source": "illustrative value chosen for this worked example; not a measurement and not taken from any utility, farm or building",
+        "verification": "illustrative_not_measured",
+        "range_basis": "analyst_judgment",
+        "notes": "Treated water output available per day."
+      },
+      {
+        "id": "junction",
+        "label": "Junction",
+        "type": "junction"
+      },
+      {
+        "id": "northtown",
+        "label": "Northtown",
+        "type": "sink",
+        "nominal": 30.0,
+        "low": 26.0,
+        "high": 34.0,
+        "kind": "user_input",
+        "confidence": "low",
+        "source": "illustrative value chosen for this worked example; not a measurement and not taken from any utility, farm or building",
+        "verification": "illustrative_not_measured",
+        "range_basis": "analyst_judgment",
+        "notes": "Daily demand."
+      },
+      {
+        "id": "eastville",
+        "label": "Eastville",
+        "type": "sink",
+        "nominal": 25.0,
+        "low": 22.0,
+        "high": 28.0,
+        "kind": "user_input",
+        "confidence": "low",
+        "source": "illustrative value chosen for this worked example; not a measurement and not taken from any utility, farm or building",
+        "verification": "illustrative_not_measured",
+        "range_basis": "analyst_judgment",
+        "notes": "Daily demand."
+      },
+      {
+        "id": "southport",
+        "label": "Southport",
+        "type": "sink",
+        "nominal": 20.0,
+        "low": 17.0,
+        "high": 23.0,
+        "kind": "user_input",
+        "confidence": "low",
+        "source": "illustrative value chosen for this worked example; not a measurement and not taken from any utility, farm or building",
+        "verification": "illustrative_not_measured",
+        "range_basis": "analyst_judgment",
+        "notes": "Daily demand."
+      }
+    ],
+    "edges": [
+      {
+        "id": "trunk",
+        "from": "works",
+        "to": "junction",
+        "nominal": 80.0,
+        "low": 75.0,
+        "high": 85.0,
+        "kind": "user_input",
+        "confidence": "low",
+        "source": "illustrative value chosen for this worked example; not a measurement and not taken from any utility, farm or building",
+        "verification": "illustrative_not_measured",
+        "range_basis": "analyst_judgment",
+        "notes": "Rated capacity of the trunk main."
+      },
+      {
+        "id": "north_main",
+        "from": "junction",
+        "to": "northtown",
+        "nominal": 40.0,
+        "low": 35.0,
+        "high": 45.0,
+        "kind": "user_input",
+        "confidence": "low",
+        "source": "illustrative value chosen for this worked example; not a measurement and not taken from any utility, farm or building",
+        "verification": "illustrative_not_measured",
+        "range_basis": "analyst_judgment",
+        "notes": "Branch main."
+      },
+      {
+        "id": "east_main",
+        "from": "junction",
+        "to": "eastville",
+        "nominal": 30.0,
+        "low": 27.0,
+        "high": 33.0,
+        "kind": "user_input",
+        "confidence": "low",
+        "source": "illustrative value chosen for this worked example; not a measurement and not taken from any utility, farm or building",
+        "verification": "illustrative_not_measured",
+        "range_basis": "analyst_judgment",
+        "notes": "Branch main."
+      },
+      {
+        "id": "south_main",
+        "from": "junction",
+        "to": "southport",
+        "nominal": 25.0,
+        "low": 22.0,
+        "high": 28.0,
+        "kind": "user_input",
+        "confidence": "low",
+        "source": "illustrative value chosen for this worked example; not a measurement and not taken from any utility, farm or building",
+        "verification": "illustrative_not_measured",
+        "range_basis": "analyst_judgment",
+        "notes": "Branch main."
+      },
+      {
+        "id": "east_south_link",
+        "from": "eastville",
+        "to": "southport",
+        "bidirectional": true,
+        "nominal": 10.0,
+        "low": 8.0,
+        "high": 12.0,
+        "kind": "user_input",
+        "confidence": "low",
+        "source": "illustrative value chosen for this worked example; not a measurement and not taken from any utility, farm or building",
+        "verification": "illustrative_not_measured",
+        "range_basis": "analyst_judgment",
+        "notes": "Existing small link main, usable in both directions."
+      },
+      {
+        "id": "works_east_main",
+        "from": "works",
+        "to": "eastville",
+        "proposed": true,
+        "nominal": 30.0,
+        "low": 25.0,
+        "high": 35.0,
+        "kind": "user_input",
+        "confidence": "low",
+        "source": "illustrative value chosen for this worked example; not a measurement and not taken from any utility, farm or building",
+        "verification": "illustrative_not_measured",
+        "range_basis": "analyst_judgment",
+        "notes": "PROPOSED new main from the works to Eastville, bypassing the trunk main."
+      }
+    ]
+  },
+  "parameter_records_note": "ILLUSTRATIVE INPUTS: every value below was chosen by the ISOMORPH authors to make a worked example that a reader can follow. They are user inputs, not measurements, handbook values or data from a real site. Replace them with your own values before drawing any conclusion.",
+  "parameters_note": "ILLUSTRATIVE INPUTS: every value below was chosen by the ISOMORPH authors to make a worked example that a reader can follow. They are user inputs, not measurements, handbook values or data from a real site. Replace them with your own values before drawing any conclusion."
+}

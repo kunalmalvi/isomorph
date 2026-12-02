@@ -275,6 +275,13 @@ class Handler(BaseHTTPRequestHandler):
 
         if path == "/examples" and method == "GET":
             return self._json(200, {"items": app.examples()})
+        if path == "/models" and method == "GET":
+            from experiments.models import MAX_EDGES, MAX_NODES, MAX_RECORDS, STR_LIMITS, concept_coverage, describe_models
+            from experiments.parameters import CONFIDENCES, KINDS, RANGE_BASES
+            return self._json(200, {"items": describe_models(), "coverage": concept_coverage(),
+                                    "limits": {"records": MAX_RECORDS, "nodes": MAX_NODES, "edges": MAX_EDGES,
+                                               "strings": STR_LIMITS},
+                                    "kinds": list(KINDS), "confidences": list(CONFIDENCES), "range_bases": list(RANGE_BASES)})
 
         # knowledge (read only)
         if path == "/domains" and method == "GET":
@@ -392,6 +399,23 @@ class Handler(BaseHTTPRequestHandler):
                                   {"Content-Disposition": f'attachment; filename="report-{rid}.md"'})
             if what == "annotations" and method == "GET":
                 return self._json(200, {"items": app.visible_annotations(rid)})
+        g = m(r"/discoveries/([A-Za-z0-9_-]{1,64})/parameters", path)
+        if g:
+            if method == "GET":
+                run = app.require_run(g[0])
+                return self._json(200, {"parameters": run.input.get("parameters"),
+                                        "history": run.input.get("parameter_history") or []})
+            if method == "PUT":
+                body = self._read_json()
+                if set(body) - {"parameters", "rerun"} or "parameters" not in body:
+                    raise ValidationFailed("body must be {\"parameters\": {...} or null, \"rerun\": true|false}")
+                params, rerun = body["parameters"], body.get("rerun", True)
+                if params is not None and not isinstance(params, dict):
+                    raise ValidationFailed("parameters must be an object with 'records' and optional 'categorical', 'network', 'note'")
+                if not isinstance(rerun, bool):
+                    raise ValidationFailed("rerun must be true or false")
+                res = app.update_parameters(g[0], params, rerun)
+                return self._json(202 if rerun else 200, res)
         g = m(r"/discoveries/([A-Za-z0-9_-]{1,64})/stages/([a-z_]{1,40})", path)
         if g:
             rid, stage = g

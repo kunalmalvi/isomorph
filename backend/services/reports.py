@@ -20,6 +20,7 @@ def build_report(title: str, run: dict) -> dict:
         "title": title, "run_id": run["id"], "run_status": run["status"],
         "stage_status": {n: s["status"] for n, s in st.items()},
         "problem": {"title": problem.get("title"), "statement": problem.get("statement"), "goal": problem.get("goal")},
+        "parameters_note": ((run.get("input") or {}).get("parameters") or {}).get("note") or "",
         "query_domain": out("structural_extraction").get("query_domain"),
         "learned_version": out("perception").get("learned_version"),
         "matches": [{"system_name": m["system_name"], "domain": m["domain"], "score": m["score"],
@@ -41,6 +42,8 @@ def report_markdown(rep: dict) -> str:
     L += ["## Problem", p.get("statement") or "(not available)", ""]
     if p.get("goal"):
         L += [f"Goal: {p['goal']}", ""]
+    if rep.get("parameters_note"):
+        L += [f"Parameter note: {rep['parameters_note']}", ""]
     L += [f"Detected domain: {rep.get('query_domain') or 'unknown'}"]
     if rep.get("learned_version") not in (None, "v0"):
         L += [f"Perception used learned config version {rep['learned_version']} (see the learning panel for its evidence and gate report)."]
@@ -64,6 +67,12 @@ def report_markdown(rep: dict) -> str:
             if "baseline_mean" in ev:
                 L.append(f"- Nominal parameters: {ev['metric']} {ev['baseline_mean']:.4g} (baseline) vs {ev['proposed_mean']:.4g} "
                          f"(proposed), proposed better in {ev['win_rate']:.0%} of {ev['n']} seeded runs.")
+            model = ev.get("model") or {}
+            if model.get("parameter_records"):
+                L.append(f"- Model: {model['name']}. Parameters used (name = value [low to high] unit, provenance kind, confidence): " +
+                         "; ".join(f"{r['name']} = {r['nominal']:g}" + (f" [{r['low']:g} to {r['high']:g}]" if r['high'] > r['low'] else "") +
+                                   (f" {r['unit']}" if r.get('unit') and r['unit'] != '-' else "") + f" ({r['kind']}, {r['confidence']})"
+                                   for r in model["parameter_records"]) + ".")
             for sc in (ev.get("sensitivity") or {}).get("scenarios", []):
                 ranged = ", ".join(f"{r['record']} {r['low']:g} to {r['high']:g}" for r in sc["ranges"]) or "none"
                 line = (f"- Sensitivity{' (' + sc['scenario'] + ')' if sc['scenario'] else ''}: {sc['samples']} paired samples over "

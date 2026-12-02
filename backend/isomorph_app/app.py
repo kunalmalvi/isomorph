@@ -134,6 +134,16 @@ class App:
             return self._requeue(run_id, lambda cancel: self.orch.rerun_from(run_id, stage, cancel))
         raise ValidationFailed("mode must be 'downstream' or 'from'")
 
+    def update_parameters(self, run_id: str, parameters: Optional[dict], rerun: bool = True) -> dict:
+        """Store new parameter records on a run and, by default, rerun hypothesis generation and validation."""
+        if self.jobs.is_active(run_id):
+            raise Conflict("this discovery is already running")
+        self.require_run(run_id)
+        run = self.orch.update_parameters(run_id, parameters)
+        if not rerun:
+            return {"id": run_id, "status": run.status, "parameters": run.input.get("parameters")}
+        return self._requeue(run_id, lambda cancel: self.orch.run(run_id, cancel))
+
     def resume(self, run_id: str) -> dict:
         return self._requeue(run_id, lambda cancel: self.orch.run(run_id, cancel))
 
