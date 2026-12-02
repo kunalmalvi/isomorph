@@ -7,6 +7,8 @@ All notable changes are listed here, based on [Keep a Changelog](https://keepach
 - README worked examples section that leads with everyday examples (office heating, milk buffer).
 
 ### Changed
+- Gauge simulation uses a lighter `roll_force_kn` (same arithmetic as `roll_pass`, asserted bit-identical). `run_demo()` went from 8.45 s to 5.53 s and the backend test suite from 211 s to 162 s on this machine (single runs, not averaged). Results are unchanged.
+- README rewritten and shortened; the long limits, learning and AI sections moved to `docs/limits-and-details.md`.
 - README restructured: quick start, what is implemented and what is not, and a status section that states what was and was not verified.
 
 ## [0.4.0]
