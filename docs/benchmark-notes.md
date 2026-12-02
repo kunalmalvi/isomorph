@@ -181,3 +181,20 @@ How to read this:
 - nDCG@10 moved from 0.8324 to 0.8327 because of the narrower `load_sharing` rule (split and recombine), which changes derived dynamics of some held-out query graphs. MRR and hit rates did not move.
 - The roller score rose 0.2 points because "target" (from "the target reduction") is no longer an element. Weights and the score formula were not changed.
 - Domain detection reads vocabulary. On the 27 benchmark statements it is right 12 times; those texts often describe a system in another field's words on purpose, which is hard for a lexical classifier.
+
+## Role-quality pass (development set perception_roles_dev.json)
+Rules changed in `backend/intelligence/perception/service.py`: (1) the verb-frame table (`CONTEXT_ROLES`) is now matched for every verb it lists (before, only verbs also in `VERB_CUES` fired), with more subject verbs and an object slot (`medium`) for verbs that move or make something, taken only for a direct object; (2) an unknown element introduced by `from` gets `source` and by `through`, `via`, `along`, `across` gets `conduit`; (3) the agent after a passive `by` takes the verb's subject role; (4) a bare plural noun that opens a sentence before a verb, or follows a relation verb, is an element.
+
+| Metric | Before | After |
+|---|---|---|
+| Role dev set (49 problems, 336 gold): role accuracy | 0.330 | 0.405 |
+| Role dev set: precision when assigned | 0.740 | 0.751 |
+| Role dev set: detection recall | 0.759 | 0.798 |
+| Entity dev set (42 problems): strict / lenient recall | 0.746 / 0.804 | 0.772 / 0.830 |
+| Entity dev set: precision / junk entities | 0.912 / 25 | 0.914 / 25 |
+| Held-out (frozen, report only): detection recall | 0.962 | 0.971 |
+| Held-out: role accuracy | 0.510 | 0.538 |
+| Held-out: precision when assigned | 0.841 | 0.849 |
+| Held-out retrieval mrr_strong / nDCG@10 | 0.975 / 0.8327 | 0.975 / 0.8327 |
+
+The development set was used to tune; the held-out gain is aggregate only and was not used to pick rules, apart from rejecting a vocabulary list that lowered held-out precision (see docs/perception-dev-labelling.md). Role accuracy is still low in absolute terms: most remaining misses are element words the lexicon does not know and the rules cannot infer.

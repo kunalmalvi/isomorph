@@ -21,7 +21,7 @@ EPS = 1e-9
 
 def collect():
     """Return {section: {metric: value}} computed from the evaluation code."""
-    from evaluation import benchmarks, heldout, perception, perception_dev
+    from evaluation import benchmarks, heldout, perception, perception_dev, perception_roles_dev
     from intelligence.domain_engine import DomainRegistry
     from intelligence.perception import perceive_text
     from knowledge_base import load_domains, load_systems
@@ -33,6 +33,7 @@ def collect():
     detect = reg.domain_detection if hasattr(reg, "domain_detection") else reg.detect_domain
     ents = perception_dev.evaluate_entities(lambda text, pid: perceive_text(text, pid))
     doms = perception_dev.evaluate_domains(detect)
+    roles = perception_roles_dev.evaluate_roles(lambda text, pid: perceive_text(text, pid))
     return {
         "tuning": {k: tune[k] for k in ("positive_beats_all_negatives", "hit_at_1", "hit_at_3", "mrr_primary")},
         "heldout_retrieval": {k: held[k] for k in (
@@ -43,6 +44,7 @@ def collect():
             "strict_recall": ents["strict_recall"], "lenient_recall": ents["lenient_recall"],
             "precision": ents["precision"], "junk_entities": ents["junk_entities"],
             "domain_exact": doms["exact_accuracy"], "domain_acceptable": doms["acceptable_accuracy"]},
+        "perception_roles_dev": {k: roles[k] for k in ("detection_recall", "role_accuracy", "precision_when_assigned")},
     }
 
 

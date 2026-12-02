@@ -197,8 +197,10 @@ def _lookup_role(tokens: List[Tuple[str, int, int]]) -> Optional[Tuple[str, str]
     return None
 
 
-def _verb_stem(tok: str) -> Optional[str]:
+def _verb_stem(tok: str, table: Optional[dict] = None) -> Optional[str]:
+    """Stem of a relation verb cue (VERB_CUES, or `table` when given) inside an inflected form, else None."""
     t = tok.lower()
+    table = VERB_CUES if table is None else table
     cands = [t]
     for suf in ("ing", "ed", "es", "s", "d"):
         if t.endswith(suf) and len(t) > len(suf) + 2:
@@ -208,7 +210,7 @@ def _verb_stem(tok: str) -> Optional[str]:
     if t.endswith(("ies", "ied")) and len(t) > 4:
         cands.append(t[:-3] + "y")  # supplies, carried
     for c in cands:
-        if c in VERB_CUES:
+        if c in table:
             return c
     return None
 
@@ -247,7 +249,25 @@ CONTEXT_ROLES: Dict[str, Tuple[Optional[str], Optional[str]]] = {
     "limit": ("regulator", None), "restrict": ("regulator", None), "constrain": ("regulator", None),
     "carry": ("conduit", None), "deliver": ("conduit", None), "transport": ("conduit", None), "pass": ("conduit", None),
     "feed": ("source", None), "supply": ("source", None),
+    # verb frames added in the role-quality pass. The object slot names what is moved, made or processed.
+    "review": ("sensor", None), "inspect": ("sensor", None), "test": ("sensor", None), "scan": ("sensor", None),
+    "watch": ("sensor", None), "count": ("sensor", None), "observe": ("sensor", None), "ping": ("sensor", None),
+    "set": ("controller", None), "schedule": ("controller", None), "approve": ("controller", None),
+    "lift": ("actuator", None), "spin": ("actuator", None), "turn": ("actuator", None), "pull": ("actuator", None),
+    "filter": ("regulator", None), "reject": ("regulator", None), "screen": ("regulator", None),
+    "buy": ("consumer", None), "purchase": ("consumer", None), "borrow": ("consumer", None),
+    "lend": ("source", None), "donate": ("source", None), "submit": ("source", None),
+    "grind": ("transformer", "medium"), "crush": ("transformer", "medium"), "mix": ("transformer", "medium"),
+    "bake": ("transformer", "medium"), "cook": ("transformer", "medium"), "compile": ("transformer", "medium"),
+    "assemble": ("transformer", "medium"), "refine": ("transformer", "medium"), "process": ("transformer", "medium"),
+    "prepare": ("transformer", "medium"),
+    "send": (None, "medium"), "receive": (None, "medium"), "ship": (None, "medium"), "forward": (None, "medium"),
 }
+# verbs whose object is the thing moved or made ('carries pollen', 'produces milk'), added next to the subject roles
+for _verb in ("produce", "generate", "create", "consume", "carry", "deliver", "transport", "supply", "hold"):
+    CONTEXT_ROLES[_verb] = (CONTEXT_ROLES[_verb][0], "medium")
+# role for a still-unknown element introduced by a motion preposition ('from the well', 'through the duct', 'to the port')
+PREPOSITION_ROLES = {"origin": "source", "path": "conduit"}
 
 
 def _stem_token(tok: str) -> str:
@@ -633,8 +653,36 @@ def _add_unknown_nouns(tokens, found):
             i = max(j, i + 1)
         else:
             i += 1
+    _add_bare_plurals(tokens, found)
     found.sort(key=lambda e: e["start_tok"])
     return found
+
+
+def _add_bare_plurals(tokens, found) -> None:
+    """Plural nouns without a determiner ('Producers publish events', 'Wolves hunt deer'). A plural-looking word that
+    opens the sentence before a verb, or directly follows a relation verb ('publish events'), is an element. The
+    plural form is required: a bare singular is too often an adjective, a mass noun or a verb."""
+    taken = set()
+    for e in found:
+        taken.update(range(e["start_tok"], e["end_tok"] + 1))
+    for j, t in enumerate(tokens):
+        w = t[0].lower()
+        if j in taken or not _plural_looking(w) or w in NP_STOP or w in QUANTITIES or w.endswith(("ing", "ly", "ed")) \
+                or _verb_stem(w) is not None or _verb_like(w) or _participle(w):
+            continue
+        opens = j == 0 and j + 1 < len(tokens) and _joined(tokens, j + 1) and (
+            _verb_like(tokens[j + 1][0]) or _verb_stem(tokens[j + 1][0], CONTEXT_ROLES) is not None)
+        after_verb = j > 0 and (j - 1) not in taken and not tokens[j - 1][0].lower().endswith("ing") and (_verb_stem(tokens[j - 1][0]) is not None
+                                or _verb_stem(tokens[j - 1][0], CONTEXT_ROLES) is not None) and _joined(tokens, j) \
+            and (j + 1 >= len(tokens) or not _plain_word(tokens, j + 1, taken) or not _joined(tokens, j + 1))
+        if not (opens or after_verb):
+            continue
+        ent = {"key": _norm(w), "role": None, "start_tok": j, "end_tok": j, "start": t[1], "end": t[2], "fallback": True}
+        res = resolve_unknown_role([tokens[j][0]])
+        if res is not None:
+            _apply_role(ent, res[0], res[1])
+        found.append(ent)
+        taken.add(j)
 
 
 # ------------------------------------------------------------------ canonicalisation across the whole text
@@ -829,21 +877,50 @@ def _path_edges(g, toks, ents, ci, seg_end, sent) -> bool:
     return added
 
 
+def _bare_object(toks, e) -> bool:
+    """The element's phrase is not introduced by a preposition (skipping determiners and quantifiers)."""
+    k = e["start_tok"] - 1
+    while k >= 0 and toks[k][0].lower() in NP_STARTERS:
+        k -= 1
+    return k < 0 or toks[k][0].lower() not in lexical.PREPOSITIONS
+
+
 def _context_roles(toks, ents, sent) -> None:
     """Give still-unknown entities a role from the verb that links them (subject of 'controls' -> controller).
     Weakest evidence, recorded with source 'context'; only entities whose role is None are touched."""
     for i, t in enumerate(toks):
-        stem = _verb_stem(t[0])
-        if stem not in CONTEXT_ROLES:
+        stem = _verb_stem(t[0], CONTEXT_ROLES)
+        if stem is None:
             continue
         subj = [e for e in ents if e["end_tok"] < i]
         obj = [e for e in ents if e["start_tok"] > i]
         if not subj or not obj:
             continue
-        for e, role in ((subj[-1], CONTEXT_ROLES[stem][0]), (obj[0], CONTEXT_ROLES[stem][1])):
+        # the object slot needs a direct object: an element after a preposition ('to the kitchen') is not one
+        direct = obj[0] if _bare_object(toks, obj[0]) else None
+        for e, role in ((subj[-1], CONTEXT_ROLES[stem][0]), (direct, CONTEXT_ROLES[stem][1])):
+            if e is None:
+                continue
             if role is not None and e["role"] is None:
                 _apply_role(e, role, "context")
                 e["role_note"] = f"verb '{t[0]}'"
+    # passive frame: 'the level is monitored by the foreman' gives the agent after 'by' the subject role of the verb
+    for i, t in enumerate(toks):
+        if t[0].lower() != "by" or i == 0:
+            continue
+        verb = toks[i - 1][0].lower()
+        stem = _verb_stem(verb, CONTEXT_ROLES)
+        agent = next((e for e in ents if e["start_tok"] > i and _path_role(toks, e) is None), None)
+        if stem is None or not verb.endswith(("ed", "en", "t")) or agent is None or agent["start_tok"] - i > 3 \
+                or CONTEXT_ROLES[stem][0] is None or agent["role"] is not None:
+            continue
+        _apply_role(agent, CONTEXT_ROLES[stem][0], "context")
+        agent["role_note"] = f"passive verb '{toks[i - 1][0]}'"
+    for e in ents:
+        pr = PREPOSITION_ROLES.get(_path_role(toks, e) or "")
+        if e["role"] is None and pr is not None:
+            _apply_role(e, pr, "context")
+            e["role_note"] = "motion preposition"
 
 
 def _is_english(text: str) -> bool:

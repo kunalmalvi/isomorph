@@ -24,8 +24,8 @@ def test_readme_perception_numbers_match_evaluation():
     checks = [
         (r"detection recall is (0\.\d+)", cur["detection_recall"]),
         (r"role accuracy (0\.\d+) \(", cur["role_accuracy"]),
-        (r"to (0\.\d+) in phase 14\)", cur["precision_when_assigned"]),
-        (r"role accuracy stays at the deterministic value \((0\.\d+) since", cur["role_accuracy"]),
+        (r"is (0\.\d+) now\)", cur["precision_when_assigned"]),
+        (r"role accuracy stays at the deterministic value \((0\.\d+) after", cur["role_accuracy"]),
     ]
     for pattern, value in checks:
         quoted = _decimals(pattern, text)

@@ -1,0 +1,1820 @@
+{
+ "description": "Role-labelled development set for perception role rules. AUTHOR-WRITTEN for the FEAT-002 perception quality task by the ISOMORPH code author and used for tuning role rules. It is not an accuracy estimate. No text was copied from or paraphrased from perception_heldout.json, heldout_labels.json, benchmarks.json, perception_dev.json or the worked examples (perception_heldout.json was not opened while writing it). Roles are judgement calls made by one author using the 16 roles in intelligence/schemas ROLES; see docs/perception-dev-labelling.md.",
+ "split": "development",
+ "label_status": "author_labelled",
+ "independent_review": "none",
+ "label_rules": "docs/perception-dev-labelling.md",
+ "fields": {
+  "setting": "everyday or technical setting the text is written in",
+  "entities": "phrase (verbatim in the text) and the gold role, one of the 16 ROLES",
+  "optional": "phrases that are reasonable to extract (attributes, variables) but are neither required nor scored; the role metrics ignore them"
+ },
+ "problems": [
+  {
+   "id": "rd01",
+   "setting": "software",
+   "text": "The load balancer sends each request to one of three web servers. The servers read orders from the database and write results to a cache. A monitoring agent watches response times and tells the autoscaler to add servers.",
+   "entities": [
+    {
+     "phrase": "load balancer",
+     "role": "junction"
+    },
+    {
+     "phrase": "request",
+     "role": "medium"
+    },
+    {
+     "phrase": "web servers",
+     "role": "consumer"
+    },
+    {
+     "phrase": "database",
+     "role": "buffer"
+    },
+    {
+     "phrase": "cache",
+     "role": "buffer"
+    },
+    {
+     "phrase": "monitoring agent",
+     "role": "sensor"
+    },
+    {
+     "phrase": "autoscaler",
+     "role": "controller"
+    }
+   ],
+   "optional": [
+    "response times"
+   ]
+  },
+  {
+   "id": "rd02",
+   "setting": "software",
+   "text": "Producers publish events to a message queue. Workers pull events from the queue and write them to a data warehouse. A rate limiter rejects events when the queue is full.",
+   "entities": [
+    {
+     "phrase": "producers",
+     "role": "source"
+    },
+    {
+     "phrase": "events",
+     "role": "medium"
+    },
+    {
+     "phrase": "message queue",
+     "role": "buffer"
+    },
+    {
+     "phrase": "workers",
+     "role": "consumer"
+    },
+    {
+     "phrase": "data warehouse",
+     "role": "sink"
+    },
+    {
+     "phrase": "rate limiter",
+     "role": "regulator"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd03",
+   "setting": "software",
+   "text": "The scheduler assigns jobs to build agents. Each agent compiles code and uploads the artifacts to a storage bucket. A health checker pings the agents and removes the ones that do not answer.",
+   "entities": [
+    {
+     "phrase": "scheduler",
+     "role": "controller"
+    },
+    {
+     "phrase": "jobs",
+     "role": "medium"
+    },
+    {
+     "phrase": "build agents",
+     "role": "transformer"
+    },
+    {
+     "phrase": "artifacts",
+     "role": "medium"
+    },
+    {
+     "phrase": "storage bucket",
+     "role": "buffer"
+    },
+    {
+     "phrase": "health checker",
+     "role": "sensor"
+    }
+   ],
+   "optional": [
+    "code"
+   ]
+  },
+  {
+   "id": "rd04",
+   "setting": "software",
+   "text": "Users submit tickets through a web form. A triage bot reads each ticket and routes it to a support team. The support team closes tickets and the dashboard shows the open count.",
+   "entities": [
+    {
+     "phrase": "users",
+     "role": "source"
+    },
+    {
+     "phrase": "tickets",
+     "role": "medium"
+    },
+    {
+     "phrase": "triage bot",
+     "role": "controller"
+    },
+    {
+     "phrase": "support team",
+     "role": "consumer"
+    },
+    {
+     "phrase": "dashboard",
+     "role": "sensor"
+    }
+   ],
+   "optional": [
+    "web form",
+    "open count"
+   ]
+  },
+  {
+   "id": "rd05",
+   "setting": "software",
+   "text": "A firewall filters traffic between the internet and the office network. The proxy server caches pages and the router forwards the rest to the gateway.",
+   "entities": [
+    {
+     "phrase": "firewall",
+     "role": "regulator"
+    },
+    {
+     "phrase": "traffic",
+     "role": "medium"
+    },
+    {
+     "phrase": "internet",
+     "role": "source"
+    },
+    {
+     "phrase": "office network",
+     "role": "conduit"
+    },
+    {
+     "phrase": "proxy server",
+     "role": "buffer"
+    },
+    {
+     "phrase": "router",
+     "role": "junction"
+    },
+    {
+     "phrase": "gateway",
+     "role": "sink"
+    }
+   ],
+   "optional": [
+    "pages"
+   ]
+  },
+  {
+   "id": "rd06",
+   "setting": "kitchen",
+   "text": "The chef sets the oven to 200 degrees. A thermostat inside the oven switches the heating element off when the air is hot enough. The baking tray holds the dough.",
+   "entities": [
+    {
+     "phrase": "chef",
+     "role": "controller"
+    },
+    {
+     "phrase": "oven",
+     "role": "transformer"
+    },
+    {
+     "phrase": "thermostat",
+     "role": "sensor"
+    },
+    {
+     "phrase": "heating element",
+     "role": "actuator"
+    },
+    {
+     "phrase": "air",
+     "role": "medium"
+    },
+    {
+     "phrase": "baking tray",
+     "role": "buffer"
+    },
+    {
+     "phrase": "dough",
+     "role": "medium"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd07",
+   "setting": "kitchen",
+   "text": "The dishwasher pump pushes hot water through spray arms. The filter catches food scraps and the drain hose carries dirty water to the sink.",
+   "entities": [
+    {
+     "phrase": "dishwasher pump",
+     "role": "actuator"
+    },
+    {
+     "phrase": "hot water",
+     "role": "medium"
+    },
+    {
+     "phrase": "spray arms",
+     "role": "conduit"
+    },
+    {
+     "phrase": "filter",
+     "role": "regulator"
+    },
+    {
+     "phrase": "food scraps",
+     "role": "load"
+    },
+    {
+     "phrase": "drain hose",
+     "role": "conduit"
+    },
+    {
+     "phrase": "sink",
+     "role": "sink"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd08",
+   "setting": "kitchen",
+   "text": "A waiter takes orders from the tables and passes them to the kitchen. The cooks prepare dishes, and the pass shelf holds finished plates until a waiter collects them.",
+   "entities": [
+    {
+     "phrase": "waiter",
+     "role": "conduit"
+    },
+    {
+     "phrase": "orders",
+     "role": "medium"
+    },
+    {
+     "phrase": "tables",
+     "role": "consumer"
+    },
+    {
+     "phrase": "kitchen",
+     "role": "producer"
+    },
+    {
+     "phrase": "cooks",
+     "role": "transformer"
+    },
+    {
+     "phrase": "pass shelf",
+     "role": "buffer"
+    },
+    {
+     "phrase": "plates",
+     "role": "medium"
+    }
+   ],
+   "optional": [
+    "dishes"
+   ]
+  },
+  {
+   "id": "rd09",
+   "setting": "kitchen",
+   "text": "The refrigerator compressor runs when the temperature sensor reads above 5 degrees. The door seal keeps warm air out and the shelves store the food.",
+   "entities": [
+    {
+     "phrase": "refrigerator compressor",
+     "role": "actuator"
+    },
+    {
+     "phrase": "temperature sensor",
+     "role": "sensor"
+    },
+    {
+     "phrase": "door seal",
+     "role": "regulator"
+    },
+    {
+     "phrase": "warm air",
+     "role": "load"
+    },
+    {
+     "phrase": "shelves",
+     "role": "buffer"
+    },
+    {
+     "phrase": "food",
+     "role": "medium"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd10",
+   "setting": "kitchen",
+   "text": "A coffee grinder crushes beans and the espresso machine forces hot water through the grounds. A drip tray collects spills and the barista serves each cup to a customer.",
+   "entities": [
+    {
+     "phrase": "coffee grinder",
+     "role": "transformer"
+    },
+    {
+     "phrase": "beans",
+     "role": "medium"
+    },
+    {
+     "phrase": "espresso machine",
+     "role": "transformer"
+    },
+    {
+     "phrase": "hot water",
+     "role": "medium"
+    },
+    {
+     "phrase": "drip tray",
+     "role": "sink"
+    },
+    {
+     "phrase": "barista",
+     "role": "controller"
+    },
+    {
+     "phrase": "customer",
+     "role": "consumer"
+    }
+   ],
+   "optional": [
+    "spills",
+    "cup"
+   ]
+  },
+  {
+   "id": "rd11",
+   "setting": "hospital",
+   "text": "The triage nurse checks each patient and decides who sees a doctor first. The waiting room holds patients until a bed opens. The doctors treat patients and the pharmacy supplies medicine.",
+   "entities": [
+    {
+     "phrase": "triage nurse",
+     "role": "controller"
+    },
+    {
+     "phrase": "patient",
+     "role": "consumer"
+    },
+    {
+     "phrase": "waiting room",
+     "role": "buffer"
+    },
+    {
+     "phrase": "bed",
+     "role": "buffer"
+    },
+    {
+     "phrase": "doctors",
+     "role": "actuator"
+    },
+    {
+     "phrase": "pharmacy",
+     "role": "source"
+    },
+    {
+     "phrase": "medicine",
+     "role": "medium"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd12",
+   "setting": "hospital",
+   "text": "An infusion pump delivers a drug through a tube into the vein. A flow sensor measures the rate and an alarm sounds when the line is blocked.",
+   "entities": [
+    {
+     "phrase": "infusion pump",
+     "role": "actuator"
+    },
+    {
+     "phrase": "drug",
+     "role": "medium"
+    },
+    {
+     "phrase": "tube",
+     "role": "conduit"
+    },
+    {
+     "phrase": "vein",
+     "role": "conduit"
+    },
+    {
+     "phrase": "flow sensor",
+     "role": "sensor"
+    },
+    {
+     "phrase": "alarm",
+     "role": "switch"
+    }
+   ],
+   "optional": [
+    "rate",
+    "line"
+   ]
+  },
+  {
+   "id": "rd13",
+   "setting": "hospital",
+   "text": "The ventilator pushes air into the lungs. An oxygen blender mixes the gas and a pressure gauge on the circuit stops the breath if the pressure is too high.",
+   "entities": [
+    {
+     "phrase": "ventilator",
+     "role": "actuator"
+    },
+    {
+     "phrase": "air",
+     "role": "medium"
+    },
+    {
+     "phrase": "lungs",
+     "role": "consumer"
+    },
+    {
+     "phrase": "oxygen blender",
+     "role": "transformer"
+    },
+    {
+     "phrase": "pressure gauge",
+     "role": "sensor"
+    },
+    {
+     "phrase": "circuit",
+     "role": "conduit"
+    }
+   ],
+   "optional": [
+    "gas"
+   ]
+  },
+  {
+   "id": "rd14",
+   "setting": "hospital",
+   "text": "The blood bank stores donated blood in a refrigerator. The lab tests each unit, and the transport team delivers units to the operating theatre when a surgeon calls.",
+   "entities": [
+    {
+     "phrase": "blood bank",
+     "role": "buffer"
+    },
+    {
+     "phrase": "blood",
+     "role": "medium"
+    },
+    {
+     "phrase": "refrigerator",
+     "role": "buffer"
+    },
+    {
+     "phrase": "lab",
+     "role": "sensor"
+    },
+    {
+     "phrase": "transport team",
+     "role": "conduit"
+    },
+    {
+     "phrase": "operating theatre",
+     "role": "consumer"
+    },
+    {
+     "phrase": "surgeon",
+     "role": "controller"
+    }
+   ],
+   "optional": [
+    "unit"
+   ]
+  },
+  {
+   "id": "rd15",
+   "setting": "hospital",
+   "text": "The dialysis machine draws blood from the arm. A membrane filters waste out of the blood and a pump returns the clean blood to the patient.",
+   "entities": [
+    {
+     "phrase": "dialysis machine",
+     "role": "transformer"
+    },
+    {
+     "phrase": "blood",
+     "role": "medium"
+    },
+    {
+     "phrase": "membrane",
+     "role": "regulator"
+    },
+    {
+     "phrase": "waste",
+     "role": "load"
+    },
+    {
+     "phrase": "pump",
+     "role": "actuator"
+    },
+    {
+     "phrase": "patient",
+     "role": "consumer"
+    }
+   ],
+   "optional": [
+    "arm"
+   ]
+  },
+  {
+   "id": "rd16",
+   "setting": "farm",
+   "text": "A well supplies water to a pump. The pump pushes the water along irrigation pipes to the fields. A soil moisture probe tells the controller when to open the valves.",
+   "entities": [
+    {
+     "phrase": "well",
+     "role": "source"
+    },
+    {
+     "phrase": "water",
+     "role": "medium"
+    },
+    {
+     "phrase": "pump",
+     "role": "actuator"
+    },
+    {
+     "phrase": "irrigation pipes",
+     "role": "conduit"
+    },
+    {
+     "phrase": "fields",
+     "role": "consumer"
+    },
+    {
+     "phrase": "soil moisture probe",
+     "role": "sensor"
+    },
+    {
+     "phrase": "controller",
+     "role": "controller"
+    },
+    {
+     "phrase": "valves",
+     "role": "regulator"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd17",
+   "setting": "farm",
+   "text": "The tractor pulls a seed drill across the field. The hopper holds the seed and the farmer adjusts the drill depth. The seeds feed the crop and the harvester collects the grain into a silo.",
+   "entities": [
+    {
+     "phrase": "tractor",
+     "role": "actuator"
+    },
+    {
+     "phrase": "seed drill",
+     "role": "transformer"
+    },
+    {
+     "phrase": "hopper",
+     "role": "buffer"
+    },
+    {
+     "phrase": "seed",
+     "role": "medium"
+    },
+    {
+     "phrase": "farmer",
+     "role": "controller"
+    },
+    {
+     "phrase": "crop",
+     "role": "producer"
+    },
+    {
+     "phrase": "harvester",
+     "role": "transformer"
+    },
+    {
+     "phrase": "grain",
+     "role": "medium"
+    },
+    {
+     "phrase": "silo",
+     "role": "buffer"
+    }
+   ],
+   "optional": [
+    "depth"
+   ]
+  },
+  {
+   "id": "rd18",
+   "setting": "farm",
+   "text": "Cows eat hay from the barn and produce milk. The milking robot extracts the milk and a cooling tank keeps it cold until the dairy truck takes it to the creamery.",
+   "entities": [
+    {
+     "phrase": "cows",
+     "role": "producer"
+    },
+    {
+     "phrase": "hay",
+     "role": "source"
+    },
+    {
+     "phrase": "barn",
+     "role": "buffer"
+    },
+    {
+     "phrase": "milk",
+     "role": "medium"
+    },
+    {
+     "phrase": "milking robot",
+     "role": "actuator"
+    },
+    {
+     "phrase": "cooling tank",
+     "role": "buffer"
+    },
+    {
+     "phrase": "dairy truck",
+     "role": "conduit"
+    },
+    {
+     "phrase": "creamery",
+     "role": "sink"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd19",
+   "setting": "farm",
+   "text": "The greenhouse heater warms the air when the thermometer reads below 15 degrees. Roof vents open to release heat and a fan mixes the air around the plants.",
+   "entities": [
+    {
+     "phrase": "greenhouse heater",
+     "role": "actuator"
+    },
+    {
+     "phrase": "air",
+     "role": "medium"
+    },
+    {
+     "phrase": "thermometer",
+     "role": "sensor"
+    },
+    {
+     "phrase": "roof vents",
+     "role": "regulator"
+    },
+    {
+     "phrase": "heat",
+     "role": "medium"
+    },
+    {
+     "phrase": "fan",
+     "role": "actuator"
+    },
+    {
+     "phrase": "plants",
+     "role": "consumer"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd20",
+   "setting": "farm",
+   "text": "A beekeeper keeps hives near an orchard. The bees carry pollen between the trees and the trees produce fruit. The fruit goes to the packing shed.",
+   "entities": [
+    {
+     "phrase": "beekeeper",
+     "role": "controller"
+    },
+    {
+     "phrase": "hives",
+     "role": "buffer"
+    },
+    {
+     "phrase": "bees",
+     "role": "conduit"
+    },
+    {
+     "phrase": "pollen",
+     "role": "medium"
+    },
+    {
+     "phrase": "trees",
+     "role": "producer"
+    },
+    {
+     "phrase": "fruit",
+     "role": "medium"
+    },
+    {
+     "phrase": "packing shed",
+     "role": "sink"
+    }
+   ],
+   "optional": [
+    "orchard"
+   ]
+  },
+  {
+   "id": "rd21",
+   "setting": "traffic",
+   "text": "Cars enter the motorway at the slip road. A ramp meter lets one car through every few seconds so the motorway does not jam. Loop detectors in the road count the cars.",
+   "entities": [
+    {
+     "phrase": "cars",
+     "role": "medium"
+    },
+    {
+     "phrase": "motorway",
+     "role": "conduit"
+    },
+    {
+     "phrase": "slip road",
+     "role": "conduit"
+    },
+    {
+     "phrase": "ramp meter",
+     "role": "regulator"
+    },
+    {
+     "phrase": "loop detectors",
+     "role": "sensor"
+    },
+    {
+     "phrase": "road",
+     "role": "conduit"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd22",
+   "setting": "traffic",
+   "text": "The traffic light controller changes the signal at the crossroad. Vehicles queue at the stop line and a camera detects the length of the queue.",
+   "entities": [
+    {
+     "phrase": "traffic light controller",
+     "role": "controller"
+    },
+    {
+     "phrase": "signal",
+     "role": "switch"
+    },
+    {
+     "phrase": "crossroad",
+     "role": "junction"
+    },
+    {
+     "phrase": "vehicles",
+     "role": "medium"
+    },
+    {
+     "phrase": "queue",
+     "role": "buffer"
+    },
+    {
+     "phrase": "camera",
+     "role": "sensor"
+    }
+   ],
+   "optional": [
+    "stop line"
+   ]
+  },
+  {
+   "id": "rd23",
+   "setting": "traffic",
+   "text": "Buses leave the depot and drive along the route to the terminal. A dispatcher holds buses at the stops to keep the spacing even. Passengers board at the stops.",
+   "entities": [
+    {
+     "phrase": "buses",
+     "role": "medium"
+    },
+    {
+     "phrase": "depot",
+     "role": "source"
+    },
+    {
+     "phrase": "route",
+     "role": "conduit"
+    },
+    {
+     "phrase": "terminal",
+     "role": "sink"
+    },
+    {
+     "phrase": "dispatcher",
+     "role": "controller"
+    },
+    {
+     "phrase": "stops",
+     "role": "junction"
+    },
+    {
+     "phrase": "passengers",
+     "role": "consumer"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd24",
+   "setting": "traffic",
+   "text": "Trains run on the track between two stations. The signal box sets the points and a block signal stops a train if the section ahead is occupied. The platform holds waiting travellers.",
+   "entities": [
+    {
+     "phrase": "trains",
+     "role": "medium"
+    },
+    {
+     "phrase": "track",
+     "role": "conduit"
+    },
+    {
+     "phrase": "stations",
+     "role": "junction"
+    },
+    {
+     "phrase": "signal box",
+     "role": "controller"
+    },
+    {
+     "phrase": "points",
+     "role": "switch"
+    },
+    {
+     "phrase": "block signal",
+     "role": "regulator"
+    },
+    {
+     "phrase": "platform",
+     "role": "buffer"
+    },
+    {
+     "phrase": "travellers",
+     "role": "consumer"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd25",
+   "setting": "traffic",
+   "text": "Lorries unload containers at the port. A crane lifts each container onto a trailer and the gate scanner checks the paperwork before the trailer leaves along the access road.",
+   "entities": [
+    {
+     "phrase": "lorries",
+     "role": "conduit"
+    },
+    {
+     "phrase": "containers",
+     "role": "medium"
+    },
+    {
+     "phrase": "port",
+     "role": "junction"
+    },
+    {
+     "phrase": "crane",
+     "role": "actuator"
+    },
+    {
+     "phrase": "trailer",
+     "role": "conduit"
+    },
+    {
+     "phrase": "gate scanner",
+     "role": "sensor"
+    },
+    {
+     "phrase": "access road",
+     "role": "conduit"
+    }
+   ],
+   "optional": [
+    "paperwork"
+   ]
+  },
+  {
+   "id": "rd26",
+   "setting": "finance",
+   "text": "Depositors place money in the bank. The bank lends the funds to borrowers and keeps a reserve at the central bank. The central bank sets the interest rate to control lending.",
+   "entities": [
+    {
+     "phrase": "depositors",
+     "role": "source"
+    },
+    {
+     "phrase": "money",
+     "role": "medium"
+    },
+    {
+     "phrase": "bank",
+     "role": "junction"
+    },
+    {
+     "phrase": "borrowers",
+     "role": "consumer"
+    },
+    {
+     "phrase": "reserve",
+     "role": "buffer"
+    },
+    {
+     "phrase": "central bank",
+     "role": "controller"
+    },
+    {
+     "phrase": "interest rate",
+     "role": "regulator"
+    }
+   ],
+   "optional": [
+    "funds",
+    "lending"
+   ]
+  },
+  {
+   "id": "rd27",
+   "setting": "finance",
+   "text": "The payment gateway receives card transactions from shops and forwards them to the card network. A fraud filter blocks suspicious transactions and the issuing bank settles the rest.",
+   "entities": [
+    {
+     "phrase": "payment gateway",
+     "role": "junction"
+    },
+    {
+     "phrase": "transactions",
+     "role": "medium"
+    },
+    {
+     "phrase": "shops",
+     "role": "source"
+    },
+    {
+     "phrase": "card network",
+     "role": "conduit"
+    },
+    {
+     "phrase": "fraud filter",
+     "role": "regulator"
+    },
+    {
+     "phrase": "issuing bank",
+     "role": "sink"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd28",
+   "setting": "finance",
+   "text": "An index fund collects contributions from savers and buys shares in companies. The fund manager rebalances the portfolio and the broker executes the trades.",
+   "entities": [
+    {
+     "phrase": "index fund",
+     "role": "buffer"
+    },
+    {
+     "phrase": "contributions",
+     "role": "medium"
+    },
+    {
+     "phrase": "savers",
+     "role": "source"
+    },
+    {
+     "phrase": "companies",
+     "role": "producer"
+    },
+    {
+     "phrase": "fund manager",
+     "role": "controller"
+    },
+    {
+     "phrase": "portfolio",
+     "role": "buffer"
+    },
+    {
+     "phrase": "broker",
+     "role": "conduit"
+    }
+   ],
+   "optional": [
+    "shares",
+    "trades"
+   ]
+  },
+  {
+   "id": "rd29",
+   "setting": "finance",
+   "text": "Customers pay invoices to the company account. Payroll pulls cash from the account to pay salaries, and the treasurer moves surplus cash into a deposit.",
+   "entities": [
+    {
+     "phrase": "customers",
+     "role": "source"
+    },
+    {
+     "phrase": "invoices",
+     "role": "medium"
+    },
+    {
+     "phrase": "company account",
+     "role": "buffer"
+    },
+    {
+     "phrase": "payroll",
+     "role": "consumer"
+    },
+    {
+     "phrase": "cash",
+     "role": "medium"
+    },
+    {
+     "phrase": "treasurer",
+     "role": "controller"
+    },
+    {
+     "phrase": "deposit",
+     "role": "buffer"
+    }
+   ],
+   "optional": [
+    "salaries",
+    "surplus"
+   ]
+  },
+  {
+   "id": "rd30",
+   "setting": "finance",
+   "text": "The insurer collects premiums from policyholders into a claims pool. An assessor reviews each claim and the pool pays out to the claimant. Reinsurance absorbs very large losses.",
+   "entities": [
+    {
+     "phrase": "insurer",
+     "role": "junction"
+    },
+    {
+     "phrase": "premiums",
+     "role": "medium"
+    },
+    {
+     "phrase": "policyholders",
+     "role": "source"
+    },
+    {
+     "phrase": "claims pool",
+     "role": "buffer"
+    },
+    {
+     "phrase": "assessor",
+     "role": "sensor"
+    },
+    {
+     "phrase": "claimant",
+     "role": "consumer"
+    },
+    {
+     "phrase": "reinsurance",
+     "role": "dissipater"
+    }
+   ],
+   "optional": [
+    "losses"
+   ]
+  },
+  {
+   "id": "rd31",
+   "setting": "ecology",
+   "text": "Algae in the lake use sunlight and nutrients to grow. Zooplankton eat the algae and fish eat the zooplankton. Bacteria break down dead fish and return nutrients to the water.",
+   "entities": [
+    {
+     "phrase": "algae",
+     "role": "producer"
+    },
+    {
+     "phrase": "sunlight",
+     "role": "source"
+    },
+    {
+     "phrase": "nutrients",
+     "role": "medium"
+    },
+    {
+     "phrase": "lake",
+     "role": "buffer"
+    },
+    {
+     "phrase": "zooplankton",
+     "role": "consumer"
+    },
+    {
+     "phrase": "fish",
+     "role": "consumer"
+    },
+    {
+     "phrase": "bacteria",
+     "role": "transformer"
+    },
+    {
+     "phrase": "water",
+     "role": "medium"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd32",
+   "setting": "ecology",
+   "text": "The forest absorbs carbon dioxide from the atmosphere. Trees store carbon in wood and the soil holds the leaf litter. Fires release the carbon back to the air.",
+   "entities": [
+    {
+     "phrase": "forest",
+     "role": "buffer"
+    },
+    {
+     "phrase": "carbon dioxide",
+     "role": "medium"
+    },
+    {
+     "phrase": "atmosphere",
+     "role": "source"
+    },
+    {
+     "phrase": "trees",
+     "role": "buffer"
+    },
+    {
+     "phrase": "soil",
+     "role": "buffer"
+    },
+    {
+     "phrase": "fires",
+     "role": "dissipater"
+    }
+   ],
+   "optional": [
+    "carbon",
+    "wood",
+    "leaf litter"
+   ]
+  },
+  {
+   "id": "rd33",
+   "setting": "ecology",
+   "text": "Wolves hunt deer in the valley. The deer graze on young trees along the river. When wolves are removed, the deer multiply and the riverbank erodes.",
+   "entities": [
+    {
+     "phrase": "wolves",
+     "role": "regulator"
+    },
+    {
+     "phrase": "deer",
+     "role": "consumer"
+    },
+    {
+     "phrase": "young trees",
+     "role": "producer"
+    },
+    {
+     "phrase": "river",
+     "role": "conduit"
+    },
+    {
+     "phrase": "riverbank",
+     "role": "buffer"
+    }
+   ],
+   "optional": [
+    "valley"
+   ]
+  },
+  {
+   "id": "rd34",
+   "setting": "ecology",
+   "text": "A wetland filters runoff from the farms before it reaches the river. Reeds take up nitrogen, and the sediment traps the phosphorus.",
+   "entities": [
+    {
+     "phrase": "wetland",
+     "role": "regulator"
+    },
+    {
+     "phrase": "runoff",
+     "role": "medium"
+    },
+    {
+     "phrase": "farms",
+     "role": "source"
+    },
+    {
+     "phrase": "river",
+     "role": "sink"
+    },
+    {
+     "phrase": "reeds",
+     "role": "consumer"
+    },
+    {
+     "phrase": "nitrogen",
+     "role": "medium"
+    },
+    {
+     "phrase": "sediment",
+     "role": "buffer"
+    },
+    {
+     "phrase": "phosphorus",
+     "role": "medium"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd35",
+   "setting": "ecology",
+   "text": "Rainfall fills the glacier lake. Meltwater from the glacier feeds the stream and the stream carries water to the delta. Evaporation removes water from the lake surface.",
+   "entities": [
+    {
+     "phrase": "rainfall",
+     "role": "source"
+    },
+    {
+     "phrase": "glacier lake",
+     "role": "buffer"
+    },
+    {
+     "phrase": "meltwater",
+     "role": "medium"
+    },
+    {
+     "phrase": "glacier",
+     "role": "buffer"
+    },
+    {
+     "phrase": "stream",
+     "role": "conduit"
+    },
+    {
+     "phrase": "delta",
+     "role": "sink"
+    },
+    {
+     "phrase": "evaporation",
+     "role": "dissipater"
+    }
+   ],
+   "optional": [
+    "water"
+   ]
+  },
+  {
+   "id": "rd36",
+   "setting": "mechanical",
+   "text": "The electric motor turns a gearbox that drives the conveyor belt. A torque sensor on the shaft measures the load and the drive controller reduces the speed when the load is too high.",
+   "entities": [
+    {
+     "phrase": "electric motor",
+     "role": "actuator"
+    },
+    {
+     "phrase": "gearbox",
+     "role": "transformer"
+    },
+    {
+     "phrase": "conveyor belt",
+     "role": "conduit"
+    },
+    {
+     "phrase": "torque sensor",
+     "role": "sensor"
+    },
+    {
+     "phrase": "shaft",
+     "role": "conduit"
+    },
+    {
+     "phrase": "load",
+     "role": "load"
+    },
+    {
+     "phrase": "drive controller",
+     "role": "controller"
+    }
+   ],
+   "optional": [
+    "speed"
+   ]
+  },
+  {
+   "id": "rd37",
+   "setting": "mechanical",
+   "text": "The hydraulic pump pressurizes oil in the reservoir. A relief valve opens above 200 bar and the cylinder pushes the press ram down. Oil returns through a filter to the tank.",
+   "entities": [
+    {
+     "phrase": "hydraulic pump",
+     "role": "actuator"
+    },
+    {
+     "phrase": "oil",
+     "role": "medium"
+    },
+    {
+     "phrase": "reservoir",
+     "role": "buffer"
+    },
+    {
+     "phrase": "relief valve",
+     "role": "regulator"
+    },
+    {
+     "phrase": "cylinder",
+     "role": "actuator"
+    },
+    {
+     "phrase": "press ram",
+     "role": "transformer"
+    },
+    {
+     "phrase": "filter",
+     "role": "regulator"
+    },
+    {
+     "phrase": "tank",
+     "role": "buffer"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd38",
+   "setting": "mechanical",
+   "text": "The car engine burns fuel and turns the crankshaft. The flywheel smooths the rotation, the radiator removes heat, and the clutch connects the engine to the transmission.",
+   "entities": [
+    {
+     "phrase": "car engine",
+     "role": "producer"
+    },
+    {
+     "phrase": "fuel",
+     "role": "source"
+    },
+    {
+     "phrase": "crankshaft",
+     "role": "conduit"
+    },
+    {
+     "phrase": "flywheel",
+     "role": "buffer"
+    },
+    {
+     "phrase": "radiator",
+     "role": "dissipater"
+    },
+    {
+     "phrase": "heat",
+     "role": "load"
+    },
+    {
+     "phrase": "clutch",
+     "role": "switch"
+    },
+    {
+     "phrase": "transmission",
+     "role": "transformer"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd39",
+   "setting": "mechanical",
+   "text": "A bicycle chain carries power from the pedals to the rear wheel. The derailleur moves the chain between gears and the brake pads apply friction to the rim.",
+   "entities": [
+    {
+     "phrase": "bicycle chain",
+     "role": "conduit"
+    },
+    {
+     "phrase": "power",
+     "role": "medium"
+    },
+    {
+     "phrase": "pedals",
+     "role": "source"
+    },
+    {
+     "phrase": "rear wheel",
+     "role": "consumer"
+    },
+    {
+     "phrase": "derailleur",
+     "role": "switch"
+    },
+    {
+     "phrase": "gears",
+     "role": "transformer"
+    },
+    {
+     "phrase": "brake pads",
+     "role": "dissipater"
+    }
+   ],
+   "optional": [
+    "friction"
+   ]
+  },
+  {
+   "id": "rd40",
+   "setting": "mechanical",
+   "text": "Air enters the compressor and the receiver tank stores the compressed air. A pressure switch starts the compressor when the tank pressure falls. The air tool uses the air.",
+   "entities": [
+    {
+     "phrase": "compressor",
+     "role": "actuator"
+    },
+    {
+     "phrase": "air",
+     "role": "medium"
+    },
+    {
+     "phrase": "receiver tank",
+     "role": "buffer"
+    },
+    {
+     "phrase": "pressure switch",
+     "role": "sensor"
+    },
+    {
+     "phrase": "air tool",
+     "role": "consumer"
+    }
+   ],
+   "optional": [
+    "tank pressure"
+   ]
+  },
+  {
+   "id": "rd41",
+   "setting": "social",
+   "text": "The manager assigns tasks to the team. Team members write reports and the editor reviews them. The backlog holds unassigned tasks until someone has time.",
+   "entities": [
+    {
+     "phrase": "manager",
+     "role": "controller"
+    },
+    {
+     "phrase": "tasks",
+     "role": "medium"
+    },
+    {
+     "phrase": "team members",
+     "role": "transformer"
+    },
+    {
+     "phrase": "reports",
+     "role": "medium"
+    },
+    {
+     "phrase": "editor",
+     "role": "sensor"
+    },
+    {
+     "phrase": "backlog",
+     "role": "buffer"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd42",
+   "setting": "social",
+   "text": "A rumour spreads from one neighbour to the next across the village. The school gate and the market are busy places where many people meet, so they pass it on quickly. The mayor publishes a notice to stop the rumour.",
+   "entities": [
+    {
+     "phrase": "rumour",
+     "role": "medium"
+    },
+    {
+     "phrase": "neighbour",
+     "role": "conduit"
+    },
+    {
+     "phrase": "village",
+     "role": "conduit"
+    },
+    {
+     "phrase": "school gate",
+     "role": "junction"
+    },
+    {
+     "phrase": "market",
+     "role": "junction"
+    },
+    {
+     "phrase": "mayor",
+     "role": "controller"
+    },
+    {
+     "phrase": "notice",
+     "role": "regulator"
+    }
+   ],
+   "optional": [
+    "people"
+   ]
+  },
+  {
+   "id": "rd43",
+   "setting": "social",
+   "text": "The library lends books to members. The returns desk collects books and the librarian shelves them. A catalogue tells members where each book is.",
+   "entities": [
+    {
+     "phrase": "library",
+     "role": "source"
+    },
+    {
+     "phrase": "books",
+     "role": "medium"
+    },
+    {
+     "phrase": "members",
+     "role": "consumer"
+    },
+    {
+     "phrase": "returns desk",
+     "role": "sink"
+    },
+    {
+     "phrase": "librarian",
+     "role": "actuator"
+    },
+    {
+     "phrase": "catalogue",
+     "role": "sensor"
+    }
+   ],
+   "optional": [
+    "shelves"
+   ]
+  },
+  {
+   "id": "rd44",
+   "setting": "social",
+   "text": "Volunteers collect donated food and take it to the food bank. The food bank keeps it in storage and the coordinator hands out parcels to families.",
+   "entities": [
+    {
+     "phrase": "volunteers",
+     "role": "conduit"
+    },
+    {
+     "phrase": "donated food",
+     "role": "medium"
+    },
+    {
+     "phrase": "food bank",
+     "role": "buffer"
+    },
+    {
+     "phrase": "storage",
+     "role": "buffer"
+    },
+    {
+     "phrase": "coordinator",
+     "role": "controller"
+    },
+    {
+     "phrase": "parcels",
+     "role": "medium"
+    },
+    {
+     "phrase": "families",
+     "role": "consumer"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd45",
+   "setting": "energy",
+   "text": "Solar panels charge the home battery during the day. The inverter converts the direct current to alternating current and the smart meter measures what flows to the grid. The household uses the rest.",
+   "entities": [
+    {
+     "phrase": "solar panels",
+     "role": "producer"
+    },
+    {
+     "phrase": "home battery",
+     "role": "buffer"
+    },
+    {
+     "phrase": "inverter",
+     "role": "transformer"
+    },
+    {
+     "phrase": "smart meter",
+     "role": "sensor"
+    },
+    {
+     "phrase": "grid",
+     "role": "sink"
+    },
+    {
+     "phrase": "household",
+     "role": "consumer"
+    }
+   ],
+   "optional": []
+  },
+  {
+   "id": "rd46",
+   "setting": "energy",
+   "text": "A wind turbine spins a generator that feeds a transformer. The transformer raises the voltage and the cable carries the power to the substation. A circuit breaker trips on a fault.",
+   "entities": [
+    {
+     "phrase": "wind turbine",
+     "role": "producer"
+    },
+    {
+     "phrase": "generator",
+     "role": "producer"
+    },
+    {
+     "phrase": "transformer",
+     "role": "transformer"
+    },
+    {
+     "phrase": "voltage",
+     "role": "medium"
+    },
+    {
+     "phrase": "cable",
+     "role": "conduit"
+    },
+    {
+     "phrase": "power",
+     "role": "medium"
+    },
+    {
+     "phrase": "substation",
+     "role": "junction"
+    },
+    {
+     "phrase": "circuit breaker",
+     "role": "switch"
+    }
+   ],
+   "optional": [
+    "fault"
+   ]
+  },
+  {
+   "id": "rd47",
+   "setting": "architecture",
+   "text": "The building has a boiler in the basement and a pump that sends hot water up the risers to the radiators. A room thermostat turns the pump on when the room is cold. The insulation slows heat loss through the walls.",
+   "entities": [
+    {
+     "phrase": "boiler",
+     "role": "producer"
+    },
+    {
+     "phrase": "pump",
+     "role": "actuator"
+    },
+    {
+     "phrase": "hot water",
+     "role": "medium"
+    },
+    {
+     "phrase": "risers",
+     "role": "conduit"
+    },
+    {
+     "phrase": "radiators",
+     "role": "dissipater"
+    },
+    {
+     "phrase": "room thermostat",
+     "role": "controller"
+    },
+    {
+     "phrase": "insulation",
+     "role": "regulator"
+    },
+    {
+     "phrase": "walls",
+     "role": "conduit"
+    }
+   ],
+   "optional": [
+    "heat loss"
+   ]
+  },
+  {
+   "id": "rd48",
+   "setting": "chemistry",
+   "text": "The reactor converts the feed into product. A heat exchanger cools the output and the separator splits product from waste. A level controller keeps the reactor volume steady.",
+   "entities": [
+    {
+     "phrase": "reactor",
+     "role": "transformer"
+    },
+    {
+     "phrase": "feed",
+     "role": "source"
+    },
+    {
+     "phrase": "product",
+     "role": "medium"
+    },
+    {
+     "phrase": "heat exchanger",
+     "role": "dissipater"
+    },
+    {
+     "phrase": "separator",
+     "role": "junction"
+    },
+    {
+     "phrase": "waste",
+     "role": "load"
+    },
+    {
+     "phrase": "level controller",
+     "role": "controller"
+    }
+   ],
+   "optional": [
+    "output",
+    "volume"
+   ]
+  },
+  {
+   "id": "rd49",
+   "setting": "logistics",
+   "text": "The warehouse receives pallets from suppliers. A forklift moves pallets to the racks, and the packing line sends orders to the courier. The inventory system counts the stock.",
+   "entities": [
+    {
+     "phrase": "warehouse",
+     "role": "buffer"
+    },
+    {
+     "phrase": "pallets",
+     "role": "medium"
+    },
+    {
+     "phrase": "suppliers",
+     "role": "source"
+    },
+    {
+     "phrase": "forklift",
+     "role": "conduit"
+    },
+    {
+     "phrase": "racks",
+     "role": "buffer"
+    },
+    {
+     "phrase": "packing line",
+     "role": "transformer"
+    },
+    {
+     "phrase": "courier",
+     "role": "conduit"
+    },
+    {
+     "phrase": "inventory system",
+     "role": "sensor"
+    }
+   ],
+   "optional": [
+    "orders",
+    "stock"
+   ]
+  }
+ ]
+}
