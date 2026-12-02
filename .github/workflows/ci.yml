@@ -1,0 +1,54 @@
+# NOTE: this workflow has not been executed yet by the author. Expect to fix small problems on the first run.
+name: CI
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  stdlib-tests:
+    name: Tests (stdlib only, Python ${{ matrix.python }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.9", "3.11"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python }}
+      - name: Run tests
+        run: cd backend && python3 -m pytest tests -q -rs
+
+  full-tests:
+    name: Tests (with requirements-dev.txt)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install requirements
+        run: pip install -r backend/requirements-dev.txt
+      - name: Run tests
+        run: cd backend && python3 -m pytest tests -q -rs
+
+  frontend:
+    name: Frontend (optional, never run by the author)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test
