@@ -90,7 +90,7 @@ def test_ui_routes_use_real_api_paths():
     js = _read("app.js")
     server_src = open(os.path.join(os.path.dirname(STATIC_DEFAULT), "server.py"), encoding="utf-8").read()
     for frag in ("/discoveries", "/annotations", "/report", "/events", "/cancel", "/resume", "/rerun", "/knowledge-systems", "/domains",
-                 "/settings", "/health"):
+                 "/settings", "/health", "/parameters", "/models"):
         assert frag in js, frag
         assert frag.strip("/").split("/")[0] in server_src, frag
 

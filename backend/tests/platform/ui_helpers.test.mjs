@@ -4,6 +4,8 @@ import {
   checkUpload, textFromUpload, errorMessage, parseSse, progressFraction, scoreBand, fmtScore, fmtPercent, relTime,
   breakdownRows, layoutMapping, filterSystems, mergeHypotheses, parseRoute, STAGES, EXAMPLES,
   gateRows, versionStatusText, correctableEntities, learnableTerm, LEARNING_LIMITS,
+  parseNum, specIndex, validateRecordRow, validateNetwork, formToParameters, parametersToForm, missingParameters, addMissingRows,
+  provenanceText, PARAM_LIMITS,
 } from "../../isomorph_app/static/lib.js";
 
 let n = 0;
@@ -102,5 +104,69 @@ t("learning helpers", () => {
   assert.equal(learnableTerm("a b c d e"), null);
   assert.deepEqual(parseRoute("#/learning"), { name: "learning" });
   assert.match(LEARNING_LIMITS, /cannot detect harm/);
+});
+
+const MODELS = [{ name: "Feedback control", parameters: [
+  { name: "time_constant", unit_required: true, unit_hint: "time unit", minimum: 0, min_inclusive: false, maximum: null, max_inclusive: true, fixed: false, integer: false, nonzero: false },
+  { name: "sample_time", unit_required: true, unit_hint: "time unit", minimum: 0, min_inclusive: false, maximum: null, max_inclusive: true, fixed: true, integer: false, nonzero: false },
+  { name: "plant_gain", unit_required: true, unit_hint: "y/u", minimum: null, min_inclusive: true, maximum: null, max_inclusive: true, fixed: false, integer: false, nonzero: true },
+  { name: "periods", unit_required: true, unit_hint: "day", minimum: 10, min_inclusive: true, maximum: 20000, max_inclusive: true, fixed: true, integer: true, nonzero: false }] }];
+const row = (o) => Object.assign({ name: "time_constant", nominal: "180", low: "120", high: "240", unit: "min", kind: "user_input", confidence: "low", source: "" }, o);
+t("numbers are parsed strictly", () => {
+  assert.equal(parseNum("1.5e3"), 1500);
+  assert.ok(Number.isNaN(parseNum("12abc")) && Number.isNaN(parseNum("")) && Number.isNaN(parseNum(" ")));
+  assert.equal(parseNum("-.5"), -0.5);
+});
+t("record rows are validated like the server", () => {
+  const idx = specIndex(MODELS);
+  assert.deepEqual(validateRecordRow(row({}), idx), []);
+  assert.match(validateRecordRow(row({ low: "200" }), idx).join(), /low <= value <= high/);
+  assert.match(validateRecordRow(row({ unit: "" }), idx).join(), /needs a unit/);
+  assert.match(validateRecordRow(row({ low: "0" }), idx).join(), /above 0/);
+  assert.match(validateRecordRow(row({ name: "sample_time", nominal: "2", low: "1", high: "3" }), idx).join(), /one value/);
+  assert.match(validateRecordRow(row({ name: "plant_gain", nominal: "0.2", low: "-0.1", high: "0.3", unit: "a/b" }), idx).join(), /zero/);
+  assert.match(validateRecordRow(row({ name: "periods", nominal: "36.5", low: "36.5", high: "36.5", unit: "day" }), idx).join(), /whole number/);
+  assert.match(validateRecordRow(row({ kind: "measured" }), idx).join(), /needs a source/);
+  assert.match(validateRecordRow(row({ nominal: "x" }), idx).join(), /value must be a number/);
+  assert.match(validateRecordRow(row({ name: "a:b" }), idx).join(), /reserved/);
+  assert.match(validateRecordRow(row({ name: "n".repeat(81) }), idx).join(), /longer than 80/);
+  assert.deepEqual(validateRecordRow(row({ name: "anything", unit: "" }), idx), []); // no model rule for unknown names
+});
+t("network table is validated", () => {
+  const net = { unit: "ML/day", nodes: [{ id: "s", type: "source", nominal: "5", low: "4", high: "6", kind: "user_input", confidence: "low" },
+    { id: "t", type: "sink", nominal: "3", low: "3", high: "3", kind: "user_input", confidence: "low" }],
+  edges: [{ id: "e1", from: "s", to: "t", nominal: "4", low: "4", high: "4", kind: "user_input", confidence: "low" }] };
+  assert.deepEqual(validateNetwork(net), []);
+  assert.match(validateNetwork(Object.assign({}, net, { unit: "" })).join(), /flow unit/);
+  assert.match(validateNetwork(Object.assign({}, net, { edges: [Object.assign({}, net.edges[0], { to: "zz" })] })).join(), /node ids/);
+  assert.match(validateNetwork(Object.assign({}, net, { edges: [Object.assign({}, net.edges[0], { low: "0", nominal: "0", high: "0" })] })).join(), /above 0/);
+  assert.match(validateNetwork(Object.assign({}, net, { nodes: net.nodes.concat([net.nodes[0]]) })).join(), /duplicate/);
+  assert.deepEqual(validateNetwork(null), []);
+});
+t("form and parameters round trip without inventing values", () => {
+  const params = { records: [{ name: "x", unit: "m", nominal: 1, low: 0.5, high: 2, kind: "measured", confidence: "high", source: "lab log", notes: "", verification: "user_supplied_unverified", range_basis: "analyst_judgment" }],
+    network: { unit: "L/s", nodes: [{ id: "j", label: "", type: "junction" }], edges: [] }, note: "n" };
+  const back = formToParameters(parametersToForm(params));
+  assert.deepEqual(back.records, params.records);
+  assert.deepEqual(back.network, params.network);
+  assert.equal(back.note, "n");
+  assert.equal(formToParameters({ rows: [row({ low: "180", high: "180" })] }).records[0].range_basis, "none");
+  assert.equal(formToParameters({ rows: [row({})] }).records[0].kind, "user_input");
+});
+t("missing parameters from no-fit validations become empty rows", () => {
+  const out = { validations: [{ hypothesis_id: "H1-add_buffer", evidence: { requirements: { covering_models: [
+    { model: "buffer_store", model_name: "Buffer", missing: ["inflow_mean"], unit_problems: [], missing_records: [{ name: "inflow_mean", label: "Mean inflow", unit_hint: "L/day", example_unit: "L/day" }], structured_inputs: [] }] } } },
+  { hypothesis_id: "H2-x", evidence: { model: {} } }] };
+  const m = missingParameters(out);
+  assert.equal(m.length, 1);
+  assert.equal(m[0].missing[0].name, "inflow_mean");
+  const form = { rows: [] };
+  assert.deepEqual(addMissingRows(form, m[0].missing), ["inflow_mean"]);
+  assert.equal(form.rows[0].nominal, "");
+  assert.equal(form.rows[0].unit, "");  // the example unit is a placeholder only
+  assert.equal(form.rows[0].kind, "user_input");
+  assert.deepEqual(addMissingRows(form, m[0].missing), []);
+  assert.match(provenanceText({ kind: "user_input", confidence: "low", source: "me" }), /Entered by you, low confidence\. Source: me/);
+  assert.equal(PARAM_LIMITS.records, 100);
 });
 console.log(`ui helper tests passed: ${n}`);

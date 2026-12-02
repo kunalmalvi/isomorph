@@ -150,6 +150,36 @@ class Orchestrator:
         self.store.save(run)
         return run
 
+    def update_parameters(self, run_id: str, parameters: Optional[dict]) -> RunRecord:
+        """Replace the run's parameter records (validated), keep a short edit history and mark hypothesis generation and
+        validation stale, so the next run() re-selects fitted models and re-validates. Earlier stages are kept."""
+        run = self._get(run_id)
+        if run.status in ("queued", "running"):
+            raise Conflict("this discovery is running; wait for it to finish before changing its parameters")
+        try:
+            parsed = parse_parameters(parameters)
+        except ValueError as e:
+            raise ValidationFailed(f"invalid parameters: {e}")
+        if parsed.empty:
+            run.input.pop("parameters", None)
+        else:
+            run.input["parameters"] = parameters
+        hist = list(run.input.get("parameter_history") or [])
+        hist.append({"at": self.clock(), "source": "user", "records": len(parsed.records),
+                     "network_nodes": len(parsed.network["nodes"]) if parsed.network else 0,
+                     "network_edges": len(parsed.network["edges"]) if parsed.network else 0,
+                     "kinds": sorted({r.kind for r in parsed.records.values()} |
+                                     ({x["record"].kind for x in parsed.network["nodes"] + parsed.network["edges"]
+                                       if "record" in x} if parsed.network else set()))})
+        run.input["parameter_history"] = hist[-20:]
+        for name in STAGES[STAGES.index("hypothesis_generation"):]:
+            st = run.stages[name]
+            if st.status in ("done", "failed", "running"):
+                st.status = "stale"
+            st.error = None
+        self._save(run)
+        return run
+
     def _get(self, run_id: str) -> RunRecord:
         run = self.store.get(run_id)
         if run is None:

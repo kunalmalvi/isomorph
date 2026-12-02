@@ -71,7 +71,11 @@ def load_examples(path: Optional[str] = None) -> List[dict]:
         params = {"records": list(spec.get("parameter_records") or [])}
         if spec.get("categorical_parameters"):
             params["categorical"] = dict(spec["categorical_parameters"])
+        if spec.get("network"):
+            params["network"] = spec["network"]
+        if spec.get("parameters_note"):
+            params["note"] = spec["parameters_note"]
         out.append({"id": spec["id"], "title": spec["title"], "statement": spec["statement"],
                     "parameters": params, "note": spec.get("parameter_records_note", ""),
-                    "demo_only": bool(spec.get("demo_only"))})
+                    "demo_only": bool(spec.get("demo_only")), "illustrative": bool(spec.get("illustrative"))})
     return out

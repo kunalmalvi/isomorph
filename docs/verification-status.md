@@ -379,3 +379,40 @@ Not verified in a browser: keyboard-only use, screen readers, contrast, browsers
 - Every roller parameter is still recalled and unverified; the fitted-model results are conceptual.
 - Perception still gives `bite` and `target` no role in the roller text. Not changed in this phase.
 - A match with no mapped elements can still rank first (the score formula was not changed).
+
+## Phase 12: three general fitted models, parameter form, parameter API, worked examples
+
+### What ran (sandbox: Python 3.11.15, Node 22.23, headless Chromium shell 1232 via playwright-core, no network)
+| Check | Command | Before | After |
+|---|---|---|---|
+| Full test suite | `cd backend && python3 -m pytest tests -q` | 412 passed, 2 skipped | 504 passed, 2 skipped |
+| JS helper tests | `node backend/tests/platform/ui_helpers.test.mjs` | 12 | 17 |
+| Tuning benchmark | `python3 scripts/evaluate_benchmarks.py` | MRR 0.9286, margin 13.0658, hit@1 1.0 | unchanged |
+| Held-out retrieval | `python3 scripts/evaluate_heldout.py` | MRR 0.975, nDCG@10 0.8324, hit@1 0.95 | unchanged |
+| Held-out perception | `python3 scripts/evaluate_perception.py` | accuracy 0.404, coverage 0.440, precision 0.857, recall 0.846 | unchanged |
+| Seed data | `python3 scripts/validate_seed_data.py` | seed data OK | seed data OK |
+| Roller demo | `python3 scripts/run_demo.py` | top 37.5; feedback supported; feedforward inconclusive; 3 untested | identical numbers; the add_buffer caveat now names the buffer model's missing parameters |
+| Worked examples | `python3 scripts/run_examples.py --write` | did not exist | see `docs/worked-examples-report.md` |
+| Browser smoke | launcher plus `node scripts/ui_smoke.mjs` | passed (phase 11 coverage) | passes with the new form, rerun and example checks; 0 console errors, 0 CSP violations |
+
+### Models (`backend/experiments/fitted_runners.py`, registry in `backend/experiments/models.py`)
+- **flow_network** (`distribute_load`). Edmonds-Karp max flow from supplies to demands over the problem's network table. `load_factor` = smallest u such that edges scaled by u still serve the demand the network can serve with unlimited edges; found by Newton steps along min-cut lines (exact, finite). N-1: worst and mean unmet share with each edge out. Baseline excludes edges marked `proposed`. Checks: parallel and series closed forms, bypass case, bidirectional edges, max flow equals brute-force min cut on 12 random graphs, load factor equals the brute-force cut ratio and is minimal.
+- **buffer_store** (`add_buffer`). Per period normal inflow and demand (truncated at 0), netted, capacity limit, lost shortfall and overflow; cost = holding x mean level + capacity cost x capacity + shortage and overflow costs. Arms share random draws. Checks: deterministic surplus and deficit closed forms, cost formula, capacity 0 loses sigma/sqrt(2 pi) each side (3 percent), zero-drift store matches reflected random walk theory (mean C/2 within 3 percent, loss rate sigma^2/(2(C + 1.165 sigma)) within 5 percent), mass balance, larger store never loses more on the same seed.
+- **feedback_control** (`close_feedback_loop`: open loop vs PI tuned by SIMC on the nominal plant; `add_sensing`: open loop vs disturbance feedforward). One lag or two lags plus dead time, exact ZOH discretisation, AR(1) disturbance, white measurement noise; separate noise-free unit step for overshoot and settling. Checks: exact first-order step at the samples, settling = theta + tau ln 50 within one sample, two-lag step vs analytic, P-control steady-state error 1/(1 + K Kc), PI zero offset, open-loop variance vs the AR(1)-through-lag formula (4 percent), perfect feedforward cancels exactly, divergence reported finite.
+- Selection reads parameters only. Every needed record is required (a test removes each one and checks it is the one named). Units are checked per record (unit required, bounds, fixed, integer, sign) at the API and across records (one flow unit, matching cost units, one time unit, gain unit = output/input) at selection.
+
+### Roller demo hypotheses
+No new roller hypothesis is simulated. H1-add_buffer is now covered by the buffer model but the roller data has none of its parameters, so it stays untested and lists them. H2-add_dissipation_path has no covering model. Gauge feedback (supported) and feedforward (inconclusive) are unchanged to the printed digits.
+
+### Worked examples (illustrative user inputs, not measurements)
+Water network (`distribute_load`): supported, load factor 0.9375 -> 0.75, better in 100 percent of 200 samples; neither arm meets the stated N-1 target in any sample (worst N-1 unmet 1.0 -> 0.6). Milk buffer (`add_buffer`): supported, cost 763.8 -> 154.6 EUR/day, better in 100 percent; the 2 percent shortfall target is met in 0 percent (baseline) and 56 percent (proposed) of samples. Office heating: PI supported (RMS 1.395 -> 0.132 degC), feedforward supported (1.395 -> 0.079 degC), both in 100 percent of samples. These outcomes follow from inputs written for the examples and say nothing about a real site. App and `run_examples.py` agree number for number (test).
+
+### UI (verified in headless Chromium by `scripts/ui_smoke.mjs`)
+Parameter editor on New discovery (examples load into it) and on a new Parameters tab of every run; network table editor; client-side validation mirroring the server; "Add these parameters to this investigation" on every no-fit card prefills empty rows (values and units are never filled in); save and rerun; provenance pills; outcome ledger, baseline-versus-proposed range chart and a drawn network on the Validation tab. Screenshots: `.kiro/artifacts/ui-phase12/`.
+
+### UNVERIFIED or open
+- Keyboard-only use, screen readers, contrast, browsers other than Chromium. Editing a network row in the browser was not exercised by the smoke test (only display of a saved network); the API path is tested.
+- The network drawing uses a simple layered layout; labels can overlap on dense networks (seen slightly on the water example).
+- No model is compared with measured data. Every example value is illustrative. No actuator limits in the control model; the buffer model has no autocorrelation or ordering policy; the flow model has no hydraulics.
+- add_overload_protection, add_dissipation_path and allocate_resources still have no model.
+- FastAPI, SQLAlchemy, Postgres and the Next.js frontend: unchanged, not run.

@@ -271,3 +271,188 @@ export function learnableTerm(label) {
   const t = String(label || "").toLowerCase().split(/\s+/).filter(Boolean).join(" ");
   return /^[a-z]+( [a-z]+){0,3}$/.test(t) ? t : null;
 }
+
+// ---------------------------------------------------------------- parameter records (form helpers)
+// Mirrors the server rules in backend/experiments/parameters.py and models.py. The server checks everything again.
+
+export const PARAM_KINDS = ["user_input", "measured", "handbook", "assumption"];
+export const PARAM_CONFIDENCES = ["low", "medium", "high"];
+export const PARAM_LIMITS = { records: 100, nodes: 30, edges: 60, name: 80, unit: 40, source: 500, notes: 1000, label: 80 };
+export const KIND_TEXT = {
+  user_input: "Entered by you",
+  measured: "Measured (needs a source)",
+  handbook: "From a handbook or standard (needs a source)",
+  assumption: "Assumption",
+};
+export const USER_VERIFICATION = "user_supplied_unverified";
+const ID_RE = /^[A-Za-z][A-Za-z0-9_-]{0,39}$/;
+
+/** Number from a form string. Returns NaN for empty or non-numeric text (so "12abc" is rejected, not read as 12). */
+export function parseNum(s) {
+  const t = String(s === undefined || s === null ? "" : s).trim();
+  if (!t || !/^[-+]?(\d+\.?\d*|\.\d+)([eE][-+]?\d+)?$/.test(t)) return NaN;
+  return Number(t);
+}
+
+/** Map name -> {spec, model} from the GET /models items. */
+export function specIndex(models) {
+  const out = {};
+  for (const m of models || []) for (const s of m.parameters || []) out[s.name] = { spec: s, model: m.name };
+  return out;
+}
+
+function checkNumbers(row, errs, prefix) {
+  const v = parseNum(row.nominal), lo = parseNum(row.low), hi = parseNum(row.high);
+  for (const [k, x] of [["value", v], ["low", lo], ["high", hi]]) if (!Number.isFinite(x)) errs.push(prefix + k + " must be a number");
+  if ([v, lo, hi].every(Number.isFinite) && !(lo <= v && v <= hi)) errs.push(prefix + "needs low <= value <= high");
+  return { v, lo, hi };
+}
+
+function checkProvenance(row, errs, prefix) {
+  if (!PARAM_KINDS.includes(row.kind)) errs.push(prefix + "kind must be one of " + PARAM_KINDS.join(", "));
+  if (!PARAM_CONFIDENCES.includes(row.confidence)) errs.push(prefix + "confidence must be low, medium or high");
+  if ((row.kind === "measured" || row.kind === "handbook") && !String(row.source || "").trim()) errs.push(prefix + "a " + row.kind + " value needs a source note");
+  if (String(row.source || "").length > PARAM_LIMITS.source) errs.push(prefix + "source note is longer than " + PARAM_LIMITS.source + " characters");
+}
+
+/** Errors for one record row of the form. `index` comes from specIndex(models). */
+export function validateRecordRow(row, index) {
+  const errs = [];
+  const name = String(row.name || "").trim();
+  if (!name) errs.push("name is required");
+  if (name.length > PARAM_LIMITS.name) errs.push("name is longer than " + PARAM_LIMITS.name + " characters");
+  if (name.includes(":")) errs.push("':' is reserved for network entries");
+  const p = name ? name + ": " : "";
+  const { v, lo, hi } = checkNumbers(row, errs, p);
+  const unit = String(row.unit || "").trim();
+  if (unit.length > PARAM_LIMITS.unit) errs.push(p + "unit is longer than " + PARAM_LIMITS.unit + " characters");
+  checkProvenance(row, errs, p);
+  const hit = (index || {})[name];
+  if (hit && [v, lo, hi].every(Number.isFinite)) {
+    const s = hit.spec;
+    if (s.unit_required && !unit) errs.push(p + "the " + hit.model + " model needs a unit (" + s.unit_hint + ")");
+    if (s.fixed && hi > lo) errs.push(p + "this is a simulation setting, give one value (low = value = high)");
+    if (s.integer && v !== Math.trunc(v)) errs.push(p + "must be a whole number");
+    if (s.minimum !== null && s.minimum !== undefined && (lo < s.minimum || (!s.min_inclusive && lo === s.minimum)))
+      errs.push(p + "low end must be " + (s.min_inclusive ? "at least " : "above ") + s.minimum);
+    if (s.maximum !== null && s.maximum !== undefined && (hi > s.maximum || (!s.max_inclusive && hi === s.maximum)))
+      errs.push(p + "high end must be " + (s.max_inclusive ? "at most " : "below ") + s.maximum);
+    if (s.nonzero && !(lo > 0 || hi < 0)) errs.push(p + "the range must not include zero (the sign must be known)");
+  }
+  return errs;
+}
+
+/** Errors for the network table (null network is fine: the flow model then reports what it needs). */
+export function validateNetwork(net) {
+  if (!net) return [];
+  const errs = [];
+  if (!String(net.unit || "").trim()) errs.push("network: the flow unit is required (for example ML/day)");
+  const nodes = net.nodes || [], edges = net.edges || [];
+  if (nodes.length > PARAM_LIMITS.nodes) errs.push("network: at most " + PARAM_LIMITS.nodes + " nodes");
+  if (edges.length > PARAM_LIMITS.edges) errs.push("network: at most " + PARAM_LIMITS.edges + " edges");
+  const ids = new Set();
+  for (const n of nodes) {
+    const p = "node " + (n.id || "?") + ": ";
+    if (!ID_RE.test(String(n.id || ""))) errs.push(p + "id must start with a letter and use letters, digits, - or _");
+    if (ids.has(n.id)) errs.push(p + "duplicate id");
+    ids.add(n.id);
+    if (!["source", "sink", "junction"].includes(n.type)) errs.push(p + "type must be source, sink or junction");
+    if (n.type !== "junction") {
+      const { lo } = checkNumbers(n, errs, p);
+      if (Number.isFinite(lo) && lo < 0) errs.push(p + "supply or demand cannot be negative");
+      checkProvenance(n, errs, p);
+    }
+  }
+  const eids = new Set();
+  for (const e of edges) {
+    const p = "edge " + (e.id || "?") + ": ";
+    if (!ID_RE.test(String(e.id || ""))) errs.push(p + "id must start with a letter and use letters, digits, - or _");
+    if (eids.has(e.id)) errs.push(p + "duplicate id");
+    eids.add(e.id);
+    if (!ids.has(e.from) || !ids.has(e.to)) errs.push(p + "from and to must be node ids");
+    if (e.from === e.to) errs.push(p + "must join two different nodes");
+    const { lo } = checkNumbers(e, errs, p);
+    if (Number.isFinite(lo) && lo <= 0) errs.push(p + "capacity must be above 0");
+    checkProvenance(e, errs, p);
+  }
+  return errs;
+}
+
+function recFields(row) {
+  const out = { nominal: parseNum(row.nominal), low: parseNum(row.low), high: parseNum(row.high), kind: row.kind,
+    confidence: row.confidence, source: String(row.source || "").trim(), notes: String(row.notes || "").trim(),
+    verification: row.verification || USER_VERIFICATION };
+  out.range_basis = row.range_basis || (out.high > out.low ? "analyst_judgment" : "none");
+  if (out.high <= out.low) out.range_basis = "none";
+  return out;
+}
+
+/** The API `parameters` object from form state {rows, network, categorical, note}. */
+export function formToParameters(state) {
+  const p = { records: (state.rows || []).map((r) => Object.assign({ name: String(r.name).trim(), unit: String(r.unit || "").trim() }, recFields(r))) };
+  if (state.categorical && Object.keys(state.categorical).length) p.categorical = state.categorical;
+  const net = state.network;
+  if (net && ((net.nodes || []).length || (net.edges || []).length)) {
+    p.network = {
+      unit: String(net.unit || "").trim(),
+      nodes: net.nodes.map((n) => n.type === "junction" ? { id: n.id, label: n.label || "", type: n.type }
+        : Object.assign({ id: n.id, label: n.label || "", type: n.type }, recFields(n))),
+      edges: net.edges.map((e) => Object.assign({ id: e.id, from: e.from, to: e.to, bidirectional: !!e.bidirectional, proposed: !!e.proposed }, recFields(e))),
+    };
+  }
+  if (state.note) p.note = state.note;
+  return p;
+}
+
+const str = (x) => (x === undefined || x === null ? "" : String(x));
+function rowFrom(r) {
+  return { nominal: str(r.nominal), low: str(r.low), high: str(r.high), kind: r.kind || "user_input", confidence: r.confidence || "low",
+    source: r.source || "", notes: r.notes || "", verification: r.verification || USER_VERIFICATION, range_basis: r.range_basis || "" };
+}
+
+/** Form state from an API `parameters` object (inverse of formToParameters). */
+export function parametersToForm(p) {
+  p = p || {};
+  const net = p.network ? {
+    unit: p.network.unit || "",
+    nodes: (p.network.nodes || []).map((n) => Object.assign(rowFrom(n), { id: n.id, label: n.label || "", type: n.type })),
+    edges: (p.network.edges || []).map((e) => Object.assign(rowFrom(e), { id: e.id, from: e.from, to: e.to, bidirectional: !!e.bidirectional, proposed: !!e.proposed })),
+  } : null;
+  return { rows: (p.records || []).map((r) => Object.assign(rowFrom(r), { name: r.name, unit: r.unit || "" })), network: net,
+    categorical: p.categorical || null, note: p.note || "" };
+}
+
+/** Every parameter that would make a 'No fitted model' hypothesis testable: [{hypothesis_id, model, model_name, missing:[...], problems:[...], network}] */
+export function missingParameters(validationOutput) {
+  const out = [];
+  for (const v of (validationOutput && validationOutput.validations) || []) {
+    const req = (v.evidence || {}).requirements;
+    if (!req) continue;
+    for (const c of req.covering_models || []) {
+      out.push({ hypothesis_id: v.hypothesis_id, model: c.model, model_name: c.model_name, missing: c.missing_records || [],
+        problems: c.unit_problems || [], network: (c.structured_inputs || []).includes("network") && (c.missing || []).some((m) => m.startsWith("network")),
+        missing_text: c.missing || [] });
+    }
+  }
+  return out;
+}
+
+/** Add empty rows for `needs` (from missingParameters) that the form does not have yet. Returns the names added. */
+export function addMissingRows(form, needs) {
+  const have = new Set((form.rows || []).map((r) => String(r.name).trim()));
+  const added = [];
+  for (const m of needs || []) {
+    if (have.has(m.name)) continue;
+    // values and units stay empty: they must come from the user, the example unit is only shown as a placeholder
+    form.rows.push(Object.assign(rowFrom({}), { name: m.name, unit: "", hint: m.unit_hint, label: m.label, example_unit: m.example_unit }));
+    have.add(m.name);
+    added.push(m.name);
+  }
+  return added;
+}
+
+/** Short provenance text for a record: kind, confidence and where it came from. */
+export function provenanceText(r) {
+  const kind = KIND_TEXT[r.kind] || r.kind || "unlabelled";
+  return kind + ", " + (r.confidence || "?") + " confidence" + (r.source ? ". Source: " + r.source : "");
+}

@@ -584,6 +584,10 @@
     "metric": "rms_dev_mm",
     "min_effect": 0.05,
     "model": {
+     "arms": [
+      "baseline",
+      "proposed"
+     ],
      "description": "Plane strain cold rolling pass: power-law flow stress, contact length sqrt(R*dh), friction hill, bite limit 2R(1 - cos(atan mu)); gauge model adds elastic mill stretch and coil-to-coil disturbances.",
      "id": "strip_rolling",
      "limitations": "Omits roll flattening, strip tension, temperature rise, roll deflection and edge effects. Not compared with measured mill data.",
@@ -593,6 +597,11 @@
       "roll_radius_mm"
      ],
      "name": "Flat strip cold rolling (plane strain pass model)",
+     "parameter_kinds": [
+      "assumption",
+      "handbook",
+      "user_input"
+     ],
      "parameter_records": [
       {
        "confidence": "low",
@@ -886,6 +895,10 @@
     "metric": "rms_dev_mm",
     "min_effect": 0.05,
     "model": {
+     "arms": [
+      "baseline",
+      "proposed"
+     ],
      "description": "Plane strain cold rolling pass: power-law flow stress, contact length sqrt(R*dh), friction hill, bite limit 2R(1 - cos(atan mu)); gauge model adds elastic mill stretch and coil-to-coil disturbances.",
      "id": "strip_rolling",
      "limitations": "Omits roll flattening, strip tension, temperature rise, roll deflection and edge effects. Not compared with measured mill data.",
@@ -895,6 +908,11 @@
       "roll_radius_mm"
      ],
      "name": "Flat strip cold rolling (plane strain pass model)",
+     "parameter_kinds": [
+      "assumption",
+      "handbook",
+      "user_input"
+     ],
      "parameter_records": [
       {
        "confidence": "low",
@@ -1174,7 +1192,110 @@
    "id": "H3-add_buffer",
    "model_requirements": {
     "concept_type": "add_buffer",
-    "covering_models": [],
+    "covering_models": [
+     {
+      "missing": [
+       "inflow_mean",
+       "inflow_sd",
+       "demand_mean",
+       "demand_sd",
+       "buffer_capacity",
+       "added_capacity",
+       "initial_level",
+       "periods",
+       "holding_cost",
+       "capacity_cost",
+       "shortage_cost",
+       "overflow_cost"
+      ],
+      "missing_records": [
+       {
+        "example_unit": "L/day",
+        "label": "Mean inflow per period",
+        "name": "inflow_mean",
+        "unit_hint": "quantity/period, e.g. L/day; the same unit for all four flow parameters"
+       },
+       {
+        "example_unit": "L/day",
+        "label": "Standard deviation of inflow per period",
+        "name": "inflow_sd",
+        "unit_hint": "quantity/period, e.g. L/day; the same unit for all four flow parameters"
+       },
+       {
+        "example_unit": "L/day",
+        "label": "Mean demand (outflow wanted) per period",
+        "name": "demand_mean",
+        "unit_hint": "quantity/period, e.g. L/day; the same unit for all four flow parameters"
+       },
+       {
+        "example_unit": "L/day",
+        "label": "Standard deviation of demand per period",
+        "name": "demand_sd",
+        "unit_hint": "quantity/period, e.g. L/day; the same unit for all four flow parameters"
+       },
+       {
+        "example_unit": "L",
+        "label": "Present storage capacity (0 if there is no store)",
+        "name": "buffer_capacity",
+        "unit_hint": "quantity unit, e.g. L"
+       },
+       {
+        "example_unit": "L",
+        "label": "Capacity the proposal adds",
+        "name": "added_capacity",
+        "unit_hint": "quantity unit, e.g. L"
+       },
+       {
+        "example_unit": "L",
+        "label": "Stored quantity at the start",
+        "name": "initial_level",
+        "unit_hint": "quantity unit, e.g. L"
+       },
+       {
+        "example_unit": "day",
+        "label": "Number of periods to simulate",
+        "name": "periods",
+        "unit_hint": "the period of the flow unit, e.g. day"
+       },
+       {
+        "example_unit": "EUR/L/day",
+        "label": "Cost of holding one unit for one period",
+        "name": "holding_cost",
+        "unit_hint": "currency/quantity/period, e.g. EUR/L/day"
+       },
+       {
+        "example_unit": "EUR/L/day",
+        "label": "Cost of providing one unit of capacity for one period",
+        "name": "capacity_cost",
+        "unit_hint": "currency/quantity/period, e.g. EUR/L/day"
+       },
+       {
+        "example_unit": "EUR/L",
+        "label": "Cost of one unit of demand that cannot be met",
+        "name": "shortage_cost",
+        "unit_hint": "currency/quantity, e.g. EUR/L"
+       },
+       {
+        "example_unit": "EUR/L",
+        "label": "Cost of one unit of inflow that cannot be stored",
+        "name": "overflow_cost",
+        "unit_hint": "currency/quantity, e.g. EUR/L"
+       }
+      ],
+      "model": "buffer_store",
+      "model_name": "Buffer store between supply and demand (discrete periods)",
+      "optional": [
+       {
+        "example_unit": "-",
+        "label": "Largest acceptable share of demand not met",
+        "name": "max_shortfall_fraction",
+        "unit_hint": "fraction (0 to 1)"
+       }
+      ],
+      "structured_inputs": [],
+      "unit_problems": []
+     }
+    ],
     "generic_need": "measured inflow and outflow rates over time (or their distributions), the current storage capacity and what a larger store costs",
     "status": "no_fitted_model"
    },
@@ -5568,6 +5689,10 @@
     "min_effect": 0.05,
     "min_win_rate": 0.9,
     "model": {
+     "arms": [
+      "baseline",
+      "proposed"
+     ],
      "description": "Plane strain cold rolling pass: power-law flow stress, contact length sqrt(R*dh), friction hill, bite limit 2R(1 - cos(atan mu)); gauge model adds elastic mill stretch and coil-to-coil disturbances.",
      "id": "strip_rolling",
      "limitations": "Omits roll flattening, strip tension, temperature rise, roll deflection and edge effects. Not compared with measured mill data.",
@@ -5577,6 +5702,11 @@
       "roll_radius_mm"
      ],
      "name": "Flat strip cold rolling (plane strain pass model)",
+     "parameter_kinds": [
+      "assumption",
+      "handbook",
+      "user_input"
+     ],
      "parameter_records": [
       {
        "confidence": "low",
@@ -5904,6 +6034,10 @@
     "min_effect": 0.05,
     "min_win_rate": 0.9,
     "model": {
+     "arms": [
+      "baseline",
+      "proposed"
+     ],
      "description": "Plane strain cold rolling pass: power-law flow stress, contact length sqrt(R*dh), friction hill, bite limit 2R(1 - cos(atan mu)); gauge model adds elastic mill stretch and coil-to-coil disturbances.",
      "id": "strip_rolling",
      "limitations": "Omits roll flattening, strip tension, temperature rise, roll deflection and edge effects. Not compared with measured mill data.",
@@ -5913,6 +6047,11 @@
       "roll_radius_mm"
      ],
      "name": "Flat strip cold rolling (plane strain pass model)",
+     "parameter_kinds": [
+      "assumption",
+      "handbook",
+      "user_input"
+     ],
      "parameter_records": [
       {
        "confidence": "low",
@@ -6223,12 +6362,115 @@
    "outcome": "supported"
   },
   {
-   "caveats": "No fitted model for this problem, so nothing was simulated. No registered model covers this idea. A model for it would need measured inflow and outflow rates over time (or their distributions), the current storage capacity and what a larger store costs. No claim about this hypothesis is made.",
+   "caveats": "No fitted model for this problem, so nothing was simulated. The Buffer store between supply and demand (discrete periods) model covers this idea but needs: inflow_mean, inflow_sd, demand_mean, demand_sd, buffer_capacity, added_capacity, initial_level, periods, holding_cost, capacity_cost, shortage_cost, overflow_cost. A model for it would need measured inflow and outflow rates over time (or their distributions), the current storage capacity and what a larger store costs. No claim about this hypothesis is made.",
    "evidence": {
     "reason": "no fitted model for this problem",
     "requirements": {
      "concept_type": "add_buffer",
-     "covering_models": [],
+     "covering_models": [
+      {
+       "missing": [
+        "inflow_mean",
+        "inflow_sd",
+        "demand_mean",
+        "demand_sd",
+        "buffer_capacity",
+        "added_capacity",
+        "initial_level",
+        "periods",
+        "holding_cost",
+        "capacity_cost",
+        "shortage_cost",
+        "overflow_cost"
+       ],
+       "missing_records": [
+        {
+         "example_unit": "L/day",
+         "label": "Mean inflow per period",
+         "name": "inflow_mean",
+         "unit_hint": "quantity/period, e.g. L/day; the same unit for all four flow parameters"
+        },
+        {
+         "example_unit": "L/day",
+         "label": "Standard deviation of inflow per period",
+         "name": "inflow_sd",
+         "unit_hint": "quantity/period, e.g. L/day; the same unit for all four flow parameters"
+        },
+        {
+         "example_unit": "L/day",
+         "label": "Mean demand (outflow wanted) per period",
+         "name": "demand_mean",
+         "unit_hint": "quantity/period, e.g. L/day; the same unit for all four flow parameters"
+        },
+        {
+         "example_unit": "L/day",
+         "label": "Standard deviation of demand per period",
+         "name": "demand_sd",
+         "unit_hint": "quantity/period, e.g. L/day; the same unit for all four flow parameters"
+        },
+        {
+         "example_unit": "L",
+         "label": "Present storage capacity (0 if there is no store)",
+         "name": "buffer_capacity",
+         "unit_hint": "quantity unit, e.g. L"
+        },
+        {
+         "example_unit": "L",
+         "label": "Capacity the proposal adds",
+         "name": "added_capacity",
+         "unit_hint": "quantity unit, e.g. L"
+        },
+        {
+         "example_unit": "L",
+         "label": "Stored quantity at the start",
+         "name": "initial_level",
+         "unit_hint": "quantity unit, e.g. L"
+        },
+        {
+         "example_unit": "day",
+         "label": "Number of periods to simulate",
+         "name": "periods",
+         "unit_hint": "the period of the flow unit, e.g. day"
+        },
+        {
+         "example_unit": "EUR/L/day",
+         "label": "Cost of holding one unit for one period",
+         "name": "holding_cost",
+         "unit_hint": "currency/quantity/period, e.g. EUR/L/day"
+        },
+        {
+         "example_unit": "EUR/L/day",
+         "label": "Cost of providing one unit of capacity for one period",
+         "name": "capacity_cost",
+         "unit_hint": "currency/quantity/period, e.g. EUR/L/day"
+        },
+        {
+         "example_unit": "EUR/L",
+         "label": "Cost of one unit of demand that cannot be met",
+         "name": "shortage_cost",
+         "unit_hint": "currency/quantity, e.g. EUR/L"
+        },
+        {
+         "example_unit": "EUR/L",
+         "label": "Cost of one unit of inflow that cannot be stored",
+         "name": "overflow_cost",
+         "unit_hint": "currency/quantity, e.g. EUR/L"
+        }
+       ],
+       "model": "buffer_store",
+       "model_name": "Buffer store between supply and demand (discrete periods)",
+       "optional": [
+        {
+         "example_unit": "-",
+         "label": "Largest acceptable share of demand not met",
+         "name": "max_shortfall_fraction",
+         "unit_hint": "fraction (0 to 1)"
+        }
+       ],
+       "structured_inputs": [],
+       "unit_problems": []
+      }
+     ],
      "generic_need": "measured inflow and outflow rates over time (or their distributions), the current storage capacity and what a larger store costs",
      "status": "no_fitted_model"
     }
