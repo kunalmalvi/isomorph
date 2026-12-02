@@ -6,6 +6,7 @@ Every command takes --home (or ISOMORPH_HOME) so one data directory holds the da
 from __future__ import annotations
 
 import argparse
+import errno
 import json
 import os
 import shutil
@@ -200,7 +201,8 @@ def run_doctor(cfg: AppConfig) -> List[tuple]:
         add("data directory", "ok", f"{cfg.home} is writable")
         writable = True
     except OSError as e:
-        add("data directory", "fail", f"{cfg.home} is not usable: {e.strerror or e}")
+        add("data directory", "fail", f"{cfg.home} is not usable: {e.strerror or e}. "
+            "Set ISOMORPH_HOME (or pass --home) to a writable directory, for example ISOMORPH_HOME=/tmp/isomorph")
         writable = False
     if writable:
         try:
@@ -411,7 +413,8 @@ def cmd_list(args) -> int:
 
 # ------------------------------------------------------------------ backup, restore, export, reset
 def _timestamp() -> str:
-    return time.strftime("%Y%m%d-%H%M%S")
+    now = time.time()
+    return time.strftime("%Y%m%d-%H%M%S", time.localtime(now)) + f"-{int(now * 1000) % 1000:03d}"
 
 
 def cmd_backup(args) -> int:
@@ -444,7 +447,7 @@ def cmd_restore(args) -> int:
         safety = db.backup_to(os.path.join(cfg.backups_dir, f"before-restore-{_timestamp()}.db"))
         db.restore_from(args.source)
     except (OSError, ValueError, SchemaTooNew) as e:
-        _err(f"error: restore failed, current data is unchanged: {e}")
+        _err(f"error: restore failed, current data is unchanged: {e if not isinstance(e, FileNotFoundError) else 'backup file not found: ' + str(e)}")
         return 1
     _out(f"restored from {args.source} (previous data saved as {safety})")
     return 0
@@ -662,6 +665,13 @@ def main(argv: Optional[List[str]] = None) -> int:
         return args.fn(args)
     except KeyboardInterrupt:
         return 130
+    except BrokenPipeError:
+        return 0
+    except OSError as e:
+        if e.errno in (errno.EROFS, errno.EACCES, errno.EPERM):
+            _err(f"error: cannot write to the data directory ({e.strerror}: {e.filename}). Set ISOMORPH_HOME to a writable directory, for example ISOMORPH_HOME=/tmp/isomorph.")
+            return 1
+        raise
 
 
 if __name__ == "__main__":

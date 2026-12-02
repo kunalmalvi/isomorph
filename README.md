@@ -6,7 +6,35 @@ Everything it produces is a hypothesis from structural analogy. Nothing is prove
 
 Default mode is deterministic and offline. No API key and no network are needed. Remote AI providers are optional and only used for the perception stage.
 
-## Quick start (Python 3.9+ only)
+## 60 second demo
+Needs only Python (no install, no network, no API key). The app was run on Python 3.9 and 3.11 (`doctor`, `scripts/run_demo.py`, `analyze`); the test suite was run on 3.11 only.
+1. `python3 ./isomorph doctor` confirms the setup (if the data directory is read-only, run `ISOMORPH_HOME=/tmp/isomorph python3 ./isomorph doctor`).
+2. `python3 ./isomorph serve` and open http://localhost:8765 (use the same `ISOMORPH_HOME` prefix if needed).
+3. On the home page click a worked example (strip rolling, water network, milk buffer or office heating). The run finishes in seconds.
+4. Look at: **Matches** (problem structure next to the analog from another domain, with the mapped element pairs and rejected pairs), **Hypotheses** (each with a provenance label), **Validation** (a simulation result only where a fitted model exists, otherwise "untested" and the parameters still needed), and **Progress** (what perception extracted and dropped).
+5. No browser: `python3 ./isomorph analyze "your problem text"` prints a report, and `python3 scripts/run_demo.py` runs the roller scenario offline.
+
+## For judges: what is real and what is not
+- **Real and run in this repo:** the whole zero-dependency app (stdlib HTTP server, SQLite, bundled UI, CLI), the structural engine, the 111 system knowledge base and the four simulation model families. `cd backend && python3 -m pytest tests -q -rs` gives 545 passed, 2 skipped. The bundled UI was checked in headless Chromium in earlier phases (`scripts/ui_smoke.mjs`, see `docs/verification-status.md`); it was not re-run for this submission.
+- **Heuristic:** perception is keyword and pattern based (role accuracy 0.51 on an author-written held-out set), and match scores are heuristics. Several worked-example matches are weak and the app says so.
+- **Not independent or not verified:** all benchmark labels are author-written, citations in the knowledge base are unverified, simulation results are not real world evidence, and the FastAPI, Next.js, Postgres and Docker stack was never run. Everything is a hypothesis from structural analogy, not a proven result.
+
+## Built with Kiro
+The repo contains the Kiro workspace used for this project: nine spec folders in `.kiro/specs` (requirements, design and tasks for areas such as structural DNA engine, cross-domain discovery and hypothesis validation), seven steering files in `.kiro/steering` (architecture, coding conventions, data integrity, product vision, testing requirements and others) and six hooks in `.kiro/hooks` (for example `tests-on-change` runs the test suite when backend Python files are edited).
+
+## Get started
+```bash
+git clone https://github.com/kunalmalvi/isomorph.git
+cd isomorph
+python3 ./isomorph doctor
+python3 ./isomorph serve        # http://localhost:8765
+cd backend && python3 -m pytest tests -q -rs   # about 3.5 minutes
+```
+
+## License
+MIT, see [LICENSE](LICENSE).
+
+## Quick start (Python only)
 ```bash
 git clone https://github.com/kunalmalvi/isomorph.git && cd isomorph
 python3 ./isomorph serve
@@ -17,7 +45,7 @@ Run it from a checkout. A plain `pip install .` (wheel) ships the code but not t
 
 Optional: `./install.sh` creates `.venv` and installs an `isomorph` command (`.venv/bin/isomorph serve`). `make run`, `make test`, `make doctor` and `make backup` are shortcuts. `python3 ./isomorph doctor` checks your setup, `backup` and `restore` manage the database, and `analyze "your problem text"` prints a report without the UI.
 
-> **Read the status section first.** The zero-dependency app (stdlib HTTP server, SQLite, bundled web UI, CLI) is tested by running it. The bundled UI is checked in headless Chromium by `scripts/ui_smoke.mjs` (every page, the roller demo through the UI, no console errors or CSP violations, bar widths proportional to values); what the script does not click is not browser-verified. The older FastAPI, Next.js and Postgres stack below is optional and still UNVERIFIED. See [What is complete, incomplete and unverified](#status).
+> **Read the status section first.** The zero-dependency app (stdlib HTTP server, SQLite, bundled web UI, CLI) is tested by running it. The bundled UI was checked in headless Chromium by `scripts/ui_smoke.mjs` in earlier phases (every page, the roller demo through the UI, no console errors or CSP violations, bar widths proportional to values); what the script does not click is not browser-verified. The older FastAPI, Next.js and Postgres stack below is optional and still UNVERIFIED. See [What is complete, incomplete and unverified](#status).
 
 ## Screenshots
 Desktop screenshots of the bundled UI, taken by `scripts/ui_smoke.mjs` (with `DOCS_DIR=docs/images`) on the four worked examples. The visual language is described in [docs/design-system.md](docs/design-system.md).
@@ -82,7 +110,7 @@ cd backend && python3 -m pytest tests -q -rs
 ```
 
 ## Optional advanced path: full stack with Docker (UNVERIFIED)
-For a multi-user deployment with PostgreSQL. Most people want the quick start above. A single-container variant with SQLite is `docker compose -f docker-compose.simple.yml up --build` (also UNVERIFIED).
+For a multi-user deployment with PostgreSQL. Most people want the quick start above. A single-container variant with SQLite is `docker compose -f docker-compose.simple.yml up --build` (also UNVERIFIED as an image build; its start command was run outside Docker from a clean `git archive` copy with the same environment variables: it refuses to bind `0.0.0.0` without `ISOMORPH_TOKEN`, and with a token `/api/v1/health` and `/` answer 200).
 
 ```bash
 cp .env.example .env                 # set POSTGRES_PASSWORD and ISOMORPH_SECRET_KEY
@@ -137,7 +165,7 @@ Rule based perception stays the default. An opt-in mode asks a provider to propo
 ## Tests
 | Suite | Command | Status |
 |---|---|---|
-| Everything runnable (engine, SQLite app, HTTP server, CLI, UI assets) | `cd backend && python3 -m pytest tests -q -rs` | 544 passed, 2 skipped (FastAPI and SQLAlchemy missing) |
+| Everything runnable (engine, SQLite app, HTTP server, CLI, UI assets) | `cd backend && python3 -m pytest tests -q -rs` | 545 passed, 2 skipped (FastAPI and SQLAlchemy missing) |
 | Bundled UI in a real browser | start `python3 ./isomorph serve --no-browser`, then `node scripts/ui_smoke.mjs` (needs `playwright-core` and a Chromium; see the script header) | Passing in headless Chromium, screenshots in `$OUT` |
 | UI helper functions | `node backend/tests/platform/ui_helpers.test.mjs` (also run by pytest) | Passing |
 | Backend API with FastAPI | same command, after installing `requirements-dev.txt` | Skipped in the sandbox, never run |

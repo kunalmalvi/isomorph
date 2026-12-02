@@ -26,6 +26,7 @@ def test_doctor_ok_and_broken(tmp_path, capsys):
     blocker.write_text("x")
     code, out, err = run(["doctor"], blocker / "sub", capsys)
     assert code == 1 and "[FAIL] data directory" in out and "failed" in err
+    assert "ISOMORPH_HOME" in out
 
 
 def test_doctor_flags_insecure_host(tmp_path, capsys):
@@ -79,6 +80,19 @@ def test_seed_idempotent_backup_restore_export_reset(tmp_path, capsys):
     code, _, err = run(["restore", str(bad), "--yes"], home, capsys)
     assert code == 1 and "unchanged" in err
     assert "demo-roller-strip" in run(["list"], home, capsys)[1]
+    code, _, err = run(["restore", str(tmp_path / "missing.db"), "--yes"], home, capsys)
+    assert code == 1 and "backup file not found" in err and "Traceback" not in err
+
+
+def test_read_only_home_gives_message_not_traceback(tmp_path, capsys, monkeypatch):
+    import errno
+
+    def deny(*a, **k):
+        raise OSError(errno.EROFS, "Read-only file system", str(tmp_path / "ro"))
+
+    monkeypatch.setattr(os, "makedirs", deny)
+    code, _, err = run(["list"], tmp_path / "ro", capsys)
+    assert code == 1 and "ISOMORPH_HOME" in err and "Traceback" not in err
 
 
 def test_port_helpers():
