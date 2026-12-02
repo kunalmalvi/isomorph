@@ -416,3 +416,45 @@ Parameter editor on New discovery (examples load into it) and on a new Parameter
 - No model is compared with measured data. Every example value is illustrative. No actuator limits in the control model; the buffer model has no autocorrelation or ordering policy; the flow model has no hydraulics.
 - add_overload_protection, add_dissipation_path and allocate_resources still have no model.
 - FastAPI, SQLAlchemy, Postgres and the Next.js frontend: unchanged, not run.
+
+## Phase 13: design pass on the bundled web UI
+
+### What ran (sandbox: Python 3.11.15, Node 22.23, headless Chromium shell 1232 via playwright-core, no network, only the Noto Sans font installed)
+| Check | Command | Before | After |
+|---|---|---|---|
+| Full test suite | `cd backend && python3 -m pytest tests -q` | 504 passed, 2 skipped | 508 passed, 2 skipped |
+| JS helper tests | `node backend/tests/platform/ui_helpers.test.mjs` | 17 | 23 (adds glyph, isomorphism layout, label placement, grouping, summary sentence, contrast) |
+| Tuning benchmark | `python3 scripts/evaluate_benchmarks.py` | MRR 0.9286 | unchanged (0.9286) |
+| Held-out retrieval | `python3 scripts/evaluate_heldout.py` | MRR 0.975 | unchanged (0.975) |
+| Seed data | `python3 scripts/validate_seed_data.py` | seed data OK | seed data OK |
+| Browser smoke | launcher plus `node scripts/ui_smoke.mjs` | passed (phase 12 coverage) | passes: 107 checks, 0 console errors, 0 CSP violations |
+
+No engine code, score, benchmark or model changed. Server additions are read-only.
+
+### API additions (read-only, tested in `backend/tests/platform/test_phase13_overview.py`)
+- `GET /api/v1/overview`: totals over all stored investigations, the newest summaries (status, query domain, top match, outcome counts, fingerprint glyph features) and the featured isomorphism (problem graph, analog graph and the stored mapping of the newest finished run's top match). Tests compare every number with the stored stage outputs.
+- `GET /api/v1/fingerprint-schema` and a `glyph` field on knowledge systems: slices of fingerprints the engine already computes. Tests compare them with `engine.fps`.
+Contracts in `docs/api-contracts.md`; design in `docs/design-system.md`.
+
+### UI changes (verified only as far as the smoke test checks them)
+- Top bar instead of a side nav; neutral "ink and paper" chrome; one colour per domain everywhere, always with a text label; outcome symbols drawn as SVG (the sandbox fonts lack the Unicode check and cross glyphs).
+- Isomorphism view (problem structure, analog structure, recorded pairs and preserved/modified/lost relationships) on the home page and every match card. Fingerprint glyph on investigations, the run header and the knowledge library.
+- Home: featured finding, totals from `/overview`, recent investigations with glyph, status, outcomes and top match, four worked examples that start a run in one click, honest empty states.
+- Run view: glyph, summary sentence built from the stored top match and outcome counts, a compact stage rail on every tab (click opens the stage output), tab counts, "jump to" links on Hypotheses and Validation, collapsed secondary detail, parameter tables that state shared provenance and source once.
+- Styled file inputs, selects and focus ring; `prefers-reduced-motion` disables all animation.
+- Network drawing: greedy label placement with collision avoidance and bounds. The phase 12 overlap ("east_south_link" over "Eastville") is gone; the smoke test caught it on the first attempt and passes now.
+
+### Smoke test additions (`scripts/ui_smoke.mjs`)
+Screenshots at 1440, 820 and 390 px for home (empty and with runs), New discovery, every run tab of the water example and the knowledge library; home counts must equal `/api/v1/overview`; the featured view must draw exactly the recorded pairs; every finished investigation row needs a glyph; the knowledge list needs a glyph per system; no two `<text>` boxes in any network or isomorphism SVG may intersect; every run tab must show the 9-stage rail and a summary sentence naming the closest analog. Existing checks (CSP, console errors, proportional bars, repeated caveats, note heights, parameter form flows) are kept. `DOCS_DIR=docs/images` also writes the README screenshots.
+
+Screenshots: phase 12 in `.kiro/artifacts/ui-phase12-verify/`, phase 13 in `.kiro/artifacts/ui-phase13/`.
+
+### Contrast
+80 text/background pairs from the shipped stylesheet (7 text colours, 12 domain colours and a fallback, on 4 backgrounds) are all at least 4.5:1; lowest 6.72:1 (`muted` and chemistry on `surface-2`). Ink on paper 15.85:1. Computed by the JS helper test.
+
+### UNVERIFIED or open
+- Screen readers, keyboard-only walkthrough (focus styles are present but no keyboard path was scripted), Windows high-contrast mode, browsers other than Chromium, fonts other than Noto Sans.
+- How distinguishable the 12 domain hues are under colour-vision deficiencies (not simulated). Identity never relies on the hue.
+- Label collision is only checked on the drawings the smoke test opens (roller, water, milk, office examples). Very dense networks (near the 30-node limit) were not drawn.
+- The glyph draws topology, dynamics and constraints; roles, relations and the semantic part are not encoded.
+- The home totals iterate over all stored runs on each request (every 2.5 s while a run is active); fine for a single-user store, not measured with thousands of runs.
