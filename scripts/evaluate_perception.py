@@ -8,6 +8,9 @@ Metrics (all over hand-labelled entities, see the data file):
 - role accuracy: gold entities whose matched perceived entity has the gold role, over ALL gold entities
   (undetected entities count as wrong).
 - precision when assigned: correct roles over matched entities that were given a role.
+- detection precision (added in phase 14): perceived entities that match some gold entity (same words or same head
+  word) over all perceived entities. The gold lists are not exhaustive, so a correct element nobody labelled counts
+  against it: read it as a lower bound. The phase 5 baseline file has no value for it (shown as n/a).
 
 The held-out set was written BEFORE the phase 5 perception changes and must not be edited to fit the code.
 The baseline (pre-change) numbers are stored in perception_heldout_baseline.json and printed next to the
@@ -34,7 +37,8 @@ def main(argv):
     base = json.load(open(BASELINE)) if os.path.exists(BASELINE) else None
     print(f"Held-out perception set: {cur['problems']} problems, {cur['gold_entities']} hand-labelled entities")
     print(f"{'metric':26s}{'baseline':>10s}{'current':>10s}")
-    for k in ("detection_recall", "role_coverage", "role_accuracy", "precision_when_assigned", "perceived_entities"):
+    for k in ("detection_recall", "detection_precision", "role_coverage", "role_accuracy", "precision_when_assigned",
+              "perceived_entities"):
         b = base.get(k) if base else None
         fmt = (lambda v: "n/a" if v is None else (f"{v:.3f}" if isinstance(v, float) else str(v)))
         print(f"{k:26s}{fmt(b):>10s}{fmt(cur[k]):>10s}")
