@@ -34,7 +34,8 @@ class App:
         self.kb = knowledge or default_knowledge()
         self.learning = LearningService(config.learning_dir)
         self.orch = Orchestrator(self.store, self.kb, provider_factory=lambda name: get_provider(self.settings, name),
-                                 learned_source=self.learning.active)
+                                 learned_source=self.learning.active,
+                                 ai_perception_default=self.settings.ai_perception)
         # a process that died mid run leaves queued/running rows no worker will finish
         self.recovered = recover_interrupted_runs(self.store)
         self.jobs = JobRunner(self.orch, max_workers=config.worker_threads, synchronous=synchronous)

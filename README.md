@@ -110,6 +110,17 @@ Behavior to know about:
 - The adapters follow the public API shapes and were tested only against a mocked transport. They have never called a real endpoint.
 - Settings shows which providers are configured (never the key values).
 
+### Optional AI-assisted perception (off by default, NOT MEASURED)
+Rule based perception stays the default. An opt-in mode asks a provider to propose entities, roles, relations and constraints and merges them in, validated and marked `ai_hypothesis` with low or medium confidence. Nothing from it becomes a fact, and it never overwrites a role the rules assigned.
+- Enable per run: `python3 ./isomorph analyze --file problem.txt --ai-perception [--provider openai|gemini|anthropic]`, or run config `{"ai_perception": true}`. Enable by default for every run: `AI_PERCEPTION=true`. Both need `AI_PROVIDER` (or `--provider`) and the matching key. With the local provider or a missing key the perception stage fails with a visible error. There is no fallback.
+- The problem text and uploaded document text are treated as untrusted data: they are sent as a JSON string value, never as instructions, and the reply must pass a strict schema and quote checks or the whole answer is rejected. This lowers prompt injection risk and does not remove it.
+- **No claim is made that this mode is better.** It has not been run against any real provider. The sandbox that built it had no network and no key. Measure it yourself:
+  ```
+  export AI_PROVIDER=openai OPENAI_API_KEY=...      # or gemini / anthropic
+  python3 ./isomorph eval-perception                # about 25 provider calls
+  ```
+  It prints the deterministic baseline next to the AI numbers on the same held-out problems and writes a results file under `data/benchmark_problems/ai_perception_results/` (provider, model, date, token usage, per problem outputs). Without a provider it refuses and prints no numbers. `--plumbing-test` runs a fake provider to test the harness and labels its output as NOT AI performance. Details: `docs/benchmark-notes.md`.
+
 ## Tests
 | Suite | Command | Status |
 |---|---|---|

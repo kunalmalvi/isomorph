@@ -24,6 +24,7 @@ class Settings:
     database_url: str = "sqlite:///./isomorph.db"
     access_token_ttl_seconds: int = 3600
     ai_provider: str = "local"
+    ai_perception: bool = False
     openai_api_key: Optional[str] = None
     gemini_api_key: Optional[str] = None
     anthropic_api_key: Optional[str] = None
@@ -71,6 +72,7 @@ def load_settings(env: Optional[Mapping[str, str]] = None) -> Settings:
         database_url=g("DATABASE_URL", "sqlite:///./isomorph.db"),
         access_token_ttl_seconds=int(g("ACCESS_TOKEN_TTL_SECONDS", "3600")),
         ai_provider=g("AI_PROVIDER", "local"),
+        ai_perception=g("AI_PERCEPTION", "false").strip().lower() in ("1", "true", "yes", "on"),
         openai_api_key=g("OPENAI_API_KEY") or None,
         gemini_api_key=g("GEMINI_API_KEY") or None,
         anthropic_api_key=g("ANTHROPIC_API_KEY") or None,

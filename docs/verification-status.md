@@ -308,3 +308,21 @@ Every quality metric is identical. **No accuracy improvement is claimed from thi
 - Perception labels, held-out retrieval labels and the tuning set are author written and not independently reviewed. The tuning set has n=7 and overlaps matcher development.
 - No real user corrections exist in this repository, so the end to end tests use synthetic words.
 - Roller material values remain recalled and unverified. No correlation between K and n has been entered for them.
+
+## Phase 10: optional AI-assisted perception and its measurement harness
+
+### What ran (sandbox: Python 3.11.15, no network, no API key, no Docker, no browser, no Postgres)
+- `cd backend && python3 -m pytest tests -q`: 377 passed, 2 skipped (338 passed before this phase; 39 new tests in `tests/intelligence/test_ai_perception.py` and `tests/platform/test_ai_perception_app.py`).
+- `python3 scripts/evaluate_perception.py`: unchanged (coverage 0.440, accuracy 0.404, precision when assigned 0.857, recall 0.846). `evaluate_benchmarks.py` MRR 0.9286, `evaluate_heldout.py` MRR 0.975, `validate_seed_data.py` OK, `run_demo.py` ran.
+- `python3 scripts/evaluate_perception_ai.py` with no provider: exit 2, refusal message, no numbers, no file. With `--plumbing-test`: ran end to end on the 25 problems with the fake provider, labelled plumbing test only.
+- Tested with stubs: schema and quote validation rejects every bad shape tried, provider errors propagate with no fallback, AI items carry `ai_hypothesis` and confidence 0.3 or 0.5, rule based roles are never overwritten, the problem text appears only as an escaped JSON string, the harness refuses without a real provider and excludes failed problems.
+
+### UNVERIFIED
+- **No real provider call was ever made in this mode.** Accuracy, coverage, token cost and latency of AI perception are unknown. The remote adapters (openai, gemini, anthropic) still have only mocked-transport tests, so `json_object` response formatting and the strict schema may need adjustment on a first real run. If a provider returns a reply that fails validation, the problem is recorded as failed, not repaired.
+- Prompt injection resistance is by design and by output validation. It has not been red-teamed against a real model.
+- The FastAPI path got the `AI_PERCEPTION` setting wired in `api/main.py` but was not run (no FastAPI here). The browser UI has no switch for the mode; use the CLI, run config or the setting.
+- Run it yourself: see the README section "Optional AI-assisted perception" and `docs/benchmark-notes.md`.
+
+### Honest limits
+- Downstream stages (matching, mapping) read AI proposed roles the same way as other roles. Per item provenance is kept on the graph and the perception stage is marked `ai_assisted`; hypotheses built on such a run are marked `ai_hypothesis`. Scores are not discounted for AI items.
+- The AI mode rejects text over 20000 characters instead of truncating it.
