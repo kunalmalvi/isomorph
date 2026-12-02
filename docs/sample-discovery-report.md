@@ -193,7 +193,7 @@ Reading the table: the best score is 37.5 out of 100. That is a weak match overa
 - Prediction: the relevant outcome metric improves; no quantitative prediction is possible without a fitted model (see the validation result for what it needs).
 - Falsifier: Not falsifiable yet: define the outcome metric and supply a model fitted to this problem.
 - Outcome: **untested** by none
-- Caveats: No fitted model for this problem, so nothing was simulated. No registered model covers this idea. A model for it would need measured inflow and outflow rates over time (or their distributions), the current storage capacity and what a larger store costs. No claim about this hypothesis is made.
+- Caveats: No fitted model for this problem, so nothing was simulated. The Buffer store between supply and demand (discrete periods) model covers this idea but needs: inflow_mean, inflow_sd, demand_mean, demand_sd, buffer_capacity, added_capacity, initial_level, periods, holding_cost, capacity_cost, shortage_cost, overflow_cost. A model for it would need measured inflow and outflow rates over time (or their distributions), the current storage capacity and what a larger store costs. No claim about this hypothesis is made.
 
 ### H4-add_dissipation_path (stability)
 - Statement: If the design applies 'Add a controlled dissipation path' (transferred from Passive solar gain with thermal mass), the problem's key outcome will improve compared with the current design. No model fitted to this problem covers this idea, so the outcome metric and its model still have to be supplied.
