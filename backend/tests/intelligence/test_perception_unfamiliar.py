@@ -14,8 +14,9 @@ def _nodes(text):
 
 def test_head_noun_fallback_resolves_via_pump():
     r, nodes = _nodes("The coolant circulation pump moves the fluid.")
-    assert list(nodes) == ["pump", "fluid"]  # modifiers are absorbed, not split into a spurious 'coolant circulation'
-    assert nodes["pump"].role == "actuator" and nodes["pump"].span == "coolant circulation pump"
+    # modifiers are absorbed into one element named by the whole phrase, not split into a spurious 'coolant circulation'
+    assert list(nodes) == ["coolant circulation pump", "fluid"]
+    assert nodes["coolant circulation pump"].role == "actuator" and nodes["coolant circulation pump"].span == "coolant circulation pump"
     assert resolve_unknown_role(["coolant", "circulation", "pump"]) == ("actuator", "head_noun")
 
 

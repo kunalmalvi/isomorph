@@ -42,7 +42,8 @@ def investigate(problem_or_text, systems: Sequence[System], domains: DomainRegis
         problem = perception.problem
     if problem_hook:
         problem = problem_hook(problem)
-    qd = query_domain or domains.detect_domain(problem.statement + " " + problem.title)
+    detection = domains.domain_detection(problem.statement + " " + problem.title)
+    qd = query_domain or detection["domain"]
     pmodel = build_model(problem, qd)
     engine = AnalogyEngine(systems, domains, weights)
     report = engine.search(pmodel, qd, top_n=max(top_n, pool_size), threshold=threshold, cross_domain_only=cross_domain_only)
@@ -71,6 +72,7 @@ def investigate(problem_or_text, systems: Sequence[System], domains: DomainRegis
         h.status = v.outcome
         if memory is not None:
             memory.record_validation(h, v, h.based_on[0].split(":")[0], {"query_domain": qd})
-    return {"problem": problem, "perception": perception, "query_domain": qd, "model": pmodel, "search": report,
+    return {"problem": problem, "perception": perception, "query_domain": qd, "domain_detection": detection,
+            "model": pmodel, "search": report,
             "learned_version": learned["id"] if learned else None,
             "concepts": concepts, "hypotheses": hypotheses, "validations": validations, "engine": engine}

@@ -66,11 +66,28 @@ def test_overview_counts_equal_the_stored_stage_outputs(tmp_path):
             assert r["glyph"]["nodes"] == stages["structural_extraction"]["model"]["metrics"]["node_count"]
             assert r["query_domain"] == stages["structural_extraction"]["query_domain"]
             assert r["stages_done"] == r["stages_total"] == 9
-        # featured: the newest finished run, its top match, both graphs and the recorded mapping unchanged
+        # featured (phase 14 rule): the newest finished run unless its top match is weak, in which case the most recent
+        # run with a meaningful mapping is shown and the newest one is named with the reasons. Graphs and the recorded
+        # mapping are passed through unchanged.
+        from isomorph_app.overview import mapping_strength
         f = body["featured"]
-        newest = {s["name"]: s["output"] for s in runs[-1]["stages"]}
+        strengths = []
+        for run in runs:
+            o = {s["name"]: s["output"] for s in run["stages"]}
+            strengths.append(mapping_strength(o["structural_matching"]["matches"][0]["mapping"],
+                                              len(o["structural_extraction"]["model"]["graph"]["edges"])))
+        if not strengths[-1]["weak"]:
+            want_idx, kind = len(runs) - 1, "latest"
+        elif not strengths[0]["weak"]:
+            want_idx, kind = 0, "latest_weak_older_shown"
+        else:
+            want_idx, kind = len(runs) - 1, "latest_weak"
+        assert f["selection"]["kind"] == kind and f["strength"] == strengths[want_idx]
+        if kind != "latest":
+            assert f["selection"]["latest"]["run_id"] == ids[-1] and f["selection"]["latest"]["reasons"] == strengths[-1]["reasons"]
+        newest = {s["name"]: s["output"] for s in runs[want_idx]["stages"]}
         top = newest["structural_matching"]["matches"][0]
-        assert f["run_id"] == ids[-1] and f["match"]["system_id"] == top["system_id"]
+        assert f["run_id"] == ids[want_idx] and f["match"]["system_id"] == top["system_id"]
         assert f["match"]["mapping"]["node_pairs"] == top["mapping"]["node_pairs"]
         assert f["match"]["mapping"]["edge_pairs"] == top["mapping"]["edge_pairs"]
         assert {n["id"] for n in f["problem_graph"]["nodes"]} == {n["id"] for n in newest["structural_extraction"]["model"]["graph"]["nodes"]}

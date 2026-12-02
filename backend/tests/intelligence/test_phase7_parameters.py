@@ -175,7 +175,7 @@ def test_demo_uncertainty_output(demo_runs):
     report = run_demo.render_report(r1, t)
     assert "not certified" in report and "Parameter provenance" in report and "unverified_no_network" in report
     assert "—" not in report
-    assert round(r1["search"].matches[0].score, 1) == 37.5 and r1["search"].matches[0].system_id == "arch_vav_zone_control"
+    assert round(r1["search"].matches[0].score, 1) == 37.7 and r1["search"].matches[0].system_id == "arch_vav_zone_control"
 
 
 def test_demo_deterministic(demo_runs):

@@ -625,6 +625,32 @@ export function groupShared(records, keys) {
   return { shared, varying };
 }
 
+/** Short note for a domain detection that is not confident or was set by hand; null when the detection is confident. */
+export function domainNoteText(d) {
+  if (!d) return null;
+  if (d.forced) return "set by the run configuration";
+  if (!d.low_confidence) return null;
+  if (!d.domain || d.domain === "unknown") return "domain not determined";
+  const alts = ((d.also_plausible && d.also_plausible.length) ? d.also_plausible : (d.runner_up ? [d.runner_up] : [])).map((x) => domainInfo(x).name);
+  return "low confidence" + (alts.length ? ", also plausible: " + alts.join(", ") : "");
+}
+
+/** Eyebrow, note and tone for the home page's featured panel, from overview.featured.selection. */
+export function featuredHeading(f) {
+  const sel = (f && f.selection) || { kind: "latest" };
+  if (sel.kind === "latest_weak_older_shown") return { eyebrow: "Latest meaningful finding", note: sel.reason || "", tone: "warn" };
+  if (sel.kind === "latest_weak") return { eyebrow: "Latest finding (weak match)", note: sel.reason || "", tone: "warn" };
+  return { eyebrow: "Latest finding", note: null, tone: "" };
+}
+
+/** One line per perception decision (a candidate element that was dropped or merged), for the Progress tab. */
+export function decisionRows(perception) {
+  return ((perception && perception.entity_decisions) || []).map((d) => ({
+    candidate: d.candidate, action: d.action, rule: String(d.rule || "").replace(/_/g, " "),
+    text: d.action === "merged" ? "merged into '" + d.into + "'" : "dropped", reason: d.reason,
+  }));
+}
+
 /** Main finding of a run as text segments ([text, bold?]), built only from stored outputs. */
 export function findingSegments(s) {
   const seg = [];

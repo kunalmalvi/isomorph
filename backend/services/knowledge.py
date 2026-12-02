@@ -14,7 +14,7 @@ class KnowledgeBase:
     def __init__(self, data_dir: Optional[str] = None, systems: Optional[List[System]] = None, domains_doc: Optional[dict] = None):
         self.domains_doc = domains_doc if domains_doc is not None else load_domains(data_dir)
         self.systems: List[System] = systems if systems is not None else load_systems(data_dir)
-        self.registry = DomainRegistry(self.domains_doc)
+        self.registry = DomainRegistry(self.domains_doc, systems=self.systems)
         self.by_id: Dict[str, System] = {s.id: s for s in self.systems}
         self.mechanism_ids = (set(self.by_id) - {s.id for s in load_systems(data_dir, include_mechanisms=False)}
                               if systems is None else set())

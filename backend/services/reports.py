@@ -22,6 +22,7 @@ def build_report(title: str, run: dict) -> dict:
         "problem": {"title": problem.get("title"), "statement": problem.get("statement"), "goal": problem.get("goal")},
         "parameters_note": ((run.get("input") or {}).get("parameters") or {}).get("note") or "",
         "query_domain": out("structural_extraction").get("query_domain"),
+        "domain_detection": out("structural_extraction").get("domain_detection"),
         "learned_version": out("perception").get("learned_version"),
         "matches": [{"system_name": m["system_name"], "domain": m["domain"], "score": m["score"],
                      "domain_distance": m["domain_distance"], "limitations": m.get("limitations", [])} for m in matches[:10]],
@@ -44,7 +45,9 @@ def report_markdown(rep: dict) -> str:
         L += [f"Goal: {p['goal']}", ""]
     if rep.get("parameters_note"):
         L += [f"Parameter note: {rep['parameters_note']}", ""]
-    L += [f"Detected domain: {rep.get('query_domain') or 'unknown'}"]
+    det = rep.get("domain_detection") or {}
+    note = f" ({det['note']})" if det.get("low_confidence") or det.get("forced") else ""
+    L += [f"Detected domain: {rep.get('query_domain') or 'unknown'}{note}"]
     if rep.get("learned_version") not in (None, "v0"):
         L += [f"Perception used learned config version {rep['learned_version']} (see the learning panel for its evidence and gate report)."]
     L += ["", "## Stages"]
