@@ -26,7 +26,7 @@ CONSTRAINT_KIND_VALUES = ('hard', 'soft')
 VARIABLE_ROLE_VALUES = ('input', 'output', 'state', 'parameter')
 SOURCE_TYPE_VALUES = ('paper', 'book', 'standard', 'dataset', 'internal')
 SESSION_STATUS_VALUES = ('queued', 'running', 'done', 'failed', 'cancelled')
-TRANSFORMATION_STATUS_VALUES = ('ok', 'blocked')
+TRANSFORMATION_STATUS_VALUES = ('ok', 'blocked', 'insufficient_information')
 HYPOTHESIS_STATUS_VALUES = ('untested', 'supported', 'refuted', 'inconclusive')
 
 

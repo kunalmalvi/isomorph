@@ -31,7 +31,7 @@ ENUMS = {'constraint_kind': ('hard', 'soft'),
  'provenance': ('source', 'computation', 'user', 'ai_hypothesis'),
  'session_status': ('queued', 'running', 'done', 'failed', 'cancelled'),
  'source_type': ('paper', 'book', 'standard', 'dataset', 'internal'),
- 'transformation_status': ('ok', 'blocked'),
+ 'transformation_status': ('ok', 'blocked', 'insufficient_information'),
  'variable_role': ('input', 'output', 'state', 'parameter')}
 
 TABLES = [

@@ -154,7 +154,7 @@ def test_provider_status_exposes_no_secrets(client):
     a = signup(client, "a")
     r = client.get("/api/v1/settings/providers", headers=a).json()["providers"]
     assert r[0]["name"] == "local" and r[0]["configured"] is True
-    assert all("key" not in str(p.keys()).lower() for p in r)
+    assert all("key" not in field.lower() for p in r for field in p)
 
 
 def test_knowledge_endpoints(client):
@@ -199,7 +199,7 @@ def test_full_discovery_flow_isolation_and_stage_edit(client):
     assert mp.status_code == 201
     assert client.post("/api/v1/mappings", json={"match_id": mid}, headers=b).status_code == 404
     tr = client.post("/api/v1/transformations", json={"mapping_id": mp.json()["id"]}, headers=a)
-    assert tr.status_code == 201 and tr.json()["status"] in ("ok", "blocked")
+    assert tr.status_code == 201 and tr.json()["status"] in ("ok", "blocked", "insufficient_information")
     hy = client.post("/api/v1/hypotheses", json={"transformation_id": tr.json()["id"]}, headers=a)
     assert hy.status_code == 201 and hy.json()["status"] == "untested"
     hid = hy.json()["id"]

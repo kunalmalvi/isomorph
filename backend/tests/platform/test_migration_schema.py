@@ -11,6 +11,7 @@ import pytest
 ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
 MIGRATION = os.path.join(ROOT, "backend", "migrations", "versions", "0001_initial.py")
 DOC = os.path.join(ROOT, "docs", "database-design.md")
+LINK_MIGRATION = os.path.join(ROOT, "backend", "migrations", "versions", "0002_seed_constraints.py")
 EXTRA_TABLES = {"pipeline_stages", "reports", "user_settings"}
 
 
@@ -31,6 +32,29 @@ def _load_migration():
                                 "sqlalchemy.dialects.postgresql": dialects.postgresql, "alembic": al})
         spec = importlib.util.spec_from_file_location("mig0001", MIGRATION)
         mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        return mod
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                sys.modules.pop(k, None)
+            else:
+                sys.modules[k] = v
+
+
+def _load_module(name, path):
+    spec = importlib.util.spec_from_file_location(name, path)
+    mod = importlib.util.module_from_spec(spec)
+    saved = {k: sys.modules.get(k) for k in ("sqlalchemy", "alembic")}
+    try:
+        try:
+            import sqlalchemy  # noqa: F401
+            import alembic  # noqa: F401
+        except ImportError:
+            sys.modules["sqlalchemy"] = types.ModuleType("sqlalchemy")
+            al = types.ModuleType("alembic")
+            al.op = object()
+            sys.modules["alembic"] = al
         spec.loader.exec_module(mod)
         return mod
     finally:
@@ -124,8 +148,13 @@ def test_models_match_migration_when_sqlalchemy_available():
     from database.base import Base
     import database.models  # noqa: F401
     mig = _load_migration()
+    links = _load_module("mig0002", LINK_MIGRATION).LINKS
     meta = Base.metadata.tables
-    assert set(meta) == {t[0] for t in mig.TABLES}
-    for name, soft, cols, uniques, indexes in mig.TABLES:
-        expect = {"id", "created_at", "updated_at"} | {c[0] for c in cols} | ({"deleted_at"} if soft else set())
-        assert set(meta[name].columns.keys()) == expect, name
+    # Migration 0002 adds the link tables; `name` is the database column name (an attribute may use another key).
+    expected = {t[0]: {"id", "created_at", "updated_at"} | {c[0] for c in t[2]} | ({"deleted_at"} if t[1] else set())
+                for t in mig.TABLES}
+    for table, owner_col, *_ in links:
+        expected[table] = {"id", "created_at", "updated_at", owner_col, "source_id"}
+    assert set(meta) == set(expected)
+    for name, cols in expected.items():
+        assert {c.name for c in meta[name].columns} == cols, name
