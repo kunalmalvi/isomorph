@@ -267,7 +267,7 @@
   {
    "analog_id": "arch_passive_solar_mass",
    "analog_name": "Passive solar gain with thermal mass",
-   "analog_score": 33.3518,
+   "analog_score": 31.9882,
    "caveats": [
     "Concept is an analogy transfer. Feasibility in the problem's domain is not established.",
     "Based on analog entry confidence medium."
@@ -311,7 +311,7 @@
    "rationale": "Passive solar gain with thermal mass uses a buffer element that absorbs mismatch between inflow and outflow",
    "relies_on": [
     [
-     "energy",
+     "strip",
      "room",
      0.262
     ]
@@ -328,7 +328,7 @@
      ],
      "relies_on": [
       [
-       "energy",
+       "strip",
        "room",
        0.262
       ]
@@ -341,7 +341,7 @@
      "preconditions": [],
      "relies_on": [
       [
-       "energy",
+       "strip",
        "room",
        0.262
       ]
@@ -354,7 +354,103 @@
      "preconditions": [],
      "relies_on": [
       [
-       "energy",
+       "strip",
+       "room",
+       0.262
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "analog_id": "arch_passive_solar_mass",
+   "analog_name": "Passive solar gain with thermal mass",
+   "analog_score": 31.9882,
+   "caveats": [
+    "Concept is an analogy transfer. Feasibility in the problem's domain is not established.",
+    "Based on analog entry confidence medium."
+   ],
+   "concept_type": "add_dissipation_path",
+   "constraint_report": {
+    "results": [
+     {
+      "constraint_id": "c_force",
+      "description": "Roll force must not exceed 90.0 kN",
+      "detail": "roll_force_kn=37.9071 <= 90: True",
+      "kind": "hard",
+      "outcome": "satisfied"
+     },
+     {
+      "constraint_id": "c_bite",
+      "description": "Draft per pass must satisfy the bite condition",
+      "detail": "draft 0.400 mm vs maximum bite draft 0.637 mm",
+      "kind": "hard",
+      "outcome": "satisfied"
+     },
+     {
+      "constraint_id": "c_tol",
+      "description": "Thickness variation (RMS) must not exceed 0.02 mm",
+      "detail": "rms_dev_mm=0.0168866 <= 0.02: True",
+      "kind": "soft",
+      "outcome": "satisfied"
+     }
+    ],
+    "status": "ok",
+    "warnings": []
+   },
+   "expected_effect": "Overshoot and oscillation decay faster",
+   "id": "add_dissipation_path:arch_passive_solar_mass",
+   "name": "Add a controlled dissipation path",
+   "parameter_overrides": {},
+   "preconditions": [
+    "a quantity that can be bled off without breaking the goal"
+   ],
+   "rationale": "Passive solar gain with thermal mass removes excess energy or activity through a dedicated dissipating element",
+   "relies_on": [
+    [
+     "strip",
+     "room",
+     0.262
+    ]
+   ],
+   "status": "ok",
+   "steps": [
+    {
+     "action": "Find the energy or activity that causes overshoot or oscillation",
+     "expected_effect": "",
+     "order": 1,
+     "preconditions": [
+      "a quantity that can be bled off without breaking the goal"
+     ],
+     "relies_on": [
+      [
+       "strip",
+       "room",
+       0.262
+      ]
+     ]
+    },
+    {
+     "action": "Add a path that removes a share in proportion to it",
+     "expected_effect": "",
+     "order": 2,
+     "preconditions": [],
+     "relies_on": [
+      [
+       "strip",
+       "room",
+       0.262
+      ]
+     ]
+    },
+    {
+     "action": "Tune the share so response stays fast but does not ring",
+     "expected_effect": "Overshoot and oscillation decay faster",
+     "order": 3,
+     "preconditions": [],
+     "relies_on": [
+      [
+       "strip",
        "room",
        0.262
       ]
@@ -470,13 +566,302 @@
     "add_sensing:arch_vav_zone_control"
    ],
    "category": "robustness",
-   "experiment": null,
-   "falsifier": "The hypothesis is falsified if the mean improvement in the relevant outcome metric is below 5% or the proposed arm wins in fewer than 90% of seeded runs, or if any hard constraint is violated.",
+   "experiment": {
+    "baseline": {
+     "friction": 0.08,
+     "material": "copper",
+     "mill_modulus_kn_per_mm": 200.0,
+     "mode": "open",
+     "reduction": 0.2,
+     "roll_radius_mm": 100.0,
+     "thickness_mm": 2.0,
+     "tolerance_mm": 0.02,
+     "width_mm": 50.0
+    },
+    "deterministic": false,
+    "direction": "lower",
+    "kind": "strip_rolling_gauge",
+    "metric": "rms_dev_mm",
+    "min_effect": 0.05,
+    "model": {
+     "description": "Plane strain cold rolling pass: power-law flow stress, contact length sqrt(R*dh), friction hill, bite limit 2R(1 - cos(atan mu)); gauge model adds elastic mill stretch and coil-to-coil disturbances.",
+     "id": "strip_rolling",
+     "limitations": "Omits roll flattening, strip tension, temperature rise, roll deflection and edge effects. Not compared with measured mill data.",
+     "low_confidence_parameters": [
+      "friction",
+      "mill_modulus_kn_per_mm",
+      "roll_radius_mm"
+     ],
+     "name": "Flat strip cold rolling (plane strain pass model)",
+     "parameter_records": [
+      {
+       "confidence": "low",
+       "high": 0.12,
+       "kind": "handbook",
+       "low": 0.03,
+       "name": "friction",
+       "nominal": 0.08,
+       "notes": "Nominal 0.08 is a mid-range choice, not a measurement. The earlier demo value 0.12 is the top of the range. At 20 percent reduction of 2 mm with R = 100 mm the 0.4 mm draft needs friction of about 0.063 or more to bite, so the low end of the range fails the bite condition. Measure friction on the actual lubricant and rolls.",
+       "range_basis": "analyst_judgment",
+       "source": "recalled handbook-level range of about 0.03 to 0.12 for lubricated cold rolling; not checked against a source",
+       "unit": "-",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "low",
+       "high": 500.0,
+       "kind": "assumption",
+       "low": 100.0,
+       "name": "mill_modulus_kn_per_mm",
+       "nominal": 200.0,
+       "notes": "Must come from the mill's measured stretch curve (force versus gap with rolls kissing).",
+       "range_basis": "analyst_judgment",
+       "source": "analyst assumption for a small laboratory mill; no handbook value is claimed",
+       "unit": "kN/mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 20.0,
+       "kind": "user_input",
+       "low": 20.0,
+       "name": "reduction_percent",
+       "nominal": 20.0,
+       "notes": "Target set by the user, not a physical estimate.",
+       "range_basis": "none",
+       "source": "demo default; change with --reduction on scripts/run_demo.py",
+       "unit": "%",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "low",
+       "high": 150.0,
+       "kind": "assumption",
+       "low": 75.0,
+       "name": "roll_radius_mm",
+       "nominal": 100.0,
+       "notes": "Not a handbook value. Replace with the actual roll diameter of the mill. Roll flattening is not modelled.",
+       "range_basis": "analyst_judgment",
+       "source": "analyst assumption of 150 to 300 mm diameter work rolls on a small laboratory mill",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 2.0,
+       "kind": "user_input",
+       "low": 2.0,
+       "name": "thickness_mm",
+       "nominal": 2.0,
+       "notes": "Given by the user.",
+       "range_basis": "none",
+       "source": "stated in the problem statement",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 0.02,
+       "kind": "user_input",
+       "low": 0.02,
+       "name": "tolerance_mm",
+       "nominal": 0.02,
+       "notes": "Given by the user.",
+       "range_basis": "none",
+       "source": "stated in the problem statement",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 50.0,
+       "kind": "user_input",
+       "low": 50.0,
+       "name": "width_mm",
+       "nominal": 50.0,
+       "notes": "Given by the user.",
+       "range_basis": "none",
+       "source": "stated in the problem statement",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      }
+     ],
+     "scenario_key": "material",
+     "scenarios": [
+      "copper",
+      "silver"
+     ]
+    },
+    "notes": [
+     "Fixed screw setting versus feedforward from an entry thickness gauge: the set point is re-solved from the gauge-meter equation for each measured entry thickness.",
+     "Hardness variation is not measured, so feedforward cannot remove it. Gap drift is not corrected.",
+     "Disturbance sizes, persistence and gap drift are model assumptions, not measured for this mill.",
+     "Material copper (annealed): K 315 MPa, n 0.54, confidence medium, unverified_no_network."
+    ],
+    "proposed": {
+     "friction": 0.08,
+     "material": "copper",
+     "mill_modulus_kn_per_mm": 200.0,
+     "mode": "feedforward",
+     "reduction": 0.2,
+     "roll_radius_mm": 100.0,
+     "thickness_mm": 2.0,
+     "tolerance_mm": 0.02,
+     "width_mm": 50.0
+    },
+    "sensitivity": {
+     "criteria": [
+      {
+       "from": "tolerance_mm",
+       "metric": "rms_dev_mm",
+       "op": "<=",
+       "value": 0.02
+      }
+     ],
+     "samples": 60,
+     "sampling": "triangular",
+     "scenarios": [
+      {
+       "base": {
+        "friction": 0.08,
+        "material": "copper",
+        "mill_modulus_kn_per_mm": 200.0,
+        "reduction": 0.2,
+        "roll_radius_mm": 100.0,
+        "thickness_mm": 2.0,
+        "tolerance_mm": 0.02,
+        "width_mm": 50.0
+       },
+       "material": "copper",
+       "ranges": [
+        {
+         "confidence": "low",
+         "high": 0.12,
+         "kind": "handbook",
+         "low": 0.03,
+         "nominal": 0.08,
+         "path": "friction",
+         "range_basis": "analyst_judgment",
+         "record": "friction"
+        },
+        {
+         "confidence": "low",
+         "high": 500.0,
+         "kind": "assumption",
+         "low": 100.0,
+         "nominal": 200.0,
+         "path": "mill_modulus_kn_per_mm",
+         "range_basis": "analyst_judgment",
+         "record": "mill_modulus_kn_per_mm"
+        },
+        {
+         "confidence": "low",
+         "high": 150.0,
+         "kind": "assumption",
+         "low": 75.0,
+         "nominal": 100.0,
+         "path": "roll_radius_mm",
+         "range_basis": "analyst_judgment",
+         "record": "roll_radius_mm"
+        },
+        {
+         "confidence": "medium",
+         "high": 362.0,
+         "kind": "handbook",
+         "low": 268.0,
+         "nominal": 315.0,
+         "path": "material.K",
+         "range_basis": "analyst_judgment",
+         "record": "copper K"
+        },
+        {
+         "confidence": "medium",
+         "high": 0.62,
+         "kind": "handbook",
+         "low": 0.46,
+         "nominal": 0.54,
+         "path": "material.n",
+         "range_basis": "analyst_judgment",
+         "record": "copper n"
+        }
+       ]
+      },
+      {
+       "base": {
+        "friction": 0.08,
+        "material": "silver",
+        "mill_modulus_kn_per_mm": 200.0,
+        "reduction": 0.2,
+        "roll_radius_mm": 100.0,
+        "thickness_mm": 2.0,
+        "tolerance_mm": 0.02,
+        "width_mm": 50.0
+       },
+       "material": "silver",
+       "ranges": [
+        {
+         "confidence": "low",
+         "high": 0.12,
+         "kind": "handbook",
+         "low": 0.03,
+         "nominal": 0.08,
+         "path": "friction",
+         "range_basis": "analyst_judgment",
+         "record": "friction"
+        },
+        {
+         "confidence": "low",
+         "high": 500.0,
+         "kind": "assumption",
+         "low": 100.0,
+         "nominal": 200.0,
+         "path": "mill_modulus_kn_per_mm",
+         "range_basis": "analyst_judgment",
+         "record": "mill_modulus_kn_per_mm"
+        },
+        {
+         "confidence": "low",
+         "high": 150.0,
+         "kind": "assumption",
+         "low": 75.0,
+         "nominal": 100.0,
+         "path": "roll_radius_mm",
+         "range_basis": "analyst_judgment",
+         "record": "roll_radius_mm"
+        },
+        {
+         "confidence": "low",
+         "high": 450.0,
+         "kind": "assumption",
+         "low": 250.0,
+         "nominal": 320.0,
+         "path": "material.K",
+         "range_basis": "analyst_judgment",
+         "record": "silver K"
+        },
+        {
+         "confidence": "low",
+         "high": 0.5,
+         "kind": "assumption",
+         "low": 0.3,
+         "nominal": 0.4,
+         "path": "material.n",
+         "range_basis": "analyst_judgment",
+         "record": "silver n"
+        }
+       ]
+      }
+     ],
+     "seed": 7
+    }
+   },
+   "falsifier": "The hypothesis is falsified if the mean improvement in rms_dev_mm is below 5% or the proposed arm wins in fewer than 90% of seeded runs, or if any hard constraint is violated.",
    "id": "H1-add_sensing",
-   "prediction": "the relevant outcome metric improves; no quantitative prediction is possible without an applicable model.",
+   "model_requirements": null,
+   "prediction": "rms_dev_mm is lower by at least 5% on average and in at least 90% of seeded runs compared with the baseline arm.",
    "provenance": "computation",
-   "statement": "If the design applies 'Add an upstream measurement for anticipation' (transferred from Variable air volume zone control), the problem's key outcome will improve compared with the current design. No simulation model is available for this idea, so the outcome metric still has to be defined by the user.",
-   "status": "untested"
+   "statement": "If the design applies 'Add an upstream measurement for anticipation' (transferred from Variable air volume zone control), then rms_dev_mm will be lower than in the current design.",
+   "status": "inconclusive"
   },
   {
    "based_on": [
@@ -495,13 +880,124 @@
      "tolerance_mm": 0.02,
      "width_mm": 50.0
     },
+    "deterministic": false,
     "direction": "lower",
     "kind": "strip_rolling_gauge",
     "metric": "rms_dev_mm",
     "min_effect": 0.05,
+    "model": {
+     "description": "Plane strain cold rolling pass: power-law flow stress, contact length sqrt(R*dh), friction hill, bite limit 2R(1 - cos(atan mu)); gauge model adds elastic mill stretch and coil-to-coil disturbances.",
+     "id": "strip_rolling",
+     "limitations": "Omits roll flattening, strip tension, temperature rise, roll deflection and edge effects. Not compared with measured mill data.",
+     "low_confidence_parameters": [
+      "friction",
+      "mill_modulus_kn_per_mm",
+      "roll_radius_mm"
+     ],
+     "name": "Flat strip cold rolling (plane strain pass model)",
+     "parameter_records": [
+      {
+       "confidence": "low",
+       "high": 0.12,
+       "kind": "handbook",
+       "low": 0.03,
+       "name": "friction",
+       "nominal": 0.08,
+       "notes": "Nominal 0.08 is a mid-range choice, not a measurement. The earlier demo value 0.12 is the top of the range. At 20 percent reduction of 2 mm with R = 100 mm the 0.4 mm draft needs friction of about 0.063 or more to bite, so the low end of the range fails the bite condition. Measure friction on the actual lubricant and rolls.",
+       "range_basis": "analyst_judgment",
+       "source": "recalled handbook-level range of about 0.03 to 0.12 for lubricated cold rolling; not checked against a source",
+       "unit": "-",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "low",
+       "high": 500.0,
+       "kind": "assumption",
+       "low": 100.0,
+       "name": "mill_modulus_kn_per_mm",
+       "nominal": 200.0,
+       "notes": "Must come from the mill's measured stretch curve (force versus gap with rolls kissing).",
+       "range_basis": "analyst_judgment",
+       "source": "analyst assumption for a small laboratory mill; no handbook value is claimed",
+       "unit": "kN/mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 20.0,
+       "kind": "user_input",
+       "low": 20.0,
+       "name": "reduction_percent",
+       "nominal": 20.0,
+       "notes": "Target set by the user, not a physical estimate.",
+       "range_basis": "none",
+       "source": "demo default; change with --reduction on scripts/run_demo.py",
+       "unit": "%",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "low",
+       "high": 150.0,
+       "kind": "assumption",
+       "low": 75.0,
+       "name": "roll_radius_mm",
+       "nominal": 100.0,
+       "notes": "Not a handbook value. Replace with the actual roll diameter of the mill. Roll flattening is not modelled.",
+       "range_basis": "analyst_judgment",
+       "source": "analyst assumption of 150 to 300 mm diameter work rolls on a small laboratory mill",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 2.0,
+       "kind": "user_input",
+       "low": 2.0,
+       "name": "thickness_mm",
+       "nominal": 2.0,
+       "notes": "Given by the user.",
+       "range_basis": "none",
+       "source": "stated in the problem statement",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 0.02,
+       "kind": "user_input",
+       "low": 0.02,
+       "name": "tolerance_mm",
+       "nominal": 0.02,
+       "notes": "Given by the user.",
+       "range_basis": "none",
+       "source": "stated in the problem statement",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 50.0,
+       "kind": "user_input",
+       "low": 50.0,
+       "name": "width_mm",
+       "nominal": 50.0,
+       "notes": "Given by the user.",
+       "range_basis": "none",
+       "source": "stated in the problem statement",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      }
+     ],
+     "scenario_key": "material",
+     "scenarios": [
+      "copper",
+      "silver"
+     ]
+    },
     "notes": [
-     "Fixed screw setting vs integral gauge feedback with 2 coil delay.",
-     "Disturbance, drift and mill modulus values are assumptions, see runner limitations."
+     "Fixed screw setting versus integral gauge feedback with a 2 coil measurement delay.",
+     "Disturbance sizes, persistence and gap drift are model assumptions, not measured for this mill.",
+     "Material copper (annealed): K 315 MPa, n 0.54, confidence medium, unverified_no_network."
     ],
     "proposed": {
      "friction": 0.08,
@@ -513,10 +1009,156 @@
      "thickness_mm": 2.0,
      "tolerance_mm": 0.02,
      "width_mm": 50.0
+    },
+    "sensitivity": {
+     "criteria": [
+      {
+       "from": "tolerance_mm",
+       "metric": "rms_dev_mm",
+       "op": "<=",
+       "value": 0.02
+      }
+     ],
+     "samples": 60,
+     "sampling": "triangular",
+     "scenarios": [
+      {
+       "base": {
+        "friction": 0.08,
+        "material": "copper",
+        "mill_modulus_kn_per_mm": 200.0,
+        "reduction": 0.2,
+        "roll_radius_mm": 100.0,
+        "thickness_mm": 2.0,
+        "tolerance_mm": 0.02,
+        "width_mm": 50.0
+       },
+       "material": "copper",
+       "ranges": [
+        {
+         "confidence": "low",
+         "high": 0.12,
+         "kind": "handbook",
+         "low": 0.03,
+         "nominal": 0.08,
+         "path": "friction",
+         "range_basis": "analyst_judgment",
+         "record": "friction"
+        },
+        {
+         "confidence": "low",
+         "high": 500.0,
+         "kind": "assumption",
+         "low": 100.0,
+         "nominal": 200.0,
+         "path": "mill_modulus_kn_per_mm",
+         "range_basis": "analyst_judgment",
+         "record": "mill_modulus_kn_per_mm"
+        },
+        {
+         "confidence": "low",
+         "high": 150.0,
+         "kind": "assumption",
+         "low": 75.0,
+         "nominal": 100.0,
+         "path": "roll_radius_mm",
+         "range_basis": "analyst_judgment",
+         "record": "roll_radius_mm"
+        },
+        {
+         "confidence": "medium",
+         "high": 362.0,
+         "kind": "handbook",
+         "low": 268.0,
+         "nominal": 315.0,
+         "path": "material.K",
+         "range_basis": "analyst_judgment",
+         "record": "copper K"
+        },
+        {
+         "confidence": "medium",
+         "high": 0.62,
+         "kind": "handbook",
+         "low": 0.46,
+         "nominal": 0.54,
+         "path": "material.n",
+         "range_basis": "analyst_judgment",
+         "record": "copper n"
+        }
+       ]
+      },
+      {
+       "base": {
+        "friction": 0.08,
+        "material": "silver",
+        "mill_modulus_kn_per_mm": 200.0,
+        "reduction": 0.2,
+        "roll_radius_mm": 100.0,
+        "thickness_mm": 2.0,
+        "tolerance_mm": 0.02,
+        "width_mm": 50.0
+       },
+       "material": "silver",
+       "ranges": [
+        {
+         "confidence": "low",
+         "high": 0.12,
+         "kind": "handbook",
+         "low": 0.03,
+         "nominal": 0.08,
+         "path": "friction",
+         "range_basis": "analyst_judgment",
+         "record": "friction"
+        },
+        {
+         "confidence": "low",
+         "high": 500.0,
+         "kind": "assumption",
+         "low": 100.0,
+         "nominal": 200.0,
+         "path": "mill_modulus_kn_per_mm",
+         "range_basis": "analyst_judgment",
+         "record": "mill_modulus_kn_per_mm"
+        },
+        {
+         "confidence": "low",
+         "high": 150.0,
+         "kind": "assumption",
+         "low": 75.0,
+         "nominal": 100.0,
+         "path": "roll_radius_mm",
+         "range_basis": "analyst_judgment",
+         "record": "roll_radius_mm"
+        },
+        {
+         "confidence": "low",
+         "high": 450.0,
+         "kind": "assumption",
+         "low": 250.0,
+         "nominal": 320.0,
+         "path": "material.K",
+         "range_basis": "analyst_judgment",
+         "record": "silver K"
+        },
+        {
+         "confidence": "low",
+         "high": 0.5,
+         "kind": "assumption",
+         "low": 0.3,
+         "nominal": 0.4,
+         "path": "material.n",
+         "range_basis": "analyst_judgment",
+         "record": "silver n"
+        }
+       ]
+      }
+     ],
+     "seed": 7
     }
    },
    "falsifier": "The hypothesis is falsified if the mean improvement in rms_dev_mm is below 5% or the proposed arm wins in fewer than 90% of seeded runs, or if any hard constraint is violated.",
    "id": "H2-close_feedback_loop",
+   "model_requirements": null,
    "prediction": "rms_dev_mm is lower by at least 5% on average and in at least 90% of seeded runs compared with the baseline arm.",
    "provenance": "computation",
    "statement": "If the design applies 'Close a measurement and correction loop' (transferred from Human core temperature regulation), then rms_dev_mm will be lower than in the current design.",
@@ -528,11 +1170,36 @@
    ],
    "category": "scalability",
    "experiment": null,
-   "falsifier": "The hypothesis is falsified if the mean improvement in the relevant outcome metric is below 5% or the proposed arm wins in fewer than 90% of seeded runs, or if any hard constraint is violated.",
+   "falsifier": "Not falsifiable yet: define the outcome metric and supply a model fitted to this problem.",
    "id": "H3-add_buffer",
-   "prediction": "the relevant outcome metric improves; no quantitative prediction is possible without an applicable model.",
+   "model_requirements": {
+    "concept_type": "add_buffer",
+    "covering_models": [],
+    "generic_need": "measured inflow and outflow rates over time (or their distributions), the current storage capacity and what a larger store costs",
+    "status": "no_fitted_model"
+   },
+   "prediction": "the relevant outcome metric improves; no quantitative prediction is possible without a fitted model (see the validation result for what it needs).",
    "provenance": "computation",
-   "statement": "If the design applies 'Introduce a buffer between supply and demand' (transferred from Passive solar gain with thermal mass), the problem's key outcome will improve compared with the current design. No simulation model is available for this idea, so the outcome metric still has to be defined by the user.",
+   "statement": "If the design applies 'Introduce a buffer between supply and demand' (transferred from Passive solar gain with thermal mass), the problem's key outcome will improve compared with the current design. No model fitted to this problem covers this idea, so the outcome metric and its model still have to be supplied.",
+   "status": "untested"
+  },
+  {
+   "based_on": [
+    "add_dissipation_path:arch_passive_solar_mass"
+   ],
+   "category": "stability",
+   "experiment": null,
+   "falsifier": "Not falsifiable yet: define the outcome metric and supply a model fitted to this problem.",
+   "id": "H4-add_dissipation_path",
+   "model_requirements": {
+    "concept_type": "add_dissipation_path",
+    "covering_models": [],
+    "generic_need": "inertia, stiffness and present damping of the oscillating quantity, or its measured step response",
+    "status": "no_fitted_model"
+   },
+   "prediction": "the relevant outcome metric improves; no quantitative prediction is possible without a fitted model (see the validation result for what it needs).",
+   "provenance": "computation",
+   "statement": "If the design applies 'Add a controlled dissipation path' (transferred from Passive solar gain with thermal mass), the problem's key outcome will improve compared with the current design. No model fitted to this problem covers this idea, so the outcome metric and its model still have to be supplied.",
    "status": "untested"
   },
   {
@@ -541,11 +1208,17 @@
    ],
    "category": "efficiency",
    "experiment": null,
-   "falsifier": "The hypothesis is falsified if the mean improvement in the relevant outcome metric is below 5% or the proposed arm wins in fewer than 90% of seeded runs, or if any hard constraint is violated.",
-   "id": "H4-allocate_resources",
-   "prediction": "the relevant outcome metric improves; no quantitative prediction is possible without an applicable model.",
+   "falsifier": "Not falsifiable yet: define the outcome metric and supply a model fitted to this problem.",
+   "id": "H5-allocate_resources",
+   "model_requirements": {
+    "concept_type": "allocate_resources",
+    "covering_models": [],
+    "generic_need": "the total budget and a measured or estimated benefit curve for each competing use",
+    "status": "no_fitted_model"
+   },
+   "prediction": "the relevant outcome metric improves; no quantitative prediction is possible without a fitted model (see the validation result for what it needs).",
    "provenance": "computation",
-   "statement": "If the design applies 'Allocate the limited resource by marginal value' (transferred from Airport runway arrival queue), the problem's key outcome will improve compared with the current design. No simulation model is available for this idea, so the outcome metric still has to be defined by the user.",
+   "statement": "If the design applies 'Allocate the limited resource by marginal value' (transferred from Airport runway arrival queue), the problem's key outcome will improve compared with the current design. No model fitted to this problem covers this idea, so the outcome metric and its model still have to be supplied.",
    "status": "untested"
   }
  ],
@@ -2243,6 +2916,11 @@
      ],
      "edge_precision": 0.16666666666666666,
      "edge_recall": 0.16666666666666666,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 1,
+      "role_incompatible": 40
+     },
      "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
      "lost_edges": [
       {
@@ -2288,6 +2966,14 @@
        "zone",
        0.28219
       ]
+     ],
+     "rejected_pairs": [
+      {
+       "reason": "roles are compatible but the relationships disagree: 'energy' has dissipates_to from friction; 'zone' has observed_by to thermostat, flows_to to exhaust, flows_to from damper; none agrees in direction and sign",
+       "score": 0.261719,
+       "source": "energy",
+       "target": "zone"
+      }
      ],
      "unmapped_source": [
       "bite",
@@ -2401,6 +3087,11 @@
      ],
      "edge_precision": 0.06666666666666667,
      "edge_recall": 0.06666666666666667,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 1,
+      "role_incompatible": 40
+     },
      "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
      "lost_edges": [
       {
@@ -2446,6 +3137,14 @@
        "sweat",
        0.302968
       ]
+     ],
+     "rejected_pairs": [
+      {
+       "reason": "roles are compatible but the relationships disagree: 'motor' has transmits to roll; 'sweat' has inhibits to core_temp, dissipates_to to environment, activates from hypothalamus; none agrees in direction and sign",
+       "score": 0.261719,
+       "source": "motor",
+       "target": "sweat"
+      }
      ],
      "unmapped_source": [
       "bite",
@@ -2556,6 +3255,11 @@
      ],
      "edge_precision": 0.2,
      "edge_recall": 0.16666666666666666,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 1,
+      "role_incompatible": 33
+     },
      "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
      "lost_edges": [
       {
@@ -2601,6 +3305,14 @@
        "room",
        0.28219
       ]
+     ],
+     "rejected_pairs": [
+      {
+       "reason": "roles are compatible but the relationships disagree: 'energy' has dissipates_to from friction; 'room' has observed_by to sensor, flows_to from blinds; none agrees in direction and sign",
+       "score": 0.261719,
+       "source": "energy",
+       "target": "room"
+      }
      ],
      "unmapped_source": [
       "bite",
@@ -2649,9 +3361,9 @@
       "weight": 25
      },
      "relationship": {
-      "contribution": 1.363636,
-      "explanation": "edge F1 0.07 under role constrained mapping (recall 0.07, precision 0.08; 0 preserved, 1 modified, 5 lost), role-relation-role pattern cosine 0.00",
-      "score": 0.054545,
+      "contribution": 0.0,
+      "explanation": "edge F1 0.00 under role constrained mapping (recall 0.00, precision 0.00; 0 preserved, 0 modified, 6 lost), role-relation-role pattern cosine 0.00",
+      "score": 0.0,
       "weight": 25
      },
      "semantic": {
@@ -2669,13 +3381,15 @@
     },
     "differences": [
      "Problem element 'bite' has no counterpart in the analog",
+     "Problem element 'energy' has no counterpart in the analog",
+     "Problem element 'friction' has no counterpart in the analog",
      "Problem element 'motor' has no counterpart in the analog",
+     "Problem element 'operator' has no counterpart in the analog",
      "Problem element 'roll' has no counterpart in the analog",
-     "Problem element 'roll gap' has no counterpart in the analog",
      "Problem element 'screwdown' has no counterpart in the analog",
-     "Problem element 'strip' has no counterpart in the analog",
      "Problem element 'target' has no counterpart in the analog",
      "Analog element 'South glazing' has no counterpart in the problem",
+     "Analog element 'Night heat loss' has no counterpart in the problem",
      "Analog element 'Thermal mass slab' has no counterpart in the problem",
      "Analog element 'Solar radiation' has no counterpart in the problem",
      "Problem relationship 'motor transmits roll' is lost: endpoint unmapped",
@@ -2683,7 +3397,7 @@
      "Problem relationship 'operator controls screwdown' is lost: endpoint unmapped",
      "Problem relationship 'screwdown controls roll gap' is lost: endpoint unmapped",
      "Problem relationship 'roll gap constrains roll' is lost: endpoint unmapped",
-     "Relationship 'friction dissipates_to energy' maps to 'dissipates_to' (reversed direction)",
+     "Problem relationship 'friction dissipates_to energy' is lost: endpoint unmapped",
      "Problem dynamics not present in analog: decay",
      "Analog dynamics not present in problem: accumulation, delay, equilibrium"
     ],
@@ -2693,25 +3407,21 @@
     "id": "match-4-arch_passive_solar_mass",
     "limitations": [
      "Analog entry confidence is medium; Qualitative structural abstraction; not a quantitative model.",
-     "Only 30% of problem elements are mapped; the analogy is partial",
+     "Only 20% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.200553,
-     "edge_f1": 0.07272727272727272,
-     "edge_pairs": [
-      {
-       "detail": "reversed direction",
-       "relation": "dissipates_to",
-       "source_edge": "e6",
-       "status": "modified",
-       "target_edge": "e5",
-       "target_relation": "dissipates_to"
-      }
-     ],
-     "edge_precision": 0.08,
-     "edge_recall": 0.06666666666666667,
+     "confidence": 0.138516,
+     "edge_f1": 0.0,
+     "edge_pairs": [],
+     "edge_precision": 0.0,
+     "edge_recall": 0.0,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 3,
+      "role_incompatible": 41
+     },
      "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
      "lost_edges": [
       {
@@ -2738,37 +3448,59 @@
        "reason": "endpoint unmapped",
        "relation": "constrains",
        "source_edge": "e5"
+      },
+      {
+       "reason": "endpoint unmapped",
+       "relation": "dissipates_to",
+       "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.3,
+     "node_coverage": 0.2,
      "node_pairs": [
       [
-       "energy",
+       "roll_gap",
+       "shade",
+       0.261719
+      ],
+      [
+       "strip",
        "room",
        0.261719
-      ],
-      [
-       "friction",
-       "loss",
-       0.261719
-      ],
-      [
-       "operator",
-       "shade",
-       0.31543
       ]
+     ],
+     "rejected_pairs": [
+      {
+       "reason": "roles are compatible but the relationships disagree: 'operator' has controls to screwdown; 'shade' has constrains to glazing; none agrees in direction and sign",
+       "score": 0.31543,
+       "source": "operator",
+       "target": "shade"
+      },
+      {
+       "reason": "roles are compatible but the relationships disagree: 'energy' has dissipates_to from friction; 'room' has dissipates_to to loss, flows_to from slab; none agrees in direction and sign",
+       "score": 0.261719,
+       "source": "energy",
+       "target": "room"
+      },
+      {
+       "reason": "roles are compatible but the relationships disagree: 'friction' has dissipates_to to energy; 'loss' has dissipates_to from room; none agrees in direction and sign",
+       "score": 0.261719,
+       "source": "friction",
+       "target": "loss"
+      }
      ],
      "unmapped_source": [
       "bite",
+      "energy",
+      "friction",
       "motor",
+      "operator",
       "roll",
-      "roll_gap",
       "screwdown",
-      "strip",
       "target"
      ],
      "unmapped_target": [
       "glazing",
+      "loss",
       "slab",
       "sun"
      ],
@@ -2776,11 +3508,12 @@
       "e1",
       "e2",
       "e3",
-      "e4"
+      "e4",
+      "e5"
      ]
     },
     "same_domain": false,
-    "score": 33.3518,
+    "score": 31.9882,
     "stages": {},
     "system_id": "arch_passive_solar_mass",
     "system_name": "Passive solar gain with thermal mass"
@@ -2869,6 +3602,11 @@
      ],
      "edge_precision": 0.05714285714285715,
      "edge_recall": 0.06666666666666667,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 1,
+      "role_incompatible": 40
+     },
      "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
      "lost_edges": [
       {
@@ -2914,6 +3652,14 @@
        "plasma",
        0.271916
       ]
+     ],
+     "rejected_pairs": [
+      {
+       "reason": "roles are compatible but the relationships disagree: 'energy' has dissipates_to from friction; 'plasma' has observed_by to parathyroid, flows_to to excretion, inhibits to pth, flows_to from intake, produces from bone_kidney; none agrees in direction and sign",
+       "score": 0.261719,
+       "source": "energy",
+       "target": "plasma"
+      }
      ],
      "unmapped_source": [
       "bite",
@@ -3029,6 +3775,11 @@
      ],
      "edge_precision": 0.05,
      "edge_recall": 0.06666666666666667,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 0,
+      "role_incompatible": 48
+     },
      "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
      "lost_edges": [
       {
@@ -3075,6 +3826,7 @@
        0.302968
       ]
      ],
+     "rejected_pairs": [],
      "unmapped_source": [
       "bite",
       "friction",
@@ -3148,6 +3900,7 @@
     "differences": [
      "Problem element 'bite' has no counterpart in the analog",
      "Problem element 'energy' has no counterpart in the analog",
+     "Problem element 'friction' has no counterpart in the analog",
      "Problem element 'motor' has no counterpart in the analog",
      "Problem element 'operator' has no counterpart in the analog",
      "Problem element 'roll' has no counterpart in the analog",
@@ -3157,6 +3910,7 @@
      "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Hot water demand' has no counterpart in the problem",
      "Analog element 'Heat source' has no counterpart in the problem",
+     "Analog element 'Standing heat loss' has no counterpart in the problem",
      "Analog element 'Stratified tank' has no counterpart in the problem",
      "Problem relationship 'motor transmits roll' is lost: endpoint unmapped",
      "Problem relationship 'roll converts strip' is lost: endpoint unmapped",
@@ -3168,20 +3922,27 @@
     ],
     "domain": "energy_systems",
     "domain_distance": 0.3,
-    "flags": [],
+    "flags": [
+     "no_anchored_mapping"
+    ],
     "id": "match-7-energy_thermal_storage_tank",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
-     "Only 10% of problem elements are mapped; the analogy is partial",
+     "No problem element is anchored to this analog by a shared relationship, so nothing maps across; the score comes only from role counts, graph shape, dynamics and constraint tags",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.108516,
+     "confidence": 0.0,
      "edge_f1": 0.0,
      "edge_pairs": [],
      "edge_precision": 0.0,
      "edge_recall": 0.0,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 1,
+      "role_incompatible": 30
+     },
      "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
      "lost_edges": [
       {
@@ -3215,17 +3976,20 @@
        "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.1,
-     "node_pairs": [
-      [
-       "friction",
-       "loss",
-       0.261719
-      ]
+     "node_coverage": 0.0,
+     "node_pairs": [],
+     "rejected_pairs": [
+      {
+       "reason": "roles are compatible but the relationships disagree: 'friction' has dissipates_to to energy; 'loss' has dissipates_to from tank; none agrees in direction and sign",
+       "score": 0.261719,
+       "source": "friction",
+       "target": "loss"
+      }
      ],
      "unmapped_source": [
       "bite",
       "energy",
+      "friction",
       "motor",
       "operator",
       "roll",
@@ -3237,6 +4001,7 @@
      "unmapped_target": [
       "demand",
       "heater",
+      "loss",
       "tank"
      ],
      "unmatched_target_edges": [
@@ -3292,11 +4057,11 @@
     },
     "differences": [
      "Problem element 'bite' has no counterpart in the analog",
+     "Problem element 'energy' has no counterpart in the analog",
      "Problem element 'friction' has no counterpart in the analog",
      "Problem element 'motor' has no counterpart in the analog",
      "Problem element 'roll' has no counterpart in the analog",
      "Problem element 'roll gap' has no counterpart in the analog",
-     "Problem element 'strip' has no counterpart in the analog",
      "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Aggregate demand' has no counterpart in the problem",
      "Analog element 'Statistics office' has no counterpart in the problem",
@@ -3332,6 +4097,11 @@
      ],
      "edge_precision": 0.2,
      "edge_recall": 0.16666666666666666,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 2,
+      "role_incompatible": 32
+     },
      "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
      "lost_edges": [
       {
@@ -3363,11 +4133,6 @@
      "node_coverage": 0.3,
      "node_pairs": [
       [
-       "energy",
-       "inflation",
-       0.261719
-      ],
-      [
        "operator",
        "bank",
        0.463356
@@ -3376,15 +4141,34 @@
        "screwdown",
        "rate",
        0.463356
+      ],
+      [
+       "strip",
+       "inflation",
+       0.261719
       ]
+     ],
+     "rejected_pairs": [
+      {
+       "reason": "roles are compatible but the relationships disagree: 'energy' has dissipates_to from friction; 'inflation' has observed_by to statistics, activates from demand; none agrees in direction and sign",
+       "score": 0.261719,
+       "source": "energy",
+       "target": "inflation"
+      },
+      {
+       "reason": "roles are compatible but the relationships disagree: 'motor' has transmits to roll; 'rate' has inhibits to demand, controls from bank; none agrees in direction and sign",
+       "score": 0.261719,
+       "source": "motor",
+       "target": "rate"
+      }
      ],
      "unmapped_source": [
       "bite",
+      "energy",
       "friction",
       "motor",
       "roll",
       "roll_gap",
-      "strip",
       "target"
      ],
      "unmapped_target": [
@@ -3446,12 +4230,14 @@
     "differences": [
      "Problem element 'bite' has no counterpart in the analog",
      "Problem element 'energy' has no counterpart in the analog",
+     "Problem element 'friction' has no counterpart in the analog",
      "Problem element 'operator' has no counterpart in the analog",
      "Problem element 'roll gap' has no counterpart in the analog",
      "Problem element 'screwdown' has no counterpart in the analog",
      "Problem element 'strip' has no counterpart in the analog",
      "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Bottoms product' has no counterpart in the problem",
+     "Analog element 'Condenser' has no counterpart in the problem",
      "Analog element 'Reflux drum' has no counterpart in the problem",
      "Analog element 'Feed' has no counterpart in the problem",
      "Analog element 'Distillate product' has no counterpart in the problem",
@@ -3470,12 +4256,12 @@
     "id": "match-9-chem_distillation_column",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
-     "Only 30% of problem elements are mapped; the analogy is partial",
+     "Only 20% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.238563,
+     "confidence": 0.230254,
      "edge_f1": 0.06153846153846154,
      "edge_pairs": [
       {
@@ -3489,6 +4275,11 @@
      ],
      "edge_precision": 0.05714285714285715,
      "edge_recall": 0.06666666666666667,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 1,
+      "role_incompatible": 47
+     },
      "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
      "lost_edges": [
       {
@@ -3517,13 +4308,8 @@
        "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.3,
+     "node_coverage": 0.2,
      "node_pairs": [
-      [
-       "friction",
-       "condenser",
-       0.261719
-      ],
       [
        "motor",
        "reboiler",
@@ -3535,9 +4321,18 @@
        0.287877
       ]
      ],
+     "rejected_pairs": [
+      {
+       "reason": "roles are compatible but the relationships disagree: 'friction' has dissipates_to to energy; 'condenser' has flows_to to drum, flows_to from column; none agrees in direction and sign",
+       "score": 0.261719,
+       "source": "friction",
+       "target": "condenser"
+      }
+     ],
      "unmapped_source": [
       "bite",
       "energy",
+      "friction",
       "operator",
       "roll_gap",
       "screwdown",
@@ -3546,6 +4341,7 @@
      ],
      "unmapped_target": [
       "bottom",
+      "condenser",
       "drum",
       "feed",
       "top"
@@ -3648,6 +4444,11 @@
      ],
      "edge_precision": 0.06666666666666667,
      "edge_recall": 0.06666666666666667,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 0,
+      "role_incompatible": 33
+     },
      "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
      "lost_edges": [
       {
@@ -3694,6 +4495,7 @@
        0.280851
       ]
      ],
+     "rejected_pairs": [],
      "unmapped_source": [
       "bite",
       "motor",
@@ -3795,6 +4597,11 @@
      "edge_pairs": [],
      "edge_precision": 0.0,
      "edge_recall": 0.0,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 1,
+      "role_incompatible": 33
+     },
      "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
      "lost_edges": [
       {
@@ -3845,6 +4652,14 @@
        "output",
        0.28219
       ]
+     ],
+     "rejected_pairs": [
+      {
+       "reason": "roles are compatible but the relationships disagree: 'energy' has dissipates_to from friction; 'output' has flows_to to network, produces from amp; none agrees in direction and sign",
+       "score": 0.261719,
+       "source": "energy",
+       "target": "output"
+      }
      ],
      "unmapped_source": [
       "bite",
@@ -3959,6 +4774,11 @@
      ],
      "edge_precision": 0.06666666666666667,
      "edge_recall": 0.06666666666666667,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 0,
+      "role_incompatible": 39
+     },
      "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
      "lost_edges": [
       {
@@ -4000,6 +4820,7 @@
        0.30013
       ]
      ],
+     "rejected_pairs": [],
      "unmapped_source": [
       "bite",
       "energy",
@@ -4073,8 +4894,8 @@
      "Problem element 'bite' has no counterpart in the analog",
      "Problem element 'energy' has no counterpart in the analog",
      "Problem element 'friction' has no counterpart in the analog",
+     "Problem element 'operator' has no counterpart in the analog",
      "Problem element 'roll' has no counterpart in the analog",
-     "Problem element 'roll gap' has no counterpart in the analog",
      "Problem element 'screwdown' has no counterpart in the analog",
      "Problem element 'strip' has no counterpart in the analog",
      "Problem element 'target' has no counterpart in the analog",
@@ -4102,11 +4923,16 @@
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.146572,
+     "confidence": 0.138516,
      "edge_f1": 0.0,
      "edge_pairs": [],
      "edge_precision": 0.0,
      "edge_recall": 0.0,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 1,
+      "role_incompatible": 41
+     },
      "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
      "lost_edges": [
       {
@@ -4148,17 +4974,25 @@
        0.261719
       ],
       [
-       "operator",
+       "roll_gap",
        "barrier",
-       0.31543
+       0.261719
       ]
+     ],
+     "rejected_pairs": [
+      {
+       "reason": "roles are compatible but the relationships disagree: 'operator' has controls to screwdown; 'barrier' has inhibits to escape; none agrees in direction and sign",
+       "score": 0.31543,
+       "source": "operator",
+       "target": "barrier"
+      }
      ],
      "unmapped_source": [
       "bite",
       "energy",
       "friction",
+      "operator",
       "roll",
-      "roll_gap",
       "screwdown",
       "strip",
       "target"
@@ -4259,6 +5093,11 @@
      "edge_pairs": [],
      "edge_precision": 0.0,
      "edge_recall": 0.0,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 0,
+      "role_incompatible": 34
+     },
      "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
      "lost_edges": [
       {
@@ -4305,6 +5144,7 @@
        0.261719
       ]
      ],
+     "rejected_pairs": [],
      "unmapped_source": [
       "bite",
       "energy",
@@ -4410,6 +5250,11 @@
      "edge_pairs": [],
      "edge_precision": 0.0,
      "edge_recall": 0.0,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 0,
+      "role_incompatible": 35
+     },
      "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
      "lost_edges": [
       {
@@ -4456,6 +5301,7 @@
        0.261719
       ]
      ],
+     "rejected_pairs": [],
      "unmapped_source": [
       "bite",
       "energy",
@@ -4705,16 +5551,343 @@
  },
  "validations": [
   {
-   "caveats": "Not tested: no applicable experiment. No claim about this hypothesis is made.",
+   "caveats": "Simulation results come from simplified models with stated assumptions. They are not real-world validation. Elastic mill stretch plus power-law flow stress; modes open, feedback (delayed exit gauge) and feedforward (entry gauge, gauge-meter set point; hardness unmeasured); disturbances are Gaussian with AR(1) persistence 0.95 and a random-walk gap drift; mill modulus (default 200 kN/mm, a small lab mill) is an ASSUMPTION; real mills have more dynamics. Omits roll flattening, strip tension, temperature rise, roll deflection and edge effects. Not compared with measured mill data. Low confidence inputs: friction, mill_modulus_kn_per_mm, roll_radius_mm. Every parameter is unverified unless its record says otherwise. Fixed screw setting versus feedforward from an entry thickness gauge: the set point is re-solved from the gauge-meter equation for each measured entry thickness. Hardness variation is not measured, so feedforward cannot remove it. Gap drift is not corrected. Disturbance sizes, persistence and gap drift are model assumptions, not measured for this mill. Material copper (annealed): K 315 MPa, n 0.54, confidence medium, unverified_no_network.",
    "evidence": {
-    "reason": "no applicable experiment"
+    "baseline_mean": 0.01688659931102533,
+    "ci95_half_width": 0.11175420637610035,
+    "code_version": "isomorph-experiments-0.1.0",
+    "config_hashes": [
+     "aa3bb80532031cd6",
+     "fa95ee06b4b93959"
+    ],
+    "direction": "lower",
+    "experiment_kind": "strip_rolling_gauge",
+    "illustrative": false,
+    "mean_relative_improvement": 0.15988949815706474,
+    "metric": "rms_dev_mm",
+    "min_effect": 0.05,
+    "min_win_rate": 0.9,
+    "model": {
+     "description": "Plane strain cold rolling pass: power-law flow stress, contact length sqrt(R*dh), friction hill, bite limit 2R(1 - cos(atan mu)); gauge model adds elastic mill stretch and coil-to-coil disturbances.",
+     "id": "strip_rolling",
+     "limitations": "Omits roll flattening, strip tension, temperature rise, roll deflection and edge effects. Not compared with measured mill data.",
+     "low_confidence_parameters": [
+      "friction",
+      "mill_modulus_kn_per_mm",
+      "roll_radius_mm"
+     ],
+     "name": "Flat strip cold rolling (plane strain pass model)",
+     "parameter_records": [
+      {
+       "confidence": "low",
+       "high": 0.12,
+       "kind": "handbook",
+       "low": 0.03,
+       "name": "friction",
+       "nominal": 0.08,
+       "notes": "Nominal 0.08 is a mid-range choice, not a measurement. The earlier demo value 0.12 is the top of the range. At 20 percent reduction of 2 mm with R = 100 mm the 0.4 mm draft needs friction of about 0.063 or more to bite, so the low end of the range fails the bite condition. Measure friction on the actual lubricant and rolls.",
+       "range_basis": "analyst_judgment",
+       "source": "recalled handbook-level range of about 0.03 to 0.12 for lubricated cold rolling; not checked against a source",
+       "unit": "-",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "low",
+       "high": 500.0,
+       "kind": "assumption",
+       "low": 100.0,
+       "name": "mill_modulus_kn_per_mm",
+       "nominal": 200.0,
+       "notes": "Must come from the mill's measured stretch curve (force versus gap with rolls kissing).",
+       "range_basis": "analyst_judgment",
+       "source": "analyst assumption for a small laboratory mill; no handbook value is claimed",
+       "unit": "kN/mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 20.0,
+       "kind": "user_input",
+       "low": 20.0,
+       "name": "reduction_percent",
+       "nominal": 20.0,
+       "notes": "Target set by the user, not a physical estimate.",
+       "range_basis": "none",
+       "source": "demo default; change with --reduction on scripts/run_demo.py",
+       "unit": "%",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "low",
+       "high": 150.0,
+       "kind": "assumption",
+       "low": 75.0,
+       "name": "roll_radius_mm",
+       "nominal": 100.0,
+       "notes": "Not a handbook value. Replace with the actual roll diameter of the mill. Roll flattening is not modelled.",
+       "range_basis": "analyst_judgment",
+       "source": "analyst assumption of 150 to 300 mm diameter work rolls on a small laboratory mill",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 2.0,
+       "kind": "user_input",
+       "low": 2.0,
+       "name": "thickness_mm",
+       "nominal": 2.0,
+       "notes": "Given by the user.",
+       "range_basis": "none",
+       "source": "stated in the problem statement",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 0.02,
+       "kind": "user_input",
+       "low": 0.02,
+       "name": "tolerance_mm",
+       "nominal": 0.02,
+       "notes": "Given by the user.",
+       "range_basis": "none",
+       "source": "stated in the problem statement",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 50.0,
+       "kind": "user_input",
+       "low": 50.0,
+       "name": "width_mm",
+       "nominal": 50.0,
+       "notes": "Given by the user.",
+       "range_basis": "none",
+       "source": "stated in the problem statement",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      }
+     ],
+     "scenario_key": "material",
+     "scenarios": [
+      "copper",
+      "silver"
+     ]
+    },
+    "n": 20,
+    "other_metric_changes": [
+     {
+      "baseline_mean": 0.013999497085546767,
+      "metric": "exit_std_mm",
+      "proposed_mean": 0.009415137464528229
+     },
+     {
+      "baseline_mean": 0.74725,
+      "metric": "fraction_within_tolerance",
+      "proposed_mean": 0.8057499999999997
+     },
+     {
+      "baseline_mean": 0.03938666531740657,
+      "metric": "max_abs_dev_mm",
+      "proposed_mean": 0.028665288206254434
+     },
+     {
+      "baseline_mean": 44.1448210846349,
+      "metric": "peak_roll_force_kn",
+      "proposed_mean": 46.51978234442559
+     }
+    ],
+    "proposed_mean": 0.013980434143771606,
+    "seeds": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19
+    ],
+    "sensitivity": {
+     "criteria": [
+      {
+       "from": "tolerance_mm",
+       "metric": "rms_dev_mm",
+       "op": "<=",
+       "value": 0.02
+      }
+     ],
+     "direction": "lower",
+     "metric": "rms_dev_mm",
+     "min_fraction_proposed_better": 0.6833333333333333,
+     "robust_fraction_required": 0.9,
+     "scenarios": [
+      {
+       "baseline": {
+        "median": 0.015623393158620566,
+        "p05": 0.00888962304413121,
+        "p95": 0.027492740032380135
+       },
+       "baseline_pass_fraction": 0.7666666666666667,
+       "fraction_proposed_better": 0.6833333333333333,
+       "proposed": {
+        "median": 0.012200140670605687,
+        "p05": 0.006124234724787042,
+        "p95": 0.026003814348599563
+       },
+       "proposed_pass_fraction": 0.8833333333333333,
+       "ranges": [
+        {
+         "confidence": "low",
+         "high": 0.12,
+         "kind": "handbook",
+         "low": 0.03,
+         "nominal": 0.08,
+         "path": "friction",
+         "range_basis": "analyst_judgment",
+         "record": "friction"
+        },
+        {
+         "confidence": "low",
+         "high": 500.0,
+         "kind": "assumption",
+         "low": 100.0,
+         "nominal": 200.0,
+         "path": "mill_modulus_kn_per_mm",
+         "range_basis": "analyst_judgment",
+         "record": "mill_modulus_kn_per_mm"
+        },
+        {
+         "confidence": "low",
+         "high": 150.0,
+         "kind": "assumption",
+         "low": 75.0,
+         "nominal": 100.0,
+         "path": "roll_radius_mm",
+         "range_basis": "analyst_judgment",
+         "record": "roll_radius_mm"
+        },
+        {
+         "confidence": "medium",
+         "high": 362.0,
+         "kind": "handbook",
+         "low": 268.0,
+         "nominal": 315.0,
+         "path": "material.K",
+         "range_basis": "analyst_judgment",
+         "record": "copper K"
+        },
+        {
+         "confidence": "medium",
+         "high": 0.62,
+         "kind": "handbook",
+         "low": 0.46,
+         "nominal": 0.54,
+         "path": "material.n",
+         "range_basis": "analyst_judgment",
+         "record": "copper n"
+        }
+       ],
+       "samples": 60,
+       "sampling": "triangular",
+       "scenario": "copper",
+       "seed": 7
+      },
+      {
+       "baseline": {
+        "median": 0.017389367344561205,
+        "p05": 0.009865371538778258,
+        "p95": 0.0284238644765871
+       },
+       "baseline_pass_fraction": 0.7333333333333333,
+       "fraction_proposed_better": 0.7666666666666667,
+       "proposed": {
+        "median": 0.012668743739094178,
+        "p05": 0.006800085309812029,
+        "p95": 0.02931791861671746
+       },
+       "proposed_pass_fraction": 0.8833333333333333,
+       "ranges": [
+        {
+         "confidence": "low",
+         "high": 0.12,
+         "kind": "handbook",
+         "low": 0.03,
+         "nominal": 0.08,
+         "path": "friction",
+         "range_basis": "analyst_judgment",
+         "record": "friction"
+        },
+        {
+         "confidence": "low",
+         "high": 500.0,
+         "kind": "assumption",
+         "low": 100.0,
+         "nominal": 200.0,
+         "path": "mill_modulus_kn_per_mm",
+         "range_basis": "analyst_judgment",
+         "record": "mill_modulus_kn_per_mm"
+        },
+        {
+         "confidence": "low",
+         "high": 150.0,
+         "kind": "assumption",
+         "low": 75.0,
+         "nominal": 100.0,
+         "path": "roll_radius_mm",
+         "range_basis": "analyst_judgment",
+         "record": "roll_radius_mm"
+        },
+        {
+         "confidence": "low",
+         "high": 450.0,
+         "kind": "assumption",
+         "low": 250.0,
+         "nominal": 320.0,
+         "path": "material.K",
+         "range_basis": "analyst_judgment",
+         "record": "silver K"
+        },
+        {
+         "confidence": "low",
+         "high": 0.5,
+         "kind": "assumption",
+         "low": 0.3,
+         "nominal": 0.4,
+         "path": "material.n",
+         "range_basis": "analyst_judgment",
+         "record": "silver n"
+        }
+       ],
+       "samples": 60,
+       "sampling": "triangular",
+       "scenario": "silver",
+       "seed": 7
+      }
+     ]
+    },
+    "win_rate": 0.65
    },
    "hypothesis_id": "H1-add_sensing",
-   "method": "none",
-   "outcome": "untested"
+   "method": "fitted model: Flat strip cold rolling (plane strain pass model) (strip_rolling_gauge)",
+   "outcome": "inconclusive"
   },
   {
-   "caveats": "SUPPORTED IN SIMULATION ONLY under the stated model assumptions; not confirmed by real-world evidence. Simulation results come from simplified models with stated assumptions. They are not real-world validation. Elastic mill stretch plus power-law flow stress; disturbances are Gaussian with AR(1) persistence 0.95 and a random-walk gap drift; mill modulus (default 200 kN/mm, a small lab mill) is an ASSUMPTION; real mills have more dynamics. Simulation results come from simplified models with stated assumptions. They are not real-world validation. Fixed screw setting vs integral gauge feedback with 2 coil delay. Disturbance, drift and mill modulus values are assumptions, see runner limitations.",
+   "caveats": "SUPPORTED IN SIMULATION ONLY under the stated model assumptions; not confirmed by real-world evidence. Simulation results come from simplified models with stated assumptions. They are not real-world validation. Elastic mill stretch plus power-law flow stress; modes open, feedback (delayed exit gauge) and feedforward (entry gauge, gauge-meter set point; hardness unmeasured); disturbances are Gaussian with AR(1) persistence 0.95 and a random-walk gap drift; mill modulus (default 200 kN/mm, a small lab mill) is an ASSUMPTION; real mills have more dynamics. Omits roll flattening, strip tension, temperature rise, roll deflection and edge effects. Not compared with measured mill data. Low confidence inputs: friction, mill_modulus_kn_per_mm, roll_radius_mm. Every parameter is unverified unless its record says otherwise. Fixed screw setting versus integral gauge feedback with a 2 coil measurement delay. Disturbance sizes, persistence and gap drift are model assumptions, not measured for this mill. Material copper (annealed): K 315 MPa, n 0.54, confidence medium, unverified_no_network.",
    "evidence": {
     "baseline_mean": 0.01688659931102533,
     "ci95_half_width": 0.06719098097447018,
@@ -4730,6 +5903,115 @@
     "metric": "rms_dev_mm",
     "min_effect": 0.05,
     "min_win_rate": 0.9,
+    "model": {
+     "description": "Plane strain cold rolling pass: power-law flow stress, contact length sqrt(R*dh), friction hill, bite limit 2R(1 - cos(atan mu)); gauge model adds elastic mill stretch and coil-to-coil disturbances.",
+     "id": "strip_rolling",
+     "limitations": "Omits roll flattening, strip tension, temperature rise, roll deflection and edge effects. Not compared with measured mill data.",
+     "low_confidence_parameters": [
+      "friction",
+      "mill_modulus_kn_per_mm",
+      "roll_radius_mm"
+     ],
+     "name": "Flat strip cold rolling (plane strain pass model)",
+     "parameter_records": [
+      {
+       "confidence": "low",
+       "high": 0.12,
+       "kind": "handbook",
+       "low": 0.03,
+       "name": "friction",
+       "nominal": 0.08,
+       "notes": "Nominal 0.08 is a mid-range choice, not a measurement. The earlier demo value 0.12 is the top of the range. At 20 percent reduction of 2 mm with R = 100 mm the 0.4 mm draft needs friction of about 0.063 or more to bite, so the low end of the range fails the bite condition. Measure friction on the actual lubricant and rolls.",
+       "range_basis": "analyst_judgment",
+       "source": "recalled handbook-level range of about 0.03 to 0.12 for lubricated cold rolling; not checked against a source",
+       "unit": "-",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "low",
+       "high": 500.0,
+       "kind": "assumption",
+       "low": 100.0,
+       "name": "mill_modulus_kn_per_mm",
+       "nominal": 200.0,
+       "notes": "Must come from the mill's measured stretch curve (force versus gap with rolls kissing).",
+       "range_basis": "analyst_judgment",
+       "source": "analyst assumption for a small laboratory mill; no handbook value is claimed",
+       "unit": "kN/mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 20.0,
+       "kind": "user_input",
+       "low": 20.0,
+       "name": "reduction_percent",
+       "nominal": 20.0,
+       "notes": "Target set by the user, not a physical estimate.",
+       "range_basis": "none",
+       "source": "demo default; change with --reduction on scripts/run_demo.py",
+       "unit": "%",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "low",
+       "high": 150.0,
+       "kind": "assumption",
+       "low": 75.0,
+       "name": "roll_radius_mm",
+       "nominal": 100.0,
+       "notes": "Not a handbook value. Replace with the actual roll diameter of the mill. Roll flattening is not modelled.",
+       "range_basis": "analyst_judgment",
+       "source": "analyst assumption of 150 to 300 mm diameter work rolls on a small laboratory mill",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 2.0,
+       "kind": "user_input",
+       "low": 2.0,
+       "name": "thickness_mm",
+       "nominal": 2.0,
+       "notes": "Given by the user.",
+       "range_basis": "none",
+       "source": "stated in the problem statement",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 0.02,
+       "kind": "user_input",
+       "low": 0.02,
+       "name": "tolerance_mm",
+       "nominal": 0.02,
+       "notes": "Given by the user.",
+       "range_basis": "none",
+       "source": "stated in the problem statement",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      },
+      {
+       "confidence": "high",
+       "high": 50.0,
+       "kind": "user_input",
+       "low": 50.0,
+       "name": "width_mm",
+       "nominal": 50.0,
+       "notes": "Given by the user.",
+       "range_basis": "none",
+       "source": "stated in the problem statement",
+       "unit": "mm",
+       "verification": "unverified_no_network"
+      }
+     ],
+     "scenario_key": "material",
+     "scenarios": [
+      "copper",
+      "silver"
+     ]
+    },
     "n": 20,
     "other_metric_changes": [
      {
@@ -4776,27 +6058,212 @@
      18,
      19
     ],
+    "sensitivity": {
+     "criteria": [
+      {
+       "from": "tolerance_mm",
+       "metric": "rms_dev_mm",
+       "op": "<=",
+       "value": 0.02
+      }
+     ],
+     "direction": "lower",
+     "metric": "rms_dev_mm",
+     "min_fraction_proposed_better": 1.0,
+     "robust_fraction_required": 0.9,
+     "scenarios": [
+      {
+       "baseline": {
+        "median": 0.015623393158620566,
+        "p05": 0.00888962304413121,
+        "p95": 0.027492740032380135
+       },
+       "baseline_pass_fraction": 0.7666666666666667,
+       "fraction_proposed_better": 1.0,
+       "proposed": {
+        "median": 0.007567578503048462,
+        "p05": 0.005412697427004451,
+        "p95": 0.010688515677329896
+       },
+       "proposed_pass_fraction": 1.0,
+       "ranges": [
+        {
+         "confidence": "low",
+         "high": 0.12,
+         "kind": "handbook",
+         "low": 0.03,
+         "nominal": 0.08,
+         "path": "friction",
+         "range_basis": "analyst_judgment",
+         "record": "friction"
+        },
+        {
+         "confidence": "low",
+         "high": 500.0,
+         "kind": "assumption",
+         "low": 100.0,
+         "nominal": 200.0,
+         "path": "mill_modulus_kn_per_mm",
+         "range_basis": "analyst_judgment",
+         "record": "mill_modulus_kn_per_mm"
+        },
+        {
+         "confidence": "low",
+         "high": 150.0,
+         "kind": "assumption",
+         "low": 75.0,
+         "nominal": 100.0,
+         "path": "roll_radius_mm",
+         "range_basis": "analyst_judgment",
+         "record": "roll_radius_mm"
+        },
+        {
+         "confidence": "medium",
+         "high": 362.0,
+         "kind": "handbook",
+         "low": 268.0,
+         "nominal": 315.0,
+         "path": "material.K",
+         "range_basis": "analyst_judgment",
+         "record": "copper K"
+        },
+        {
+         "confidence": "medium",
+         "high": 0.62,
+         "kind": "handbook",
+         "low": 0.46,
+         "nominal": 0.54,
+         "path": "material.n",
+         "range_basis": "analyst_judgment",
+         "record": "copper n"
+        }
+       ],
+       "samples": 60,
+       "sampling": "triangular",
+       "scenario": "copper",
+       "seed": 7
+      },
+      {
+       "baseline": {
+        "median": 0.017389367344561205,
+        "p05": 0.009865371538778258,
+        "p95": 0.0284238644765871
+       },
+       "baseline_pass_fraction": 0.7333333333333333,
+       "fraction_proposed_better": 1.0,
+       "proposed": {
+        "median": 0.008845506286007124,
+        "p05": 0.006203064323548757,
+        "p95": 0.01321411794155088
+       },
+       "proposed_pass_fraction": 0.9666666666666667,
+       "ranges": [
+        {
+         "confidence": "low",
+         "high": 0.12,
+         "kind": "handbook",
+         "low": 0.03,
+         "nominal": 0.08,
+         "path": "friction",
+         "range_basis": "analyst_judgment",
+         "record": "friction"
+        },
+        {
+         "confidence": "low",
+         "high": 500.0,
+         "kind": "assumption",
+         "low": 100.0,
+         "nominal": 200.0,
+         "path": "mill_modulus_kn_per_mm",
+         "range_basis": "analyst_judgment",
+         "record": "mill_modulus_kn_per_mm"
+        },
+        {
+         "confidence": "low",
+         "high": 150.0,
+         "kind": "assumption",
+         "low": 75.0,
+         "nominal": 100.0,
+         "path": "roll_radius_mm",
+         "range_basis": "analyst_judgment",
+         "record": "roll_radius_mm"
+        },
+        {
+         "confidence": "low",
+         "high": 450.0,
+         "kind": "assumption",
+         "low": 250.0,
+         "nominal": 320.0,
+         "path": "material.K",
+         "range_basis": "analyst_judgment",
+         "record": "silver K"
+        },
+        {
+         "confidence": "low",
+         "high": 0.5,
+         "kind": "assumption",
+         "low": 0.3,
+         "nominal": 0.4,
+         "path": "material.n",
+         "range_basis": "analyst_judgment",
+         "record": "silver n"
+        }
+       ],
+       "samples": 60,
+       "sampling": "triangular",
+       "scenario": "silver",
+       "seed": 7
+      }
+     ]
+    },
     "win_rate": 1.0
    },
    "hypothesis_id": "H2-close_feedback_loop",
-   "method": "seeded simulation: strip_rolling_gauge",
+   "method": "fitted model: Flat strip cold rolling (plane strain pass model) (strip_rolling_gauge)",
    "outcome": "supported"
   },
   {
-   "caveats": "Not tested: no applicable experiment. No claim about this hypothesis is made.",
+   "caveats": "No fitted model for this problem, so nothing was simulated. No registered model covers this idea. A model for it would need measured inflow and outflow rates over time (or their distributions), the current storage capacity and what a larger store costs. No claim about this hypothesis is made.",
    "evidence": {
-    "reason": "no applicable experiment"
+    "reason": "no fitted model for this problem",
+    "requirements": {
+     "concept_type": "add_buffer",
+     "covering_models": [],
+     "generic_need": "measured inflow and outflow rates over time (or their distributions), the current storage capacity and what a larger store costs",
+     "status": "no_fitted_model"
+    }
    },
    "hypothesis_id": "H3-add_buffer",
    "method": "none",
    "outcome": "untested"
   },
   {
-   "caveats": "Not tested: no applicable experiment. No claim about this hypothesis is made.",
+   "caveats": "No fitted model for this problem, so nothing was simulated. No registered model covers this idea. A model for it would need inertia, stiffness and present damping of the oscillating quantity, or its measured step response. No claim about this hypothesis is made.",
    "evidence": {
-    "reason": "no applicable experiment"
+    "reason": "no fitted model for this problem",
+    "requirements": {
+     "concept_type": "add_dissipation_path",
+     "covering_models": [],
+     "generic_need": "inertia, stiffness and present damping of the oscillating quantity, or its measured step response",
+     "status": "no_fitted_model"
+    }
    },
-   "hypothesis_id": "H4-allocate_resources",
+   "hypothesis_id": "H4-add_dissipation_path",
+   "method": "none",
+   "outcome": "untested"
+  },
+  {
+   "caveats": "No fitted model for this problem, so nothing was simulated. No registered model covers this idea. A model for it would need the total budget and a measured or estimated benefit curve for each competing use. No claim about this hypothesis is made.",
+   "evidence": {
+    "reason": "no fitted model for this problem",
+    "requirements": {
+     "concept_type": "allocate_resources",
+     "covering_models": [],
+     "generic_need": "the total budget and a measured or estimated benefit curve for each competing use",
+     "status": "no_fitted_model"
+    }
+   },
+   "hypothesis_id": "H5-allocate_resources",
    "method": "none",
    "outcome": "untested"
   }
