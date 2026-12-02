@@ -110,7 +110,7 @@ cd backend && python3 -m pytest tests -q -rs
 ```
 
 ## Optional advanced path: full stack with Docker (UNVERIFIED)
-For a multi-user deployment with PostgreSQL. Most people want the quick start above. A single-container variant with SQLite is `docker compose -f docker-compose.simple.yml up --build` (also UNVERIFIED).
+For a multi-user deployment with PostgreSQL. Most people want the quick start above. A single-container variant with SQLite is `docker compose -f docker-compose.simple.yml up --build` (also UNVERIFIED as an image build; its start command was run outside Docker from a clean `git archive` copy with the same environment variables: it refuses to bind `0.0.0.0` without `ISOMORPH_TOKEN`, and with a token `/api/v1/health` and `/` answer 200).
 
 ```bash
 cp .env.example .env                 # set POSTGRES_PASSWORD and ISOMORPH_SECRET_KEY
