@@ -27,9 +27,9 @@ These files compile (`compileall`) but have never been imported with their real 
 - `backend/Dockerfile` and `backend/requirements.txt`: versions pinned to a compatible set, never installed, image never built.
 
 ## Frontend, Docker and deployment files (UNVERIFIED)
-`npm install` returns HTTP 403 in the authoring sandbox and Docker cannot run (no conmon), so none of the following was built, linted, rendered or executed.
+`npm install` returns HTTP 403 in the authoring sandbox and Docker cannot run (no conmon), so none of the following was built or rendered there. The first GitHub Actions run (`.github/workflows/ci.yml`) did run ESLint and the vitest unit tests, and found one wrong test (fixed). Typecheck and the Playwright e2e tests have not been confirmed passing.
 - `frontend/**`: Next.js 14 App Router, strict TypeScript, Tailwind, hand written shadcn style components, React Flow, Recharts, lucide-react. Eleven sections (Overview, New Discovery, My Investigations with a workspace page, Structural DNA, Discovery Universe, Transformation Studio, Hypothesis Arena, Validation Lab, Discovery Archive, Knowledge Library, Settings), a login page and a command palette.
-- `frontend/tests/unit/*.test.ts` (vitest) and `frontend/e2e/*.spec.ts` (Playwright): written, never run.
+- `frontend/tests/unit/*.test.ts` (vitest) run in CI; `frontend/e2e/*.spec.ts` (Playwright): written, never run.
 - `docker-compose.yml`, `frontend/Dockerfile`, `.env.example`: never built or started.
 
 What was actually run for the frontend:
@@ -92,7 +92,7 @@ In `-rs` output the skips read `could not import 'fastapi'` and `could not impor
 | Bounded SSE polling with reconnect | Stdlib tests of the generator and framing | Router streaming, `frontend/services/sse.ts` reconnect |
 | Idempotent knowledge seeding | Logic tests with a fake store | Run against SQLAlchemy and PostgreSQL |
 | End to end test: run, edit hypothesis, rerun downstream, validate | Executed, stale flags and validation output asserted | Same flow through HTTP |
-| 3D Discovery Universe | `frontend/lib/universe-layout.ts` executed under Node (`node frontend/tests/universe-check.mts`, passes) | `universe-3d.tsx` rendering, `frontend/tests/unit/universe.test.ts` (vitest never run) |
+| 3D Discovery Universe | `frontend/lib/universe-layout.ts` executed under Node (`node frontend/tests/universe-check.mts`, passes) | `universe-3d.tsx` rendering, `frontend/tests/unit/universe.test.ts` (vitest runs in CI) |
 | Kiro specs, steering, hook schema note | Documentation only | Hook JSON schema is a guess |
 
 ## Phase 2 review follow-ups (UNVERIFIED frontend)

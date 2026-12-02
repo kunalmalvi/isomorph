@@ -41,15 +41,17 @@ describe("streamWithReconnect", () => {
     expect(n).toBe(MAX_CONSECUTIVE_FAILURES + 1);
   });
   it("resets the failure count after a successful connection", async () => {
+    // 7 failures, one success (resets the count), then 6 more failures: 13 failures in total, but never more than
+    // MAX_CONSECUTIVE_FAILURES (10) in a row, so the stream must keep going until the final success.
     let n = 0;
     const connect = async () => {
       n++;
       if (n === 8) return ok(false, "8");
-      if (n === 20) return ok(true, "20");
+      if (n === 15) return ok(true, "15");
       throw new Error("flaky");
     };
     await streamWithReconnect("u", null, () => {}, new AbortController().signal, 0, connect as never);
-    expect(n).toBe(20);
+    expect(n).toBe(15);
   });
   it("returns quietly when aborted", async () => {
     const ctrl = new AbortController();
