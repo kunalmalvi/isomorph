@@ -395,6 +395,7 @@ class Hypothesis:
     status: str = "untested"
     experiment: Optional[dict] = None
     based_on: List[str] = field(default_factory=list)
+    model_requirements: Optional[dict] = None  # set when no fitted model exists: what model and parameters are needed
 
     def to_dict(self) -> dict:
         d = asdict(self)

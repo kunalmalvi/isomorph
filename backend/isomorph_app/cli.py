@@ -381,14 +381,14 @@ def cmd_seed(args) -> int:
         if app.store.get(demo_id) is not None:
             _out(f"demo discovery already present ({demo_id})")
             return 0
-        with open(DEMO_PROBLEM, encoding="utf-8") as f:
-            spec = json.load(f)
-        run = app.orch.create_run(text=spec["statement"], title=spec["title"], run_id=demo_id)
+        from knowledge_base.loader import load_examples
+        spec = next(e for e in load_examples() if e["id"] == "roller_strip_demo")
+        run = app.orch.create_run(text=spec["statement"], title=spec["title"], run_id=demo_id, parameters=spec["parameters"])
         app.orch.run(run.id)
         status = app.store.get(demo_id).status
         _out(f"demo discovery stored as {demo_id} ({status})")
         return 0 if status == "done" else 1
-    except (OSError, KeyError, AppError) as e:
+    except (OSError, KeyError, StopIteration, AppError) as e:
         _err(f"error: {e}")
         return 1
     finally:

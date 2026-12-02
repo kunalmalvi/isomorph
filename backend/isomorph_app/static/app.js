@@ -7,6 +7,7 @@ import {
 } from "./lib.js";
 
 const API = "/api/v1";
+const DEMO_ID = "roller_strip_demo";
 const SVG_NS = "http://www.w3.org/2000/svg";
 const root = document.getElementById("app");
 let cleanup = [];
@@ -16,6 +17,7 @@ function h(tag, attrs, ...kids) {
   const el = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === null || v === undefined || v === false) continue;
+    if (k === "style") throw new Error("inline style attributes are blocked by the Content-Security-Policy; use a class");
     if (k === "class") el.className = v;
     else if (k.startsWith("on") && typeof v === "function") el.addEventListener(k.slice(2), v);
     else if (k === "text") el.textContent = v;
@@ -52,6 +54,12 @@ const pill = (text, tone = "mute") => h("span", { class: "pill " + tone, text })
 const provLabel = (p) => h("span", { class: "pill prov", title: PROVENANCE[p] || "", text: p || "unlabelled" });
 const disclaimer = () => h("p", { class: "disclaimer", text: DISCLAIMER });
 const loading = () => h("div", {}, h("div", { class: "skeleton" }), h("div", { class: "skeleton" }), h("div", { class: "skeleton" }));
+// Bar fill. The width is set through the CSSOM (allowed by the CSP), never through a style attribute.
+function fill(frac) {
+  const i = h("i");
+  i.style.width = (Math.max(0, Math.min(1, Number(frac) || 0)) * 100).toFixed(2) + "%";
+  return i;
+}
 function notice(text, tone = "") {
   return h("div", { class: "notice " + tone, role: tone === "bad" ? "alert" : null, text });
 }
@@ -102,7 +110,7 @@ async function uploadFile(f) {
 }
 
 function tokenForm(retry) {
-  const input = h("input", { type: "password", id: "tok", autocomplete: "off", style: "max-width:360px" });
+  const input = h("input", { type: "password", id: "tok", class: "narrow", autocomplete: "off" });
   mount(
     h("h1", { text: "Access token required" }),
     h("p", { class: "sub", text: "This server was started with ISOMORPH_TOKEN. Enter it to continue. It is kept for this browser tab only." }),
@@ -128,7 +136,7 @@ async function route() {
   document.title = "ISOMORPH";
   try {
     if (r.name === "home") await viewHome();
-    else if (r.name === "new") viewNew();
+    else if (r.name === "new") await viewNew();
     else if (r.name === "run") await viewRun(r);
     else if (r.name === "knowledge") await viewKnowledge(r);
     else if (r.name === "settings") await viewSettings();
@@ -153,8 +161,8 @@ function runTitle(run) {
   return t ? (t.length > 70 ? t.slice(0, 70) + "..." : t) : "Untitled investigation";
 }
 
-async function startRun(text, title) {
-  const res = await api("POST", "/discoveries", { text, title });
+async function startRun(text, title, parameters) {
+  const res = await api("POST", "/discoveries", parameters ? { text, title, parameters } : { text, title });
   location.hash = "#/run/" + res.id + "/progress";
 }
 
@@ -174,10 +182,14 @@ async function viewHome() {
       body.append(h("div", { class: "empty" },
         h("h2", { text: "Start with a worked example" }),
         h("p", { class: "muted", text: "Load the roller demo to see every stage on a real problem in a few seconds, or describe your own problem." }),
-        h("div", { class: "row", style: "justify-content:center" },
+        h("div", { class: "row center" },
           h("button", { class: "primary", id: "demo", text: "Load the roller demo", onclick: async (e) => {
             e.target.disabled = true;
-            try { await startRun(EXAMPLES[0].text, EXAMPLES[0].title); } catch (err) { e.target.disabled = false; toast(err.message, "bad"); }
+            try {
+              const ex = (await api("GET", "/examples")).items.find((x) => x.id === DEMO_ID);
+              if (!ex) throw new Error("The roller demo data (data/demo/roller_problem.json) was not found on the server.");
+              await startRun(ex.statement, ex.title, ex.parameters);
+            } catch (err) { e.target.disabled = false; toast(err.message, "bad"); }
           } }),
           h("a", { class: "btn", href: "#/new", text: "Describe my problem" }))));
       return;
@@ -202,7 +214,7 @@ async function viewHome() {
 }
 
 // ---------------------------------------------------------------- new discovery
-function viewNew() {
+async function viewNew() {
   document.title = "New discovery | ISOMORPH";
   const title = h("input", { type: "text", id: "title", maxlength: "200", placeholder: "Optional name" });
   const text = h("textarea", { id: "text", maxlength: "50000", placeholder: "Describe the system, how its parts relate, and what you want to improve. Plain sentences work best: \"The pump moves fluid. Friction dissipates energy.\"" });
@@ -241,20 +253,38 @@ function viewNew() {
         } })));
     } catch (e) { serverMsg.append(notice(e.message || String(e), "bad")); }
   });
-  const examples = h("div", { class: "row" }, EXAMPLES.map((ex) => h("button", { type: "button", class: "small", text: ex.title, onclick: () => {
-    text.value = ex.text; title.value = ex.title; text.dispatchEvent(new Event("input")); text.focus();
-  } })));
+  // Worked examples with labelled parameter records come from the server (data/demo). The others are text only.
+  let params = null;
+  const paramBox = h("div");
+  function setParams(p, label) {
+    params = p;
+    clear(paramBox);
+    if (!p) return;
+    const n = (p.records || []).length;
+    paramBox.append(h("div", { class: "notice info" },
+      h("b", { text: n + " labelled parameter records attached" }), " from " + label + ". They let the validation stage use a model fitted to this problem; " +
+      "without them hypotheses are not simulated. ",
+      h("button", { type: "button", class: "small", text: "Remove parameters", onclick: () => setParams(null) })));
+  }
+  let serverExamples = [];
+  try { serverExamples = (await api("GET", "/examples")).items; } catch (e) { /* text examples still work */ }
+  const pick = (t, ti, p, label) => () => {
+    text.value = t; title.value = ti; text.dispatchEvent(new Event("input")); setParams(p, label); text.focus();
+  };
+  const examples = h("div", { class: "row" },
+    serverExamples.map((ex) => h("button", { type: "button", class: "small", text: ex.title, onclick: pick(ex.statement, ex.title, ex.parameters, "data/demo (" + ex.id + ")") })),
+    EXAMPLES.map((ex) => h("button", { type: "button", class: "small", text: ex.title, onclick: pick(ex.text, ex.title, null) })));
   const form = h("form", { onsubmit: async (e) => {
     e.preventDefault();
     clear(msg);
     if (text.value.trim().length < 20) return msg.append(notice("Write at least a couple of sentences so there is structure to analyse.", "warn"));
     go.disabled = true; go.textContent = "Starting...";
-    try { await startRun(text.value, title.value.trim()); } catch (err) { go.disabled = false; go.textContent = "Run analysis"; msg.append(notice(err.message, "bad")); }
+    try { await startRun(text.value, title.value.trim(), params); } catch (err) { go.disabled = false; go.textContent = "Run analysis"; msg.append(notice(err.message, "bad")); }
   } },
     h("label", { for: "title", text: "Name" }), title,
     h("label", { for: "text", text: "Problem description" }), text,
     h("div", { class: "row spread" }, h("span", { class: "hint", text: "The default engine reads keywords and sentence patterns. It does not understand free-form prose deeply." }), count),
-    h("h3", { text: "Try an example" }), examples,
+    h("h3", { text: "Try an example" }), examples, paramBox,
     h("h3", { text: "Or upload a file" }), file,
     h("p", { class: "hint", text: ".txt, .md or .json (a \"statement\" or \"text\" field), up to 200 KB. Use the server option below for PDF and CSV." }),
     h("h3", { text: "Or let the server read a PDF, CSV or image" }), serverFile,
@@ -293,7 +323,7 @@ async function viewRun(r) {
     document.title = runTitle(rn) + " | ISOMORPH";
     const active = !TERMINAL.includes(rn.status);
     clear(frame);
-    frame.append(
+    append(frame, [
       h("div", { class: "row spread" },
         h("div", {}, h("h1", { text: runTitle(rn) }), h("div", { class: "row" }, pill(rn.status, statusTone(rn.status)), h("span", { class: "muted mono", text: rn.id }))),
         h("div", { class: "row" },
@@ -306,7 +336,7 @@ async function viewRun(r) {
       rn.error ? notice("Run " + rn.status + ": " + rn.error, "bad") : null,
       h("nav", { class: "tabs", "aria-label": "Investigation sections" }, TABS.map(([k, label]) =>
         h("a", { href: "#/run/" + encodeURIComponent(id) + "/" + k, "aria-current": k === tab ? "page" : null, text: label }))),
-      tabbody);
+      tabbody]);
     drawTab();
   }
 
@@ -380,8 +410,8 @@ async function tabProgress(body, state, ctx) {
   const frac = progressFraction(rn.stages);
   body.append(h("div", { class: "row spread" }, h("strong", { text: Math.round(frac * 100) + "% complete" }),
     h("span", { class: "muted", text: rn.stages.filter((s) => s.status === "done").length + " of " + rn.stages.length + " stages" })),
-    h("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": Math.round(frac * 100), "aria-label": "Run progress" }, h("i", { style: "width:" + frac * 100 + "%" })));
-  const pipe = h("div", { class: "pipeline", style: "margin-top:16px" });
+    h("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": Math.round(frac * 100), "aria-label": "Run progress", "data-fill": String(frac) }, fill(frac)));
+  const pipe = h("div", { class: "pipeline mt16" });
   for (const [name, label, blurb] of STAGES) {
     const st = rn.stages.find((s) => s.name === name) || { status: "pending" };
     const tone = statusTone(st.status);
@@ -402,14 +432,14 @@ async function entityCorrections(body, state, ctx) {
   const ents = correctableEntities(ctx.stageOut("perception"));
   if (!ents.length) return;
   const roles = (await api("GET", "/settings")).roles || [];
-  const card = h("div", { class: "card", style: "margin-top:16px" },
-    h("h3", { style: "margin-top:0", text: "Roles the engine guessed or could not place" }),
+  const card = h("div", { class: "card mt16" },
+    h("h3", { text: "Roles the engine guessed or could not place" }),
     h("p", { class: "muted", text: "Tell ISOMORPH the right role. A correction is recorded as evidence. A word is learned only after agreeing corrections from 2 different investigations pass the gate on the Learning page." }));
   for (const e of ents) {
     const sel = h("select", { "aria-label": "Role of " + e.label }, h("option", { value: "", text: "Choose a role" }),
       roles.map((r) => h("option", { value: r, text: r, selected: r === e.role ? "" : null })));
     const term = learnableTerm(e.label);
-    const msg = h("span", { class: "muted", "aria-live": "polite" });
+    const msg = h("div", { class: "muted corr-msg", "aria-live": "polite" });
     const btn = h("button", { type: "button", class: "small", text: "Record correction", disabled: term ? null : "", onclick: async () => {
       if (!sel.value) return (msg.textContent = "Pick a role first.");
       try {
@@ -417,10 +447,10 @@ async function entityCorrections(body, state, ctx) {
         msg.textContent = res.clarification;
       } catch (err) { msg.textContent = ""; toast(err.message, "bad"); }
     } });
-    card.append(h("div", { class: "row spread", style: "margin:8px 0" },
-      h("span", {}, h("b", { text: e.label }), " ", e.role ? pill(e.role + " (guessed by " + e.source.replace(/_/g, " ") + ")", "warn") : pill("role unknown", "bad"),
+    card.append(h("div", { class: "corr-row" },
+      h("span", { class: "corr-label" }, h("b", { text: e.label }), " ", e.role ? pill(e.role + " (guessed by " + e.source.replace(/_/g, " ") + ")", "warn") : pill("role unknown", "bad"),
         term ? null : h("span", { class: "muted", text: " cannot be learned (not 1 to 4 plain words)" })),
-      h("span", { class: "row" }, sel, btn)), h("div", {}, msg));
+      sel, btn, msg));
   }
   body.append(card);
 }
@@ -428,8 +458,8 @@ async function entityCorrections(body, state, ctx) {
 function inspector(state, ctx) {
   const name = state.selected;
   const st = state.run.stages.find((s) => s.name === name);
-  const box = h("div", { class: "card", style: "margin-top:16px" });
-  box.append(h("div", { class: "row spread" }, h("h3", { style: "margin:0", text: stageLabel(name) + " output" }),
+  const box = h("div", { class: "card mt16" });
+  box.append(h("div", { class: "row spread" }, h("h3", { class: "m0", text: stageLabel(name) + " output" }),
     h("span", { class: "muted", text: "version " + (st.version || 0) + " | source " + (st.source || "none") })));
   if (st.error) box.append(notice(st.error, "bad"));
   if (st.status === "stale") box.append(notice("An earlier stage changed, so this output is out of date. Rerun it to refresh.", "warn"));
@@ -474,11 +504,13 @@ function matchCard(m, rank) {
   const mp = m.mapping || {};
   const body = h("div", { class: "body" },
     h("h3", { text: "Score breakdown" }),
-    rows.map((r) => h("div", {}, h("div", { class: "dim" }, h("span", { text: r.name }), h("div", { class: "bar" }, h("i", { style: "width:" + r.fill * 100 + "%" })),
+    rows.map((r) => h("div", {}, h("div", { class: "dim" }, h("span", { text: r.name }), h("div", { class: "bar", role: "img", "aria-label": r.name + " " + fmtScore(r.contribution) + " of " + r.weight, "data-fill": String(r.fill) }, fill(r.fill)),
       h("span", { class: "mono", text: fmtScore(r.contribution) + " / " + r.weight })), h("div", { class: "dim" }, h("span"), h("span", { class: "dim-ex", text: r.explanation })))),
     h("h3", { text: "Mapping" }),
     h("p", { class: "muted", text: "Node coverage " + fmtPercent(mp.node_coverage) + ", edge F1 " + fmtScore(mp.edge_f1, 2) + ", mapping confidence " + fmtScore(mp.confidence, 2) + ". Left: your problem. Right: the analog. Dashed boxes are unmapped." }),
-    mappingSvg(mp),
+    mappingSvg(mp) || h("p", { class: "notice warn", text: "No problem element maps onto this analog: every role compatible pair was rejected because its relationships disagree. The score comes only from role counts, graph shape, dynamics and constraint tags." }),
+    (mp.rejected_pairs || []).length ? h("details", {}, h("summary", { text: "Pairs the mapper rejected (" + mp.rejected_pairs.length + ")" }),
+      h("ul", { class: "plain" }, mp.rejected_pairs.map((p) => h("li", {}, h("b", { class: "mono", text: p.source + " -> " + p.target }), " ", h("span", { class: "muted", text: p.reason }))))) : null,
     (mp.lost_edges || []).length ? h("div", {}, h("h3", { text: "Relationships lost in the mapping" }), h("ul", { class: "plain" }, mp.lost_edges.map((e) => h("li", { text: e.relation + " (" + e.source_edge + "): " + e.reason })))) : null,
     (m.differences || []).length ? h("div", {}, h("h3", { text: "Differences" }), h("ul", { class: "plain" }, m.differences.slice(0, 12).map((d) => h("li", { text: d })))) : null,
     (m.limitations || []).length ? h("div", {}, h("h3", { text: "Limitations" }), h("ul", { class: "plain" }, m.limitations.map((d) => h("li", { text: d })))) : null,
@@ -498,7 +530,7 @@ async function tabMatches(body, state, ctx) {
   body.append(h("p", { class: "muted", text: "Scores are heuristic structural similarity on a 0 to 100 scale. A high score is a lead worth checking, not evidence that the analogy holds." }));
   ms.forEach((m, i) => body.append(matchCard(m, i + 1)));
   if ((out.excluded || []).length) {
-    body.append(h("details", { class: "card", style: "margin-top:12px" }, h("summary", { text: out.excluded.length + " candidates filtered out" }),
+    body.append(h("details", { class: "card mt12" }, h("summary", { text: out.excluded.length + " candidates filtered out" }),
       h("ul", { class: "plain" }, out.excluded.slice(0, 40).map((e) => h("li", { text: e.system_id + ": " + e.reason })))));
   }
 }
@@ -511,8 +543,8 @@ async function tabTransformations(body, state, ctx) {
   if (!cs.length) return body.append(notice("No design concepts could be derived from these analogs.", "warn"));
   body.append(h("p", { class: "muted", text: out.note || "" }));
   for (const c of cs) {
-    body.append(h("div", { class: "card", style: "margin-bottom:12px" },
-      h("div", { class: "row spread" }, h("h3", { style: "margin:0", text: c.name }), h("span", { class: "row" }, pill(c.concept_type), pill(c.status, c.status === "ok" ? "ok" : "warn"))),
+    body.append(h("div", { class: "card mb12" },
+      h("div", { class: "row spread" }, h("h3", { class: "m0", text: c.name }), h("span", { class: "row" }, pill(c.concept_type), pill(c.status, c.status === "ok" ? "ok" : "warn"))),
       h("p", { text: c.rationale }),
       h("p", {}, h("b", { text: "Expected effect: " }), c.expected_effect),
       h("p", { class: "muted", text: "From analog: " + c.analog_name + " (match score " + fmtScore(c.analog_score) + ")" }),
@@ -534,7 +566,7 @@ async function tabHypotheses(body, state, ctx) {
   for (const it of items) {
     const hyp = it.hypothesis;
     let decision = it.decision;
-    const note = h("textarea", { style: "min-height:70px", maxlength: "5000", "aria-label": "Note for " + hyp.id, placeholder: "Your notes" });
+    const note = h("textarea", { class: "note", rows: "2", maxlength: "5000", "aria-label": "Note for " + hyp.id, placeholder: "Your notes" });
     note.value = it.note;
     const status = h("span", { class: "muted", "aria-live": "polite" });
     const buttons = {};
@@ -556,35 +588,88 @@ async function tabHypotheses(body, state, ctx) {
     note.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(save, 700); });
     note.addEventListener("blur", () => { clearTimeout(timer); if (note.value !== it.note) { it.note = note.value; save(); } });
     const v = it.validation;
-    body.append(h("div", { class: "card", style: "margin-bottom:14px" },
+    body.append(h("div", { class: "card mb14" },
       h("div", { class: "row spread" }, h("span", { class: "row" }, h("b", { text: hyp.id }), pill(hyp.category || "hypothesis"), provLabel(hyp.provenance)),
         v ? pill("validation: " + v.outcome, v.outcome === "supported" ? "ok" : v.outcome === "refuted" ? "bad" : "warn") : pill(hyp.status || "untested")),
       h("p", { text: hyp.statement }),
       h("p", {}, h("b", { text: "Prediction: " }), hyp.prediction),
       h("p", {}, h("b", { text: "Falsifier: " }), hyp.falsifier),
-      v && v.caveats ? notice(v.caveats, "warn") : null,
+      v ? h("p", { class: "muted", text: v.method === "none" ? "Not simulated: " + ((v.evidence || {}).requirements ? "no fitted model for this problem (see Validation)." : "no applicable experiment.") : "Validated with " + v.method + ". Details in the Validation tab." }) : null,
+      v && v.caveats ? h("details", {}, h("summary", { text: "Caveats" }), h("p", { class: "muted", text: v.caveats })) : null,
       h("div", { class: "row spread" }, dec, status), note));
   }
 }
 
 // ---------------------------------------------------------------- validation
+const OUTCOME_TONE = { supported: "ok", refuted: "bad", inconclusive: "warn", untested: "mute" };
+function fracRow(label, frac) {
+  return h("div", { class: "frac" }, h("span", { text: label }),
+    h("div", { class: "bar", role: "img", "aria-label": label + " " + fmtPercent(frac), "data-fill": String(frac) }, fill(frac)),
+    h("span", { class: "mono", text: fmtPercent(frac) }));
+}
+function recordsTable(records) {
+  const rows = (records || []).map((r) => h("tr", {},
+    h("td", { class: "mono", text: r.name + (r.unit && r.unit !== "-" ? " (" + r.unit + ")" : "") }),
+    h("td", { class: "mono", text: String(r.nominal) }),
+    h("td", { class: "mono", text: r.high > r.low ? r.low + " to " + r.high : "fixed" }),
+    h("td", { text: r.kind }), h("td", { text: r.confidence }), h("td", { class: "muted", text: r.verification }),
+    h("td", { class: "muted", text: r.source || "" })));
+  return h("div", { class: "tablewrap" }, h("table", {}, h("thead", {}, h("tr", {}, ["Parameter", "Nominal", "Range", "Kind", "Confidence", "Verification", "Source"].map((t) => h("th", { text: t })))), h("tbody", {}, rows)));
+}
+function sensitivityBlock(sens) {
+  const crit = (sens.criteria || []).map((c) => c.metric + " " + c.op + " " + c.value + (c.from ? " (" + c.from + ")" : "")).join(", ");
+  return h("div", {},
+    h("h3", { text: "Sensitivity over the stated parameter ranges" }),
+    h("p", { class: "muted", text: "Both arms are run on the same sampled parameter sets and run seeds. 'Supported' needs the proposed arm to be better in at least " +
+      fmtPercent(sens.robust_fraction_required) + " of samples in every scenario." + (crit ? " Limits checked per sample: " + crit + "." : "") }),
+    sens.scenarios.map((sc) => h("div", { class: "card mb12" },
+      h("div", { class: "row spread" }, h("b", { text: sc.scenario ? "Scenario: " + sc.scenario : "Scenario" }),
+        h("span", { class: "muted", text: sc.samples + " samples, " + sc.sampling + " sampling, seed " + sc.seed })),
+      h("p", { class: "muted", text: "Sampled: " + (sc.ranges.map((r) => r.record + " " + fmtScore(r.low, 3) + " to " + fmtScore(r.high, 3) + " (" + r.range_basis.replace(/_/g, " ") + ", " + r.confidence + " confidence)").join("; ") || "nothing (no ranged inputs)") }),
+      fracRow("Proposed better than baseline", sc.fraction_proposed_better),
+      sc.baseline_pass_fraction !== null && sc.baseline_pass_fraction !== undefined ? fracRow("Baseline meets the limits", sc.baseline_pass_fraction) : null,
+      sc.proposed_pass_fraction !== null && sc.proposed_pass_fraction !== undefined ? fracRow("Proposed meets the limits", sc.proposed_pass_fraction) : null,
+      h("p", { class: "mono", text: sens.metric + " p05 / median / p95: baseline " + [sc.baseline.p05, sc.baseline.median, sc.baseline.p95].map((x) => fmtScore(x, 4)).join(" / ") +
+        ", proposed " + [sc.proposed.p05, sc.proposed.median, sc.proposed.p95].map((x) => fmtScore(x, 4)).join(" / ") }))));
+}
+function validationCard(v, hyp) {
+  const e = v.evidence || {};
+  const card = h("div", { class: "card mb14 model-card" },
+    h("div", { class: "row spread" }, h("span", { class: "row" }, h("b", { class: "mono", text: v.hypothesis_id }), pill(v.outcome, OUTCOME_TONE[v.outcome] || "mute")),
+      h("span", { class: "muted", text: v.method === "none" ? "not simulated" : v.method })),
+    hyp ? h("p", { text: hyp.statement }) : null);
+  if (e.requirements) {
+    const req = e.requirements;
+    card.append(h("div", { class: "notice needs" }, h("b", { text: "No fitted model for this problem. Nothing was simulated." }),
+      (req.covering_models || []).map((c) => h("p", { text: "The " + c.model_name + " model covers this idea but needs: " + c.missing.concat(c.unit_problems || []).join(", ") + "." })),
+      (req.covering_models || []).length ? null : h("p", { text: "No registered model covers this idea." }),
+      h("p", { class: "muted", text: "A model for it would need " + req.generic_need + "." })));
+    return card;
+  }
+  if (e.model) {
+    card.append(h("dl", { class: "kv" },
+      h("dt", { text: "Model" }), h("dd", { text: e.model.name }),
+      h("dt", { text: "Method" }), h("dd", { class: "muted", text: e.model.description }),
+      e.model.scenarios && e.model.scenarios.length ? [h("dt", { text: "Scenarios" }), h("dd", { text: e.model.scenarios.join(", ") + " (first is used for the nominal run)" })] : null,
+      h("dt", { text: "Nominal result" }), h("dd", { class: "mono", text: e.metric + ": " + fmtScore(e.baseline_mean, 4) + " baseline, " + fmtScore(e.proposed_mean, 4) +
+        " proposed; proposed better in " + fmtPercent(e.win_rate) + " of " + e.n + (e.n === 1 ? " deterministic run" : " seeded runs") })),
+      h("h3", { text: "Parameters used (from this problem)" }), recordsTable(e.model.parameter_records));
+    if (e.sensitivity) card.append(sensitivityBlock(e.sensitivity));
+  } else if (e.metric) {
+    card.append(h("p", { class: "mono", text: e.metric + ": " + fmtScore(e.baseline_mean, 3) + " to " + fmtScore(e.proposed_mean, 3) + ", win rate " + fmtPercent(e.win_rate) + " over " + e.n + " seeds" }));
+  }
+  card.append(h("details", {}, h("summary", { text: "Caveats" }), h("p", { class: "muted", text: v.caveats || "" })));
+  return card;
+}
 async function tabValidation(body, state, ctx) {
   const out = ctx.stageOut("validation");
   if (!out) return body.append(notice("Validation results appear once that stage finishes.", ""));
   const vs = out.validations || [];
   body.append(h("p", { class: "muted", text: out.note || "" }));
-  if (!vs.length) return body.append(notice("Nothing was simulated for these hypotheses.", "warn"));
-  const rows = vs.map((v) => {
-    const e = v.evidence || {};
-    return h("tr", {},
-      h("td", { class: "mono", text: v.hypothesis_id }),
-      h("td", {}, pill(v.outcome, v.outcome === "supported" ? "ok" : v.outcome === "refuted" ? "bad" : "warn")),
-      h("td", { text: v.method }),
-      h("td", { class: "mono", text: e.metric ? e.metric + ": " + fmtScore(e.baseline_mean, 3) + " to " + fmtScore(e.proposed_mean, 3) : "n/a" }),
-      h("td", { class: "mono", text: e.n ? "win rate " + fmtPercent(e.win_rate) + " over " + e.n + " seeds" : "n/a" }),
-      h("td", { class: "muted", text: v.caveats || "" }));
-  });
-  body.append(h("div", { class: "tablewrap" }, h("table", {}, h("thead", {}, h("tr", {}, ["Hypothesis", "Outcome", "Method", "Metric", "Runs", "Caveats"].map((t) => h("th", { text: t })))), h("tbody", {}, rows))));
+  if (!vs.length) return body.append(notice("There are no hypotheses to validate.", "warn"));
+  const hyps = {};
+  for (const x of out.hypotheses || []) hyps[x.id] = x;
+  for (const v of vs) body.append(validationCard(v, hyps[v.hypothesis_id]));
 }
 
 // ---------------------------------------------------------------- report
@@ -599,7 +684,7 @@ function download(name, text, type) {
 async function tabReport(body, state, ctx) {
   if (state.run.status !== "done") return body.append(notice("The report is available when the run is done.", ""));
   const md = await api("GET", "/discoveries/" + ctx.id + "/report?format=md", undefined, true);
-  body.append(h("div", { class: "row", style: "margin-bottom:12px" },
+  body.append(h("div", { class: "row mb12" },
     h("button", { class: "primary", text: "Download Markdown", onclick: () => download("isomorph-report-" + ctx.id.slice(0, 8) + ".md", md, "text/markdown") }),
     h("button", { text: "Download JSON", onclick: async () => {
       try { download("isomorph-report-" + ctx.id.slice(0, 8) + ".json", await api("GET", "/discoveries/" + ctx.id + "/report?format=json", undefined, true), "application/json"); }
@@ -638,12 +723,12 @@ async function viewKnowledge(r) {
   q.addEventListener("input", draw);
   dom.addEventListener("change", draw);
   mount(h("h1", { text: "Knowledge library" }), h("p", { class: "sub", text: "The curated systems ISOMORPH searches for analogies. Each is a qualitative abstraction with cited sources." }),
-    detail, h("div", { class: "row" }, h("div", { style: "flex:1;min-width:200px" }, q), h("div", { style: "min-width:200px" }, dom)), count, list);
+    detail, h("div", { class: "row" }, h("div", { class: "grow minw200" }, q), h("div", { class: "minw200" }, dom)), count, list);
   draw();
   if (r.id) {
     const s = await api("GET", "/knowledge-systems/" + encodeURIComponent(r.id));
-    detail.append(h("div", { class: "card", style: "margin-bottom:18px" },
-      h("div", { class: "row spread" }, h("h2", { style: "margin:0", text: s.name }), h("a", { class: "btn small", href: "#/knowledge", text: "Close" })),
+    detail.append(h("div", { class: "card mb18" },
+      h("div", { class: "row spread" }, h("h2", { class: "m0", text: s.name }), h("a", { class: "btn small", href: "#/knowledge", text: "Close" })),
       h("p", { class: "row" }, pill(s.domain), pill(s.kind), pill("confidence " + s.confidence)),
       h("p", { text: s.summary }),
       h("p", { class: "muted", text: s.limitations }),
@@ -676,7 +761,7 @@ async function viewLearning() {
     const overlay = Object.entries(a.config.lexicon_overlay);
     out.append(
       h("div", { class: "card" },
-        h("div", { class: "row spread" }, h("h2", { style: "margin:0", text: "Active version " + a.id }),
+        h("div", { class: "row spread" }, h("h2", { class: "m0", text: "Active version " + a.id }),
           h("button", { class: "danger", disabled: a.parent ? null : "", text: "Roll back", onclick: async () => {
             if (!confirm("Make the previous version active again? The current version stays in the history.")) return;
             try { const r = await api("POST", "/learning/rollback", {}); toast(r.message, "ok"); await draw(); } catch (e) { toast(e.message, "bad"); }
@@ -684,8 +769,8 @@ async function viewLearning() {
         h("p", { class: "muted", text: a.lexicon_terms + " learned words, " + a.priors + " conditional priors (stored only: the app does not apply priors yet). " + (a.id === "v0" ? "This is the built-in behaviour with nothing learned." : a.reason) }),
         overlay.length ? h("ul", { class: "plain" }, overlay.map(([t, r]) => h("li", {}, h("b", { text: t }), " is treated as ", pill(r)))) : null,
         h("p", { class: "muted", text: "Evidence recorded: " + ev.total + " (" + ev.role_correction + " role corrections, " + ev.hypothesis_feedback + " hypothesis decisions, " + ev.experiment_outcome + " experiment outcomes)." })),
-      h("div", { class: "card", style: "margin-top:14px" },
-        h("h3", { style: "margin-top:0", text: "Improvement cycle" }),
+      h("div", { class: "card mt14" },
+        h("h3", { text: "Improvement cycle" }),
         h("p", { class: "muted", text: st.pending.would_change ? "The recorded evidence supports a change. Running a cycle tests it against the gate." : "With the current evidence a cycle would change nothing." }),
         (st.pending.report.lexicon.skipped || []).length ? h("ul", { class: "plain" }, st.pending.report.lexicon.skipped.map((s) => h("li", { text: s.term + ": not learned (" + s.reason.replace(/_/g, " ") + ")" }))) : null,
         h("p", {}, h("button", { class: "primary", id: "cycle", text: "Run improvement cycle", onclick: async (e) => {
@@ -701,7 +786,7 @@ async function viewLearning() {
         } })), result),
       h("h2", { text: "History" }));
     for (const v of vs.items.slice().reverse()) {
-      out.append(h("details", { class: "card", style: "margin-bottom:10px", open: v.id === a.id ? "" : null },
+      out.append(h("details", { class: "card mb10", open: v.id === a.id ? "" : null },
         h("summary", {}, h("b", { text: v.id }), " ", pill(versionStatusText(v.status), v.status === "rejected" ? "bad" : v.status === "active" ? "ok" : "mute"), " ",
           h("span", { class: "muted", text: v.lexicon_terms + " words, " + v.priors + " priors, " + v.evidence_count + " evidence events" })),
         h("p", { class: "muted", text: v.gate ? v.gate.note : v.reason }),
@@ -729,7 +814,8 @@ async function viewSettings() {
     h("ul", { class: "plain" },
       h("li", { text: "Perception is keyword and pattern based. It does not deeply understand prose." }),
       h("li", { text: "Text PDFs, .txt, .md and .csv uploads are read. Scanned PDFs, images and .json are stored but not interpreted." }),
-      h("li", { text: "Hypothesis simulations that use template parameters are capped at inconclusive." }),
+      h("li", { text: "A hypothesis is simulated only with a model fitted to the parameters supplied for that problem. Today the only such model is flat strip cold rolling. Other ideas are reported as untested with what they would need." }),
+      h("li", { text: "The browser has no form for parameter records yet. Send them with POST /api/v1/discoveries (parameters: {records, categorical}) or use the roller demo." }),
       h("li", { text: "Runs execute in this server process. A restart marks interrupted runs as failed. Use Resume." }),
       h("li", { text: "This mode is single-user and local. Use ISOMORPH_TOKEN and a TLS proxy if you expose it." })),
     disclaimer());

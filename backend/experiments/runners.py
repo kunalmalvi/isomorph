@@ -285,7 +285,7 @@ def _strip_passes(params: dict, seed: int) -> Dict[str, Any]:
             "passes": passes}
 
 
-@runner("strip_rolling_gauge", "Elastic mill stretch plus power-law flow stress; disturbances are Gaussian with AR(1) persistence 0.95 and a random-walk gap drift; mill modulus (default 200 kN/mm, a small lab mill) is an ASSUMPTION; real mills have more dynamics.")
+@runner("strip_rolling_gauge", "Elastic mill stretch plus power-law flow stress; modes open, feedback (delayed exit gauge) and feedforward (entry gauge, gauge-meter set point; hardness unmeasured); disturbances are Gaussian with AR(1) persistence 0.95 and a random-walk gap drift; mill modulus (default 200 kN/mm, a small lab mill) is an ASSUMPTION; real mills have more dynamics.")
 def _strip_gauge(params: dict, seed: int) -> Dict[str, Any]:
     rng = random.Random(seed)
     mat = _mat(params)
@@ -296,6 +296,8 @@ def _strip_gauge(params: dict, seed: int) -> Dict[str, Any]:
     n_coils = params.get("coils", 200)
     sig_h, sig_k, sig_m = params.get("entry_sigma", 0.02), params.get("hardness_sigma", 0.05), params.get("meas_sigma_mm", 0.002)
     mode, delay, kgain = params["mode"], params.get("delay_coils", 2), params.get("gain", 0.3)
+    if mode not in ("open", "feedback", "feedforward"):
+        raise ValueError("mode must be open, feedback or feedforward")
 
     def force(h0, h1, Kf):
         return roll_pass(h0, h1, width, R, mu, Kf, mat["n"])["roll_force_kn"]
@@ -322,7 +324,14 @@ def _strip_gauge(params: dict, seed: int) -> Dict[str, Any]:
         dk_state = phi * dk_state + math.sqrt(1 - phi * phi) * rng.gauss(0, sig_k)
         h0 = h0n * (1 + dh_state)
         Kf = mat["K"] * (1 + dk_state)
-        h1 = exit_for(S, h0, Kf)
+        S_eff = S
+        if mode == "feedforward":
+            # entry gauge before the bite: re-solve the gauge-meter set point for the measured entry thickness.
+            # Hardness is not measured, so its deviations pass through. The extra draw happens only in this mode,
+            # so the open and feedback arms see exactly the same random sequence as before.
+            h0m = h0 + rng.gauss(0, sig_m)
+            S_eff = S + (force(h0n, target, mat["K"]) - force(h0m, target, mat["K"])) / M
+        h1 = exit_for(S_eff, h0, Kf)
         exits.append(h1)
         peaks.append(force(h0, h1, Kf))
         meas_hist.append(h1 + rng.gauss(0, sig_m))

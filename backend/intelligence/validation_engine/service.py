@@ -4,17 +4,77 @@ Outcome rules (documented, deterministic):
 - untested: no applicable experiment or no baseline.
 - supported: proposed wins in at least `min_win_rate` of seeds AND mean relative improvement >= min_effect.
 - refuted: mean improvement <= 0 or win rate below 0.5.
-- inconclusive: everything else.
+- inconclusive: everything else, including a nominal 'supported' that is not robust: when the spec comes from a fitted
+  model with parameter ranges, the proposed arm must also be better in at least ROBUST_FRACTION of the paired Monte
+  Carlo samples of every scenario.
+- untested with a 'no fitted model' reason when the hypothesis carries model requirements instead of an experiment.
 'supported' always carries a caveat that the evidence is simulation under stated assumptions only.
 """
 from __future__ import annotations
 
 import math
+import operator
+import re
 from typing import Dict, List, Optional, Sequence
 
 from experiments import run_experiment, CODE_VERSION, MODEL_DISCLAIMER
+from experiments.models import requirements_text
 from experiments.runners import LIMITATIONS
+from experiments.sensitivity import monte_carlo
 from ..schemas import Hypothesis, Validation
+
+ROBUST_FRACTION = 0.9  # 'supported' needs the proposed arm to win in at least this share of sampled parameter sets
+_OPS = {"<=": operator.le, ">=": operator.ge, "<": operator.lt, ">": operator.gt, "==": operator.eq}
+
+
+def join_unique(parts: Sequence[str]) -> str:
+    """Join caveat texts, dropping sentences that already appeared (texts often embed the shared disclaimer)."""
+    seen, out = set(), []
+    for part in parts:
+        for sent in re.split(r"(?<=[.!?])\s+", (part or "").strip()):
+            key = sent.strip().lower()
+            if key and key not in seen:
+                seen.add(key)
+                out.append(sent.strip())
+    return " ".join(out)
+
+
+def _passes(metrics: dict, criteria: Sequence[dict]) -> bool:
+    for c in criteria:
+        v = metrics[c["metric"]]
+        if not _OPS[c["op"]](v, c["value"]):
+            return False
+    return True
+
+
+def sensitivity(spec: dict) -> Optional[dict]:
+    """Paired Monte Carlo over the stated parameter ranges for each scenario: both arms see the same sampled inputs and
+    run seeds. Returns per scenario the share of samples where the proposed arm is better, metric percentiles and, when
+    the model has pass criteria (limits from the problem's parameters), the pass fraction of each arm."""
+    plan = spec.get("sensitivity")
+    if not plan:
+        return None
+    kind, metric, direction = spec["kind"], spec["metric"], spec["direction"]
+    arm_b = {k: v for k, v in spec["baseline"].items() if k not in plan["scenarios"][0]["base"]}
+    arm_p = {k: v for k, v in spec["proposed"].items() if k not in plan["scenarios"][0]["base"]}
+    crit = plan.get("criteria") or []
+    names = sorted({metric} | {c["metric"] for c in crit})
+    out = []
+    for sc in plan["scenarios"]:
+        ranges = {r["path"]: (r["low"], r["nominal"], r["high"]) for r in sc["ranges"]}
+        n, seed = int(plan["samples"]), int(plan["seed"])
+        pred = (lambda m: _passes(m, crit)) if crit else None
+        mb = monte_carlo(kind, dict(sc["base"], **arm_b), ranges, names, n, seed, pred, plan.get("sampling", "triangular"))
+        mp = monte_carlo(kind, dict(sc["base"], **arm_p), ranges, names, n, seed, pred, plan.get("sampling", "triangular"))
+        b, p = mb["values"][metric], mp["values"][metric]
+        better = sum(1 for x, y in zip(b, p) if (y < x if direction == "lower" else y > x)) / n
+        pct = lambda mc: {k: mc["metrics"][metric][k] for k in ("p05", "median", "p95")}
+        out.append({"scenario": sc.get("material"), "samples": n, "seed": seed, "sampling": plan.get("sampling", "triangular"),
+                    "ranges": sc["ranges"], "fraction_proposed_better": better,
+                    "baseline": pct(mb), "proposed": pct(mp),
+                    "baseline_pass_fraction": mb["pass_fraction"], "proposed_pass_fraction": mp["pass_fraction"]})
+    return {"metric": metric, "direction": direction, "criteria": crit, "robust_fraction_required": ROBUST_FRACTION,
+            "scenarios": out, "min_fraction_proposed_better": min(s["fraction_proposed_better"] for s in out)}
 
 
 def _improvement(b: float, p: float, direction: str) -> float:
@@ -25,6 +85,10 @@ def _improvement(b: float, p: float, direction: str) -> float:
 def validate(h: Hypothesis, seeds: Sequence[int] = tuple(range(20)), min_win_rate: float = 0.9) -> Validation:
     spec = h.experiment
     if not spec or not spec.get("baseline") or not spec.get("proposed"):
+        req = getattr(h, "model_requirements", None)
+        if not spec and req and req.get("status") == "no_fitted_model":
+            return Validation(h.id, "untested", requirements_text(req) + " No claim about this hypothesis is made.", "none",
+                              {"reason": "no fitted model for this problem", "requirements": req})
         why = "no applicable experiment" if not spec else "baseline arm missing"
         return Validation(h.id, "untested", f"Not tested: {why}. No claim about this hypothesis is made.", "none",
                           {"reason": why})
@@ -66,12 +130,27 @@ def validate(h: Hypothesis, seeds: Sequence[int] = tuple(range(20)), min_win_rat
     if spec.get("illustrative") and outcome != "inconclusive":
         # template parameters are not derived from the problem, so the result cannot support or refute anything
         outcome, illustrative_cap = "inconclusive", True
+    sens = sensitivity(spec)
+    not_robust = False
+    if sens is not None and outcome == "supported" and sens["min_fraction_proposed_better"] < ROBUST_FRACTION:
+        outcome, not_robust = "inconclusive", True
     other_changes = []  # other metrics that moved by more than 5% in either direction
     for k in sorted(all_b):
         mb, mp = sum(all_b[k]) / n, sum(all_p[k]) / n
         if k != metric and abs(mb) > 1e-12 and abs(mp - mb) / abs(mb) > 0.05:
             other_changes.append({"metric": k, "baseline_mean": mb, "proposed_mean": mp})
     caveats = [MODEL_DISCLAIMER, LIMITATIONS[kind]]
+    model = spec.get("model")
+    if model:
+        caveats.append(model.get("limitations", ""))
+        if model.get("low_confidence_parameters"):
+            caveats.append("Low confidence inputs: " + ", ".join(model["low_confidence_parameters"]) +
+                           ". Every parameter is unverified unless its record says otherwise.")
+    if not_robust:
+        worst = min(sens["scenarios"], key=lambda x: x["fraction_proposed_better"])
+        caveats.insert(0, f"NOT ROBUST: the proposed arm is better in only {worst['fraction_proposed_better']:.0%} of sampled "
+                          f"parameter sets{' for ' + worst['scenario'] if worst['scenario'] else ''} (needs "
+                          f"{ROBUST_FRACTION:.0%}), so the nominal result depends on the assumed values.")
     if outcome == "supported":
         caveats.insert(0, "SUPPORTED IN SIMULATION ONLY under the stated model assumptions; not confirmed by real-world evidence.")
     if illustrative_cap:
@@ -85,4 +164,9 @@ def validate(h: Hypothesis, seeds: Sequence[int] = tuple(range(20)), min_win_rat
                 "baseline_mean": sum(bvals) / n, "proposed_mean": sum(pvals) / n,
                 "mean_relative_improvement": mean_imp, "ci95_half_width": ci, "win_rate": win_rate,
                 "illustrative": bool(spec.get("illustrative")), "min_effect": min_effect, "min_win_rate": min_win_rate, "other_metric_changes": other_changes}
-    return Validation(h.id, outcome, " ".join(caveats), f"seeded simulation: {kind}", evidence)
+    if model:
+        evidence["model"] = model
+    if sens is not None:
+        evidence["sensitivity"] = sens
+    method = f"fitted model: {model['name']} ({kind})" if model else f"seeded simulation: {kind}"
+    return Validation(h.id, outcome, join_unique(caveats), method, evidence)

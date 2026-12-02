@@ -31,6 +31,7 @@ from intelligence.schemas import (Fingerprint, Graph, Hypothesis, Problem, Prove
 from intelligence.structural_model import StructuralModel, build_model
 from intelligence.transformation_engine import Concept, derive_concepts, select_distinct
 from intelligence.validation_engine import validate
+from experiments.models import parse_parameters
 
 from .knowledge import KnowledgeBase, default_knowledge
 from .run_store import RunRecord, RunStore, StageRecord
@@ -69,7 +70,8 @@ def _mapping_from_dict(d: dict) -> Mapping:
                    unmapped_source=list(d.get("unmapped_source", [])), unmapped_target=list(d.get("unmapped_target", [])),
                    confidence=float(d.get("confidence", 0.0)), edge_recall=float(d.get("edge_recall", 0.0)),
                    edge_precision=float(d.get("edge_precision", 0.0)), edge_f1=float(d.get("edge_f1", 0.0)),
-                   node_coverage=float(d.get("node_coverage", 0.0)))
+                   node_coverage=float(d.get("node_coverage", 0.0)), rejected_pairs=list(d.get("rejected_pairs", [])),
+                   excluded_counts=dict(d.get("excluded_counts", {})))
 
 
 def _hypothesis_from_dict(d: dict) -> Hypothesis:
@@ -122,7 +124,8 @@ class Orchestrator:
 
     # ------------------------------------------------------------------ lifecycle
     def create_run(self, text: Optional[str] = None, problem: Optional[dict] = None, title: str = "",
-                   config: Optional[dict] = None, run_id: Optional[str] = None) -> RunRecord:
+                   config: Optional[dict] = None, run_id: Optional[str] = None,
+                   parameters: Optional[dict] = None) -> RunRecord:
         if bool(text) == bool(problem):
             raise ValidationFailed("provide exactly one of text or problem")
         if problem is not None:
@@ -131,11 +134,18 @@ class Orchestrator:
             except (SchemaError, KeyError, TypeError, ValueError) as e:
                 raise ValidationFailed(f"invalid problem: {e}")
         cfg = validate_config(config)
+        try:
+            parse_parameters(parameters)
+        except ValueError as e:
+            raise ValidationFailed(f"invalid parameters: {e}")
         if problem is not None and cfg["ai_perception"] is True:
             raise ValidationFailed("ai_perception is true but the input is a structured problem, so there is no text to "
                                    "perceive. Send text input, or set ai_perception to false or null.")
         now = self.clock()
-        run = RunRecord(run_id or uuid.uuid4().hex, {"text": text, "problem": problem, "title": title}, cfg,
+        inp = {"text": text, "problem": problem, "title": title}
+        if parameters:
+            inp["parameters"] = parameters
+        run = RunRecord(run_id or uuid.uuid4().hex, inp, cfg,
                         "queued", None, {n: StageRecord(n) for n in STAGES}, now, now)
         self.store.save(run)
         return run
@@ -432,7 +442,8 @@ class Orchestrator:
         # hypotheses built on a problem model that includes AI proposed items must not look purely computed
         ai = bool((ctx.get("perception") or {}).get("ai_assisted"))
         hyps = generate(concepts, problem, run.config.get("experiment_context"),
-                        provenance=Provenance.AI_HYPOTHESIS if ai else Provenance.COMPUTATION)
+                        provenance=Provenance.AI_HYPOTHESIS if ai else Provenance.COMPUTATION,
+                        parameters=parse_parameters(run.input.get("parameters")))
         return {"hypotheses": [h.to_dict() for h in hyps]}, "computation"
 
     def _validation(self, run, ctx):
@@ -444,5 +455,8 @@ class Orchestrator:
             h.status = v.outcome
             hyps.append(h.to_dict())
             vals.append(v.to_dict())
-        return {"hypotheses": hyps, "validations": vals,
-                "note": "Outcomes come from seeded simulation under stated assumptions. They are not real world evidence."}, "computation"
+        fitted = sum(1 for v in vals if (v.get("evidence") or {}).get("model"))
+        note = ("Only hypotheses with a model fitted to this problem's parameters are simulated. "
+                f"{fitted} of {len(vals)} had one. Outcomes come from simplified models under stated assumptions and are "
+                "not real world evidence.")
+        return {"hypotheses": hyps, "validations": vals, "note": note}, "computation"

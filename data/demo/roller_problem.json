@@ -124,5 +124,11 @@
       "notes": "Given by the user."
     }
   ],
+  "categorical_parameters": {
+    "material": [
+      "copper",
+      "silver"
+    ]
+  },
   "parameter_records_note": "Each record carries source, range basis, confidence and verification. Nothing was checked against a source (no network when written). Not certified data."
 }

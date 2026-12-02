@@ -82,7 +82,9 @@ t("routes", () => {
 t("stages match the engine order and examples exist", () => {
   assert.equal(STAGES.length, 9);
   assert.equal(STAGES[0][0], "perception");
-  assert.ok(EXAMPLES[0].text.includes("copper or silver"));
+  assert.ok(EXAMPLES.length >= 2 && EXAMPLES.every((e) => e.text && e.title));
+  // the roller demo is served from data/demo by GET /api/v1/examples, not duplicated here
+  assert.ok(!EXAMPLES.some((e) => e.text.includes("copper or silver")));
 });
 t("learning helpers", () => {
   const rows = gateRows({ a: { before: 0.4, after: 0.4, delta: 0 }, b: { before: 0.4, after: 0.3, delta: -0.1 }, c: { before: 0.1, after: 0.2, delta: 0.1 } });

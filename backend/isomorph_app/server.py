@@ -36,7 +36,7 @@ API = "/api/v1"
 STATIC_DEFAULT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "static")
 
 _FALLBACK_PAGE = b"""<!doctype html><meta charset="utf-8"><title>ISOMORPH</title>
-<body style="font-family:system-ui;max-width:40rem;margin:4rem auto"><h1>ISOMORPH</h1>
+<body><h1>ISOMORPH</h1>
 <p>The API is running. The bundled web UI was not found in this install.</p>
 <p>Try <a href="/api/v1/health">/api/v1/health</a>.</p></body>"""
 
@@ -273,6 +273,9 @@ class Handler(BaseHTTPRequestHandler):
                                     "auth_required": bool(app.config.token), "max_body_bytes": app.config.max_body_bytes,
                                     "knowledge": knowledge_summary(app.kb), "decisions": list(DECISIONS), "roles": list(ROLES)})
 
+        if path == "/examples" and method == "GET":
+            return self._json(200, {"items": app.examples()})
+
         # knowledge (read only)
         if path == "/domains" and method == "GET":
             counts = {}
@@ -346,7 +349,11 @@ class Handler(BaseHTTPRequestHandler):
             text = body.get("text")
             if text is not None and (not isinstance(text, str) or len(text) > 50000):
                 raise ValidationFailed("text must be a string of at most 50000 characters")
-            return self._json(202, app.start_run(text=text, problem=body.get("problem"), title=title, config=cfg))
+            params = body.get("parameters")
+            if params is not None and not isinstance(params, dict):
+                raise ValidationFailed("parameters must be an object with 'records' and optional 'categorical'")
+            return self._json(202, app.start_run(text=text, problem=body.get("problem"), title=title, config=cfg,
+                                                 parameters=params))
         if path == "/discoveries" and method == "GET":
             lim, off = _paging(q)
             status = q.get("status")

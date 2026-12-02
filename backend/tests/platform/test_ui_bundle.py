@@ -33,10 +33,36 @@ def test_ui_files_present_and_self_contained():
         assert not re.search(r"innerHTML|outerHTML|insertAdjacentHTML|document\.write|\beval\(", code), name
 
 
-def test_demo_example_matches_bundled_demo_problem():
+def test_demo_example_comes_from_the_bundled_demo_problem(tmp_path):
+    """The UI demo uses GET /examples, which serves data/demo/roller_problem.json with its parameter records."""
     with open(os.path.join(ROOT, "data", "demo", "roller_problem.json"), encoding="utf-8") as f:
-        statement = json.load(f)["statement"]
-    assert statement in _read("lib.js")
+        spec = json.load(f)
+    assert spec["statement"] not in _read("lib.js")  # no second copy that could drift
+    js = _read("app.js")
+    assert '"/examples"' in js and "ex.parameters" in js
+    app, server, c = start(tmp_path)
+    try:
+        st, body = c.call("GET", "/api/v1/examples")
+        assert st == 200
+        ex = next(e for e in body["items"] if e["id"] == spec["id"])
+        assert ex["statement"] == spec["statement"] and ex["title"] == spec["title"]
+        assert ex["parameters"]["records"] == spec["parameter_records"]
+        assert ex["parameters"]["categorical"] == spec["categorical_parameters"]
+    finally:
+        stop(app, server)
+
+
+def test_no_inline_styles_and_csp_stays_strict():
+    """The CSP has no style-src 'unsafe-inline', so style attributes are blocked; the UI must not create any."""
+    from isomorph_app.server import CSP
+    assert "unsafe-inline" not in CSP and "unsafe-eval" not in CSP
+    js = _read("app.js")
+    code = "\n".join(line for line in js.splitlines() if not line.strip().startswith("//"))
+    assert not re.search(r"\bstyle\s*:", code.replace('k === "style"', "")), "h(..., {style: ...}) sets a blocked style attribute"
+    assert "setAttribute(\"style\"" not in code and "setAttribute('style'" not in code
+    assert ".style.width =" in code  # CSSOM writes are allowed and used for bar widths
+    html = _read("index.html")
+    assert "style=" not in html and "<style" not in html and "data:" not in html  # data: favicon would be blocked by img-src
 
 
 def test_server_serves_bundled_ui(tmp_path):

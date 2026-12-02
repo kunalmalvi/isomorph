@@ -9,7 +9,7 @@ export const STAGES = [
   ["mechanism_mapping", "Mechanism mapping", "Maps elements and relations to each analog"],
   ["transformation", "Transformations", "Design concepts transferred from the analogs"],
   ["hypothesis_generation", "Hypotheses", "Testable statements with falsifiers"],
-  ["validation", "Validation", "Seeded simulations, capped when illustrative"],
+  ["validation", "Validation", "Simulates only with a model fitted to the problem's parameters"],
 ];
 
 export const TERMINAL = ["done", "failed", "cancelled"];
@@ -24,12 +24,9 @@ export const PROVENANCE = {
 export const DISCLAIMER =
   "Everything here is a hypothesis from structural analogy. Nothing is proven, and simulation results are not real-world evidence.";
 
+// Text-only examples. The roller demo, with its labelled parameter records, is served by GET /api/v1/examples from
+// data/demo/roller_problem.json so the app and scripts/run_demo.py use the same problem data.
 export const EXAMPLES = [
-  {
-    id: "roller",
-    title: "Roller demo: thin metal strip",
-    text: "Strip made of copper or silver must be reduced in thickness. The strip is 50 mm width and 2 mm thickness. The motor drives the rolls. The rolls reduce the strip. The operator sets the screwdown once per coil. The screwdown sets the roll gap. The roll gap constrains the rolls. Friction dissipates energy at the bite. The thickness variation must not exceed 0.02 mm. The goal is to achieve the target reduction with minimal thickness variation.",
-  },
   {
     id: "pump",
     title: "Pump and pipe energy loss",

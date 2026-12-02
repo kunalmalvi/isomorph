@@ -84,6 +84,7 @@ label { display: block; font-weight: 600; margin: 14px 0 6px; }
 .notice.bad { border-left-color: var(--bad); }
 .notice.warn { border-left-color: var(--warn); }
 .notice.ok { border-left-color: var(--ok); }
+.notice.info { border-left-color: var(--accent); }
 .disclaimer { color: var(--muted); font-size: 13px; border-top: 1px dashed var(--line); margin-top: 28px; padding-top: 12px; }
 
 .tabs { display: flex; gap: 2px; border-bottom: 1px solid var(--line); margin: 20px 0 18px; overflow-x: auto; }
@@ -158,3 +159,39 @@ pre.md { white-space: pre-wrap; background: #0c111c; border: 1px solid var(--lin
   .side-note { display: none; }
   .dim { grid-template-columns: 90px 1fr 56px; }
 }
+
+/* layout utilities (the CSP forbids inline style attributes, so spacing lives here) */
+main:focus, main:focus-visible { outline: none; }
+.m0 { margin: 0; }
+.mt12 { margin-top: 12px; }
+.mt14 { margin-top: 14px; }
+.mt16 { margin-top: 16px; }
+.mb10 { margin-bottom: 10px; }
+.mb12 { margin-bottom: 12px; }
+.mb14 { margin-bottom: 14px; }
+.mb18 { margin-bottom: 18px; }
+.grow { flex: 1; }
+.minw200 { min-width: 200px; }
+.narrow { max-width: 360px; }
+.row.center { justify-content: center; }
+textarea.note { min-height: 64px; height: 64px; }
+
+.corr-row { display: grid; grid-template-columns: minmax(180px, 1fr) minmax(160px, 220px) auto; gap: 10px; align-items: center; padding: 8px 0; border-top: 1px solid var(--line); }
+.corr-row select { width: 100%; }
+.corr-row button { white-space: nowrap; }
+.corr-msg { grid-column: 1 / -1; font-size: 13px; }
+.corr-msg:empty { display: none; }
+
+.model-card h3 { margin-top: 0; }
+.kv { display: grid; grid-template-columns: max-content 1fr; gap: 4px 14px; margin: 8px 0; }
+.kv dt { color: var(--muted); }
+.kv dd { margin: 0; }
+.frac { display: grid; grid-template-columns: 220px 1fr 56px; gap: 10px; align-items: center; margin: 6px 0; font-size: 13.5px; }
+.needs { border-left: 3px solid var(--warn); }
+
+@media (max-width: 800px) {
+  .corr-row { grid-template-columns: 1fr; }
+  .frac { grid-template-columns: 1fr 1fr 48px; }
+}
+.card details { margin: 4px 0 10px; }
+.card details > summary { cursor: pointer; color: var(--muted); }

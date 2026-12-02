@@ -186,7 +186,9 @@ def test_seed_dry_run_cli(capsys):
 def test_end_to_end_edit_hypothesis_stage_rerun_downstream_validate():
     store = InMemoryRunStore()
     o = Orchestrator(store, default_knowledge())
-    run = o.run(o.create_run(text=TEXT, run_id="e2e").id)
+    from knowledge_base.loader import load_examples
+    ex = next(e for e in load_examples() if e["id"] == "roller_strip_demo")
+    run = o.run(o.create_run(text=TEXT, run_id="e2e", parameters=ex["parameters"]).id)
     assert run.status == "done"
     hyp_stage = "hypothesis_generation"
     old = o.get_stage("e2e", hyp_stage).output
@@ -194,7 +196,7 @@ def test_end_to_end_edit_hypothesis_stage_rerun_downstream_validate():
     assert before_val["validations"]
 
     edited = json.loads(json.dumps(old))
-    edited["hypotheses"] = edited["hypotheses"][:1]
+    edited["hypotheses"] = [h for h in edited["hypotheses"] if h["experiment"]][:1]
     edited["hypotheses"][0]["statement"] = "Edited by the user: adding a buffer reduces thickness variance."
     r = o.edit_stage("e2e", hyp_stage, edited)
     # stale flags: edited stage stays done with source user, only later stages go stale

@@ -124,6 +124,12 @@ def _problem():
                                               Variable("width", "mm", value=50.0)])
 
 
+def _roller_parameters():
+    from experiments.models import parse_parameters
+    from knowledge_base.loader import load_examples
+    return parse_parameters(next(e for e in load_examples() if e["id"] == "roller_strip_demo")["parameters"])
+
+
 class FakeConcept:
     def __init__(self, t):
         self.concept_type, self.name, self.analog_name, self.id = t, f"concept {t}", "Analog", f"{t}:x"
@@ -139,7 +145,7 @@ def test_hypotheses_have_prediction_falsifier_and_six_categories():
 
 
 def test_validation_reproducible_and_caveat_labelled():
-    h = generate([FakeConcept("close_feedback_loop")], _problem())[0]
+    h = generate([FakeConcept("close_feedback_loop")], _problem(), parameters=_roller_parameters())[0]
     v1, v2 = validate(h), validate(h)
     assert v1.to_dict() == v2.to_dict()
     assert v1.outcome == "supported"
@@ -172,7 +178,7 @@ def test_unknown_concept_has_no_experiment():
 def test_memory_versioning_retrieval_and_persistence(tmp_path):
     m = MemoryStore()
     h = Hypothesis("h1", "s", "p", "f", category="robustness")
-    v = validate(generate([FakeConcept("close_feedback_loop")], _problem())[0])
+    v = validate(generate([FakeConcept("close_feedback_loop")], _problem(), parameters=_roller_parameters())[0])
     r1 = m.record_validation(h, v, "close_feedback_loop", {"domain": "x"})
     r2 = m.record_validation(h, v, "close_feedback_loop", {"domain": "x"})
     assert (r1["version"], r2["version"]) == (1, 2) and r1["evidence_level"] == "simulation"
