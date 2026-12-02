@@ -2,6 +2,34 @@
 
 ISOMORPH is a cross-domain structural reasoning platform. You describe a problem in plain language. The platform extracts its structure (components, relations, feedback, constraints), searches a curated knowledge base for systems in other domains with a similar structure, maps mechanisms across, derives candidate transformations and writes testable hypotheses. Hypotheses are simulated only when a model fitted to the problem's own parameters exists; otherwise the app says which model and parameters would be needed.
 
+## 60 second demo
+Needs Python 3.9+ and nothing else (no install, no network, no API key).
+1. `python3 ./isomorph doctor` confirms the setup (if the data directory is read-only, run `ISOMORPH_HOME=/tmp/isomorph python3 ./isomorph doctor`).
+2. `python3 ./isomorph serve` and open http://localhost:8765 (use the same `ISOMORPH_HOME` prefix if needed).
+3. On the home page click a worked example (strip rolling, water network, milk buffer or office heating). The run finishes in seconds.
+4. Look at: **Matches** (problem structure next to the analog from another domain, with the mapped element pairs and rejected pairs), **Hypotheses** (each with a provenance label), **Validation** (a simulation result only where a fitted model exists, otherwise "untested" and the parameters still needed), and **Progress** (what perception extracted and dropped).
+5. No browser: `python3 ./isomorph analyze "your problem text"` prints a report, and `python3 scripts/run_demo.py` runs the roller scenario offline.
+
+## For judges: what is real and what is not
+- **Real and run in this repo:** the whole zero-dependency app (stdlib HTTP server, SQLite, bundled UI, CLI), the structural engine, the 111 system knowledge base and the four simulation model families. `cd backend && python3 -m pytest tests -q -rs` gives 544 passed, 2 skipped. The bundled UI was checked in headless Chromium.
+- **Heuristic:** perception is keyword and pattern based (role accuracy 0.51 on an author-written held-out set), and match scores are heuristics. Several worked-example matches are weak and the app says so.
+- **Not independent or not verified:** all benchmark labels are author-written, citations in the knowledge base are unverified, simulation results are not real world evidence, and the FastAPI, Next.js, Postgres and Docker stack was never run. Everything is a hypothesis from structural analogy, not a proven result.
+
+## Built with Kiro
+The repo contains the Kiro workspace used for this project: nine spec folders in `.kiro/specs` (requirements, design and tasks for areas such as structural DNA engine, cross-domain discovery and hypothesis validation), seven steering files in `.kiro/steering` (architecture, coding conventions, data integrity, product vision, testing requirements and others) and six hooks in `.kiro/hooks` (for example `tests-on-change` runs the test suite when backend Python files are edited).
+
+## Get started
+```bash
+git clone https://github.com/kunalmalvi/isomorph.git
+cd isomorph
+python3 ./isomorph doctor
+python3 ./isomorph serve        # http://localhost:8765
+cd backend && python3 -m pytest tests -q -rs   # about 3.5 minutes
+```
+
+## License
+MIT, see [LICENSE](LICENSE).
+
 Everything it produces is a hypothesis from structural analogy. Nothing is proven, and simulation outcomes are not real world evidence. Every claim carries a provenance label: `source`, `computation`, `user` or `ai_hypothesis`.
 
 Default mode is deterministic and offline. No API key and no network are needed. Remote AI providers are optional and only used for the perception stage.

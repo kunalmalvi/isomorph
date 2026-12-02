@@ -26,6 +26,7 @@ def test_doctor_ok_and_broken(tmp_path, capsys):
     blocker.write_text("x")
     code, out, err = run(["doctor"], blocker / "sub", capsys)
     assert code == 1 and "[FAIL] data directory" in out and "failed" in err
+    assert "ISOMORPH_HOME" in out
 
 
 def test_doctor_flags_insecure_host(tmp_path, capsys):

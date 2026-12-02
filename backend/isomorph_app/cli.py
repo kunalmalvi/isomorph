@@ -200,7 +200,8 @@ def run_doctor(cfg: AppConfig) -> List[tuple]:
         add("data directory", "ok", f"{cfg.home} is writable")
         writable = True
     except OSError as e:
-        add("data directory", "fail", f"{cfg.home} is not usable: {e.strerror or e}")
+        add("data directory", "fail", f"{cfg.home} is not usable: {e.strerror or e}. "
+            "Set ISOMORPH_HOME (or pass --home) to a writable directory, for example ISOMORPH_HOME=/tmp/isomorph")
         writable = False
     if writable:
         try:

@@ -7,6 +7,7 @@ name = "isomorph"
 version = "0.4.0"
 description = "Cross-domain structural reasoning: find analogous systems in other domains and generate testable hypotheses. Zero runtime dependencies."
 readme = "README.md"
+license = { text = "MIT" }
 requires-python = ">=3.9"
 dependencies = []
 
