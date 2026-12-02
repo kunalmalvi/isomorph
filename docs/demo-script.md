@@ -18,7 +18,7 @@ python3 ./isomorph serve        # or ISOMORPH_HOME=/tmp/isomorph python3 ./isomo
 4. Open the hypotheses. Each has a provenance label (`source`, `computation`, `user` or `ai_hypothesis`).
 5. Open **Validation**. Point at the baseline versus proposed numbers, the share of paired samples that improved and the caveat that outcomes are simulation under stated assumptions. A hypothesis without a fitted model stays `untested` and names the parameters it needs. Add them in the **Parameters** tab to run it.
 6. Export the report as Markdown, or from the shell: `python3 ./isomorph analyze "your problem text"`.
-7. Optional: `python3 scripts/run_examples.py` runs all four examples offline and `python3 ./isomorph learn status` shows the self-improving loop (nothing is learned on the current data).
+7. Optional: `python3 scripts/run_examples.py` runs all four examples offline and `python3 ./isomorph learn status` shows the self-improving loop (nothing is learned on the current data). If the default data directory is read-only, prefix both commands with `ISOMORPH_HOME=/tmp/isomorph`.
 
 The older FastAPI and Next.js walkthrough (register, New Discovery, Discovery Universe, Transformation Studio, Hypothesis Arena) needs the full stack, which was never run, so it is not part of this demo.
 
