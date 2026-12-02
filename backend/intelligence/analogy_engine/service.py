@@ -21,6 +21,11 @@ from ..fingerprint import (compute_fingerprint, build_idf, vector_similarity, co
                            triple_patterns, semantic_embedding, Fingerprint)
 from ..mapping_engine import map_graphs, Mapping
 from ..domain_engine import DomainRegistry
+from .strength import classify_strength
+
+# A candidate that shares no anchored relationship with the problem (nothing maps across) is scored only on role
+# counts, shape, dynamics and constraint tags. Its total is multiplied by this factor.
+NO_ANCHOR_FACTOR = 0.85
 
 SEMANTIC_NOTE = ("Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, "
                  "not meaning, and is deliberately given a small weight.")
@@ -41,13 +46,16 @@ class Match:
     limitations: List[str] = field(default_factory=list)
     flags: List[str] = field(default_factory=list)
     stages: Dict[str, float] = field(default_factory=dict)
+    strength: str = ""
+    strength_reason: str = ""
 
     def to_dict(self) -> dict:
         return {"id": self.id, "system_id": self.system_id, "system_name": self.system_name, "domain": self.domain,
                 "score": self.score, "components": self.components, "domain_distance": self.domain_distance,
                 "same_domain": self.same_domain, "mapping": self.mapping.to_dict(),
                 "differences": self.differences, "limitations": self.limitations, "flags": self.flags,
-                "stages": self.stages}
+                "stages": self.stages,
+                "strength": self.strength, "strength_reason": self.strength_reason, "strength_provenance": "computation"}
 
 
 @dataclass
@@ -159,11 +167,15 @@ class AnalogyEngine:
             v = max(0.0, min(1.0, v))
             comps[k] = {"score": round(v, 6), "weight": w[k], "contribution": round(v * w[k], 6), "explanation": e}
             total += v * w[k]
+        if not mapping.node_pairs:
+            total *= NO_ANCHOR_FACTOR
         dist = self.domains.distance(query_domain, c.domain)
         m = Match(id=match_id or f"match-{c.id}", system_id=c.id, system_name=c.name, domain=c.domain,
                   score=round(total, 4), components=comps, domain_distance=dist,
                   same_domain=(query_domain == c.domain), mapping=mapping,
                   flags=f1 + f2 + ([] if mapping.node_pairs else ["no_anchored_mapping"]))
+        st = classify_strength(m.score, mapping.to_dict())
+        m.strength, m.strength_reason = st["strength"], st["strength_reason"]
         m.differences = self.differences(q, c, mapping)
         m.limitations = self.limitations(c, mapping, m)
         return m

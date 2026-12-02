@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
+from intelligence.analogy_engine.strength import MIN_NODE_COVERAGE, MIN_PAIRS, MIN_RELATIONS_KEPT
 from intelligence.fingerprint.service import FINGERPRINT_VERSION
 from intelligence.schemas import CONSTRAINT_TAGS, DYNAMICS_TAGS, ROLES
 
@@ -23,9 +24,10 @@ OUTCOMES = ("supported", "refuted", "inconclusive", "untested")
 # A top match is called weak for the home page's featured panel when its recorded mapping is thin. These are plain
 # reading thresholds on the stored mapping, not scores: under 30 percent of the problem's elements mapped, fewer than
 # two element pairs, or no relationship carried over.
-FEATURE_MIN_NODE_COVERAGE = 0.3
-FEATURE_MIN_PAIRS = 2
-FEATURE_MIN_RELATIONS_KEPT = 1
+# The constants live with the engine's strength label so both use one rule.
+FEATURE_MIN_NODE_COVERAGE = MIN_NODE_COVERAGE
+FEATURE_MIN_PAIRS = MIN_PAIRS
+FEATURE_MIN_RELATIONS_KEPT = MIN_RELATIONS_KEPT
 
 
 def fingerprint_schema() -> dict:

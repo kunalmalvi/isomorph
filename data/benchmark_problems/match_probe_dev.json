@@ -1,0 +1,490 @@
+{
+ "description": "Development probe set for match ranking (FEAT-003). 24 new everyday problems written as plain text with labelled acceptable analog systems from data/seed_knowledge, graded with docs/labelling-guide.md. Labels were written from the problem text and the system names and graphs, not from matcher output. Author labelled, no independent review, used for tuning. It is small and the labels are one author's judgement, so it is a development probe, not an accuracy estimate. Not related to the frozen held-out set.",
+ "split": "match_probe_dev",
+ "label_status": "author_labelled",
+ "independent_review": "none",
+ "use": "tuning",
+ "query_domain_note": "Each item declares the domain the problem is set in. The evaluation forces it as the query domain and applies the cross-domain filter as `analyze` does, so no label is in the query domain.",
+ "grades": {
+  "2": "strong analog",
+  "1": "partial analog"
+ },
+ "items": [
+  {
+   "id": "mp_cafe_line",
+   "title": "Morning coffee line",
+   "text": "One barista makes every drink. At the morning rush customers arrive faster than she can serve them, the line grows out the door, and some people give up and leave.",
+   "domain": "logistics",
+   "labels": [
+    {
+     "system_id": "math_mm1_queue",
+     "grade": 2
+    },
+    {
+     "system_id": "trans_toll_plaza_queue",
+     "grade": 2
+    },
+    {
+     "system_id": "trans_airport_runway",
+     "grade": 2
+    },
+    {
+     "system_id": "trans_signal_cycle_queue",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_fridge",
+   "title": "Refrigerator compressor",
+   "text": "A refrigerator compressor switches on when a sensor reads above the set temperature and switches off once it has cooled below it. Opening the door lets warm air in and the compressor runs longer.",
+   "domain": "energy_systems",
+   "labels": [
+    {
+     "system_id": "me_room_thermostat",
+     "grade": 2
+    },
+    {
+     "system_id": "bio_thermoregulation",
+     "grade": 2
+    },
+    {
+     "system_id": "math_pid_control",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_household_savings",
+   "title": "Household savings",
+   "text": "A family's savings grow with income and shrink with spending. When savings are low the family cuts spending, and when they are high they spend more freely, so savings stay near a comfortable level.",
+   "domain": "economics",
+   "labels": [
+    {
+     "system_id": "bio_glucose_homeostasis",
+     "grade": 2
+    },
+    {
+     "system_id": "bio_calcium_homeostasis",
+     "grade": 2
+    },
+    {
+     "system_id": "me_float_valve_cistern",
+     "grade": 1
+    },
+    {
+     "system_id": "energy_battery_soc",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_rumour",
+   "title": "Rumour in a school",
+   "text": "A rumour starts with a few students. Each student who has heard it tells classmates who have not, and students lose interest after a few days and stop telling it.",
+   "domain": "computer_science",
+   "labels": [
+    {
+     "system_id": "math_sir_epidemic",
+     "grade": 2
+    },
+    {
+     "system_id": "eco_wildlife_disease_sir",
+     "grade": 2
+    },
+    {
+     "system_id": "chem_autocatalysis",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_grill_station",
+   "title": "Restaurant grill station",
+   "text": "Orders pass from the waiters to a single grill station and then to the pass. The grill is the slowest step, so tickets pile up in front of it while the other stations stand idle.",
+   "domain": "economics",
+   "labels": [
+    {
+     "system_id": "trans_highway_bottleneck",
+     "grade": 2
+    },
+    {
+     "system_id": "math_max_flow_network",
+     "grade": 2
+    },
+    {
+     "system_id": "math_mm1_queue",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_bathtub",
+   "title": "Bathtub with open drain",
+   "text": "A bath fills from the tap while water leaves through the drain. The deeper the water, the faster it drains, so the level settles where inflow equals outflow.",
+   "domain": "mechanical_engineering",
+   "labels": [
+    {
+     "system_id": "phys_rc_charging",
+     "grade": 2
+    },
+    {
+     "system_id": "energy_thermal_storage_tank",
+     "grade": 1
+    },
+    {
+     "system_id": "eco_carbon_box_model",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_freelancer",
+   "title": "Freelancer boom and bust",
+   "text": "When a freelancer is busy she has no time to look for new clients. A few weeks later the work finishes and the pipeline is empty, so she prospects hard, and weeks after that she is overloaded again.",
+   "domain": "economics",
+   "labels": [
+    {
+     "system_id": "eco_predator_prey",
+     "grade": 2
+    },
+    {
+     "system_id": "chem_oregonator",
+     "grade": 1
+    },
+    {
+     "system_id": "math_van_der_pol",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_yeast_jar",
+   "title": "Yeast in a jar",
+   "text": "A yeast culture doubles every hour at first, then slows as the jar runs low on sugar and fills with waste, and finally levels off at a fixed size.",
+   "domain": "chemistry",
+   "labels": [
+    {
+     "system_id": "math_logistic_growth",
+     "grade": 2
+    },
+    {
+     "system_id": "econ_solow_accumulation",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_pantry_rice",
+   "title": "Pantry restock",
+   "text": "A family orders more rice when the pantry drops to two bags. Delivery takes three days and a bag lasts about five days, and an extra bag is kept in case delivery is late.",
+   "domain": "economics",
+   "labels": [
+    {
+     "system_id": "log_reorder_point_inventory",
+     "grade": 2
+    },
+    {
+     "system_id": "log_safety_stock",
+     "grade": 2
+    },
+    {
+     "system_id": "cs_cache_hierarchy",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_gutter",
+   "title": "House gutter overflow",
+   "text": "During a storm the roof gutter fills with rainwater. A slot in the gutter edge lets the extra water spill over once the gutter is nearly full, which protects the downpipe.",
+   "domain": "architecture",
+   "labels": [
+    {
+     "system_id": "me_pressure_relief_valve",
+     "grade": 2
+    },
+    {
+     "system_id": "cs_circuit_breaker",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_emergency_room",
+   "title": "Emergency room beds",
+   "text": "Patients arrive at an emergency room at random. Three doctors treat them. When every bed is full, ambulances wait outside and later arrivals wait longer.",
+   "domain": "biology",
+   "labels": [
+    {
+     "system_id": "math_mm1_queue",
+     "grade": 2
+    },
+    {
+     "system_id": "trans_airport_runway",
+     "grade": 2
+    },
+    {
+     "system_id": "trans_toll_plaza_queue",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_house_wall",
+   "title": "Heat leaking from a house",
+   "text": "Heat leaks from the warm house through the wall to the cold air outside. A thicker layer of insulation slows the leak, and the wall stores some heat.",
+   "domain": "architecture",
+   "labels": [
+    {
+     "system_id": "phys_thermal_wall",
+     "grade": 2
+    },
+    {
+     "system_id": "phys_rc_charging",
+     "grade": 1
+    },
+    {
+     "system_id": "phys_resistor_network",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_corridor_crowd",
+   "title": "Crowd in a corridor",
+   "text": "In a narrow corridor one pedestrian slows down, the person behind brakes harder, and a stop-and-go wave moves backward through the crowd even though nobody is blocked.",
+   "domain": "architecture",
+   "labels": [
+    {
+     "system_id": "trans_nagel_jam",
+     "grade": 2
+    },
+    {
+     "system_id": "trans_bus_bunching",
+     "grade": 1
+    },
+    {
+     "system_id": "trans_highway_bottleneck",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_pasture",
+   "title": "Shared pasture",
+   "text": "Farmers share one pasture. Each farmer gains alone from adding another cow, but the grass is grazed bare for everyone, and all herds shrink in the end.",
+   "domain": "biology",
+   "labels": [
+    {
+     "system_id": "econ_commons_depletion",
+     "grade": 2
+    },
+    {
+     "system_id": "eco_fishery_harvest",
+     "grade": 2
+    },
+    {
+     "system_id": "eco_lake_eutrophication",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_retry_storm",
+   "title": "Retry storm",
+   "text": "A web service starts failing under load. Clients retry immediately, which adds more load, which causes more failures and more retries until the service collapses.",
+   "domain": "computer_science",
+   "labels": [
+    {
+     "system_id": "chem_autocatalysis",
+     "grade": 1
+    },
+    {
+     "system_id": "energy_reactor_reactivity",
+     "grade": 1
+    },
+    {
+     "system_id": "trans_nagel_jam",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_club_door",
+   "title": "Club door count",
+   "text": "A club lets guests in only while it has spare room. The door staff watch a counter of people inside and admit one person for each person who leaves.",
+   "domain": "architecture",
+   "labels": [
+    {
+     "system_id": "log_conwip",
+     "grade": 2
+    },
+    {
+     "system_id": "cs_bounded_buffer",
+     "grade": 2
+    },
+    {
+     "system_id": "energy_battery_soc",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_pressure_cooker",
+   "title": "Pressure cooker valve",
+   "text": "Steam builds up in a pressure cooker as it heats. A weighted valve lifts and lets steam out when the pressure passes a set limit, and drops back when it falls.",
+   "domain": "chemistry",
+   "labels": [
+    {
+     "system_id": "me_pressure_relief_valve",
+     "grade": 2
+    },
+    {
+     "system_id": "me_hydraulic_press",
+     "grade": 1
+    },
+    {
+     "system_id": "cs_circuit_breaker",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_cruise_control",
+   "title": "Car cruise control",
+   "text": "The car measures its speed, compares it with the set speed, and adds or cuts throttle. On a hill the speed drops until the controller opens the throttle further.",
+   "domain": "transportation",
+   "labels": [
+    {
+     "system_id": "math_pid_control",
+     "grade": 2
+    },
+    {
+     "system_id": "me_centrifugal_governor",
+     "grade": 2
+    },
+    {
+     "system_id": "me_room_thermostat",
+     "grade": 1
+    },
+    {
+     "system_id": "bio_thermoregulation",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_bakery_orders",
+   "title": "Bakery chain orders",
+   "text": "Small changes in customer orders at the shops lead to larger orders from the regional depot and much larger swings in orders to the central bakery.",
+   "domain": "economics",
+   "labels": [
+    {
+     "system_id": "log_supply_chain_bullwhip",
+     "grade": 2
+    },
+    {
+     "system_id": "trans_bus_bunching",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_sprinkler",
+   "title": "Garden sprinkler",
+   "text": "A soil moisture probe tells a controller to open the sprinkler valve when the soil is dry and to close it when the soil is wet.",
+   "domain": "ecology",
+   "labels": [
+    {
+     "system_id": "me_room_thermostat",
+     "grade": 2
+    },
+    {
+     "system_id": "me_float_valve_cistern",
+     "grade": 2
+    },
+    {
+     "system_id": "bio_thermoregulation",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_town_reservoir",
+   "title": "Town reservoir",
+   "text": "A town reservoir is fed by a river and drained by households. When the level falls below a mark the council restricts water use, and lifts the limit when the level recovers.",
+   "domain": "economics",
+   "labels": [
+    {
+     "system_id": "me_float_valve_cistern",
+     "grade": 2
+    },
+    {
+     "system_id": "bio_glucose_homeostasis",
+     "grade": 1
+    },
+    {
+     "system_id": "energy_battery_soc",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_shop_regulars",
+   "title": "Shop regulars and prices",
+   "text": "Regular customers drift away when prices rise past a point, and do not come back until prices fall well below that point, so the shop's custom flips between two states.",
+   "domain": "economics",
+   "labels": [
+    {
+     "system_id": "math_saddle_node_switch",
+     "grade": 2
+    },
+    {
+     "system_id": "eco_lake_eutrophication",
+     "grade": 2
+    },
+    {
+     "system_id": "me_room_thermostat",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_metronomes",
+   "title": "Metronomes on a board",
+   "text": "Two metronomes stand on a loose board that can roll. Starting out of step, they slowly fall into step because the board carries a little motion from one to the other.",
+   "domain": "mechanical_engineering",
+   "labels": [
+    {
+     "system_id": "phys_coupled_pendulum_sync",
+     "grade": 2
+    },
+    {
+     "system_id": "math_van_der_pol",
+     "grade": 1
+    }
+   ]
+  },
+  {
+   "id": "mp_card_debt",
+   "title": "Credit card debt",
+   "text": "An unpaid card balance accrues interest, which raises the balance, which accrues more interest, so the debt grows faster the larger it gets.",
+   "domain": "economics",
+   "labels": [
+    {
+     "system_id": "chem_autocatalysis",
+     "grade": 2
+    },
+    {
+     "system_id": "chem_cstr_thermal_runaway",
+     "grade": 1
+    },
+    {
+     "system_id": "energy_reactor_reactivity",
+     "grade": 1
+    }
+   ]
+  }
+ ]
+}

@@ -5,7 +5,8 @@
   "heldout_retrieval": {"hit_at_1_strong": 0.95, "hit_at_3_strong": 1.0, "mrr_strong": 0.975, "ndcg_at_10": 0.832},
   "heldout_perception": {"detection_recall": 0.961, "detection_precision": 0.54, "role_accuracy": 0.509, "precision_when_assigned": 0.841},
   "perception_dev": {"strict_recall": 0.746, "lenient_recall": 0.804, "precision": 0.911, "domain_exact": 0.881, "domain_acceptable": 0.904},
-  "perception_roles_dev": {"detection_recall": 0.797, "role_accuracy": 0.404, "precision_when_assigned": 0.751}
+  "perception_roles_dev": {"detection_recall": 0.797, "role_accuracy": 0.404, "precision_when_assigned": 0.751},
+  "match_probe_dev": {"hit_at_1": 0.083, "hit_at_3": 0.25, "mrr": 0.19}
  },
  "ceilings": {
   "heldout_retrieval": {"lookalike_beats_best_strong": 0},
