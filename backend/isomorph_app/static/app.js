@@ -6,7 +6,7 @@ import {
   filterSystems, mergeHypotheses, parseRoute, LEARNING_LIMITS, gateRows, versionStatusText, correctableEntities, learnableTerm,
   PARAM_KINDS, PARAM_CONFIDENCES, PARAM_LIMITS, KIND_TEXT, specIndex, validateRecordRow, validateNetwork, formToParameters,
   parametersToForm, missingParameters, addMissingRows, provenanceText,
-  domainInfo, glyphFromFingerprint, glyphGeometry, glyphText, layoutIsomorphism, placeLabels, groupShared, findingSegments,
+  domainInfo, glyphFromFingerprint, glyphGeometry, glyphText, layoutIsomorphism, placeLabels, groupShared, findingSegments, domainNoteText, featuredHeading, decisionRows,
   STAGE_SHORT, DOMAINS,
 } from "./lib.js";
 
@@ -168,7 +168,8 @@ function isoView(problem, analog, mapping, info, opts = {}) {
       : h("p", { class: "muted", text: "No element pairs were recorded." }));
   return h("figure", { class: "iso m0" },
     h("figcaption", { class: "iso-head" },
-      h("div", {}, h("span", { class: "eyebrow", text: info.problemTitle || "Your problem" }), domainChip(info.problemDomain)),
+      h("div", {}, h("span", { class: "eyebrow", text: info.problemTitle || "Your problem" }), domainChip(info.problemDomain),
+        info.domainNote ? h("span", { class: "dnote", text: info.domainNote }) : null),
       h("div", { class: "mid num", text: g.pairs + " pairs · " + g.preserved + "/" + g.problemEdges + " relations kept" }),
       h("div", { class: "right" }, h("b", { text: info.analogName }), domainChip(info.analogDomain))),
     el,
@@ -342,14 +343,18 @@ async function viewHome() {
     clear(hero);
     if (f) {
       const href = "#/run/" + encodeURIComponent(f.run_id) + "/matches";
+      const fh = featuredHeading(f);
+      const latest = f.selection && f.selection.latest;
       append(hero, [
         h("div", {},
-          h("p", { class: "eyebrow", text: "Latest finding" }),
+          h("p", { class: "eyebrow", text: fh.eyebrow }),
           h("h1", { id: "hero-h", text: f.title }),
           h("p", { class: "finding" }, segments(findingSegments(f.summary))),
+          fh.note ? h("p", { class: "notice warn feature-note", "data-feature-kind": f.selection.kind, text: fh.note }) : null,
+          latest && latest.run_id !== f.run_id ? h("p", { class: "muted" }, h("a", { href: "#/run/" + encodeURIComponent(latest.run_id) + "/matches", text: "Open the newest investigation anyway" })) : null,
           h("div", { class: "hero-actions" }, h("a", { class: "btn primary", href, text: "Open this investigation" }), h("a", { class: "btn", href: "#/new", text: "Describe a new problem" }))),
         isoView(f.problem_graph, f.analog_graph, f.match.mapping,
-          { problemDomain: f.query_domain, analogDomain: f.match.domain, analogName: f.match.system_name, problemTitle: "Your problem" }, { animate: true, uid: "hero", maxUnmapped: 5, width: hero.clientWidth * 0.58 || window.innerWidth })]);
+          { problemDomain: f.query_domain, domainNote: domainNoteText(f.domain), analogDomain: f.match.domain, analogName: f.match.system_name, problemTitle: "Your problem" }, { animate: true, uid: "hero", maxUnmapped: 5, width: hero.clientWidth * 0.58 || window.innerWidth })]);
     } else {
       append(hero, [
         h("div", {},
@@ -393,6 +398,7 @@ async function viewHome() {
         h("div", {}, h("div", { class: "rt", text: r.title }),
           h("div", { class: "rmeta" }, pill((active ? r.stages_done + "/" + r.stages_total + " " : "") + r.status, statusTone(r.status)),
             r.query_domain ? domainChip(r.query_domain, false) : null,
+            domainNoteText(r.domain) ? h("span", { class: "dnote", title: domainNoteText(r.domain), text: "domain uncertain" }) : null,
             r.outcomes ? h("span", { class: "num" }, ["supported", "refuted", "inconclusive", "untested"].filter((o) => r.outcomes[o]).map((o) =>
               h("span", { class: "oc " + OUTCOME_TONE[o], title: r.outcomes[o] + " " + o }, symIcon(o), h("span", { class: "vh", text: " " + o + " " }), String(r.outcomes[o])))) : null,
             h("span", { title: fmtTime(r.created_at), text: relTime(r.created_at) }))),
@@ -753,6 +759,7 @@ async function viewRun(r) {
     const dna = rn.stages.find((x) => x.name === "structural_dna");
     const ext = rn.stages.find((x) => x.name === "structural_extraction");
     const qd = ext && ext.status === "done" ? ext.output.query_domain : null;
+    const qdNote = ext && ext.status === "done" ? domainNoteText(ext.output.domain_detection) : null;
     const glyph = dna && dna.status === "done" && schema ? glyphFromFingerprint(dna.output.fingerprint, ext && ext.output ? ext.output.model.metrics : null, schema) : null;
     const mOut = stageOut("structural_matching"), hOut = stageOut("hypothesis_generation");
     const counts = { matches: mOut ? (mOut.matches || []).length : null, hypotheses: hOut ? (hOut.hypotheses || []).length : null };
@@ -763,6 +770,7 @@ async function viewRun(r) {
         h("div", {},
           h("h1", { text: runTitle(rn) }),
           h("div", { class: "meta" }, pill(rn.status, statusTone(rn.status)), qd ? domainChip(qd) : null,
+            qdNote ? h("span", { class: "dnote", id: "domain-note", text: qdNote }) : null,
             h("span", { title: fmtTime(rn.created_at), text: "started " + relTime(rn.created_at) }), h("span", { class: "mono", title: "investigation id", text: rn.id.slice(0, 8) })),
           h("p", { class: "finding", id: "finding" }, segments(findingSegments(facts)))),
         h("div", { class: "row" },
@@ -863,6 +871,18 @@ async function tabProgress(body, state, ctx) {
       h("span", { class: "row" }, st.status === "done" ? provLabel(st.source) : null, pill(st.status, tone)));
   })), h("p", { class: "hint", text: "Select a stage here or in the rail above to read, edit or rerun its stored output." }));
   await entityCorrections(body, state, ctx);
+  entityDecisions(body, ctx);
+}
+
+// Every candidate element that perception dropped or merged, with the rule and the reason, so the step can be checked.
+function entityDecisions(body, ctx) {
+  const rows = decisionRows(ctx.stageOut("perception"));
+  if (!rows.length) return;
+  body.append(h("details", { class: "card mt16 decisions" },
+    h("summary", {}, h("b", { text: "Candidates perception dropped or merged" }), h("span", { class: "muted", text: " (" + rows.length + ")" })),
+    h("p", { class: "muted", text: "Phrases that looked like elements but were not kept as separate elements. Edit the structure in the Read stage if one of these is wrong." }),
+    h("ul", { class: "plain" }, rows.map((r) => h("li", {}, h("b", { class: "mono", text: r.candidate }), " ", pill(r.text, r.action === "merged" ? "run" : "mute"), " ",
+      h("span", { class: "muted", text: r.rule + ": " + r.reason }))))));
 }
 
 // Role correction on perceived entities whose role is a guess or unknown. Each correction is evidence for the learning loop.
@@ -943,7 +963,7 @@ function matchCard(m, rank, ctx, open) {
       const sys = await loadSystem(m.system_id);
       clear(isoBox);
       if (!ext) return isoBox.append(notice("The problem structure is not available (structural extraction has not finished).", "warn"));
-      isoBox.append(isoView(ext.model.graph, sys.graph, mp, { problemDomain: ext.query_domain, analogDomain: m.domain, analogName: m.system_name }, { animate: true, uid: "m" + rank }));
+      isoBox.append(isoView(ext.model.graph, sys.graph, mp, { problemDomain: ext.query_domain, domainNote: domainNoteText(ext.domain_detection), analogDomain: m.domain, analogName: m.system_name }, { animate: true, uid: "m" + rank }));
     } catch (e) { loaded = false; clear(isoBox); isoBox.append(notice("Could not load the analog's structure: " + e.message, "bad")); }
   }
   const lists = [

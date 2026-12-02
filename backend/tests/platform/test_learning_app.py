@@ -31,7 +31,8 @@ def test_end_to_end_loop_over_http_and_rollback(tmp_path):
 
         r1, run1 = discover(c, TEXT)
         z, out1 = node(run1, "zorblat")
-        assert z["role"] is None  # unknown before learning
+        # before learning only the weak linking-verb guess applies ('the zorblat supplies the tank'), never a learned role
+        assert z["role"] != "transformer" and z["attrs"].get("role_source") in (None, "context")
         assert out1["learned_version"] == "v0"
         r2, run2 = discover(c, TEXT2)
 
@@ -63,12 +64,13 @@ def test_end_to_end_loop_over_http_and_rollback(tmp_path):
         assert vs["items"][1]["gate"]["accepted"] is True
         assert [e["action"] for e in vs["audit"]] == ["propose", "accept"]
 
-        # rollback returns to unknown
+        # rollback returns to the unlearned behaviour
         st, rb = c.call("POST", "/api/v1/learning/rollback", {})
         assert st == 200 and rb["active"] == "v0"
         r4, run4 = discover(c, TEXT)
         z, out4 = node(run4, "zorblat")
-        assert z["role"] is None and out4["learned_version"] == "v0"
+        assert z["role"] != "transformer" and z["attrs"].get("role_source") in (None, "context")
+        assert out4["learned_version"] == "v0"
         # nothing earlier to roll back to now
         st, err = c.call("POST", "/api/v1/learning/rollback", {})
         assert st == 422 and err["error"]["code"]
@@ -186,7 +188,7 @@ def test_rejected_cycle_leaves_active_version_unchanged(tmp_path, monkeypatch):
         assert s["active"]["id"] == "v0" and s["last_gate"]["status"] == "rejected"
         # the next run still sees an unknown word
         _, run = discover(c, TEXT)
-        assert node(run, "zorblat")[0]["role"] is None
+        assert node(run, "zorblat")[0]["attrs"].get("role_source") in (None, "context")
         # repeated cycle on unchanged evidence does not store another rejected version
         assert s["pending"]["would_change"] is False and s["pending"]["already_rejected"] is True
         st, again = c.call("POST", "/api/v1/learning/cycle", {})

@@ -40,7 +40,7 @@ def evaluate(overlay=None, overlay_version=None, perceive=None, problem_ids=None
     """perceive(text, problem_id) -> PerceptionResult overrides the deterministic perception (used by the AI harness)."""
     data = json.load(open(DATA))
     gold_total = detected = correct = assigned = assigned_correct = 0
-    perceived_total = perceived_with_role = 0
+    perceived_total = perceived_with_role = perceived_matching_gold = 0
     misses = []
     probs = [p for p in data["problems"] if problem_ids is None or p["id"] in problem_ids]
     for prob in probs:
@@ -50,6 +50,10 @@ def evaluate(overlay=None, overlay_version=None, perceive=None, problem_ids=None
         nodes = list(res.problem.graph.nodes)
         perceived_total += len(nodes)
         perceived_with_role += sum(1 for n in nodes if n.role is not None)
+        gold_words = [[_sing(w) for w in g["phrase"].lower().split()] for g in prob["entities"]]
+        for n in nodes:
+            words = [_sing(w) for w in (n.span or n.label).lower().split()]
+            perceived_matching_gold += any(words == gw or (words and words[-1] == gw[-1]) for gw in gold_words)
         for g in prob["entities"]:
             gold_total += 1
             n = _match(g["phrase"], nodes)
@@ -72,4 +76,7 @@ def evaluate(overlay=None, overlay_version=None, perceive=None, problem_ids=None
         "role_accuracy": round(correct / gold_total, 4),
         "precision_when_assigned": round(assigned_correct / assigned, 4) if assigned else None,
         "perceived_entities": perceived_total,
+        # perceived elements that match a gold entity (same words or same head word). The held-out labels are NOT an
+        # exhaustive list of elements, so this is a lower bound on precision, not precision.
+        "detection_precision": round(perceived_matching_gold / max(perceived_total, 1), 4),
     }, misses

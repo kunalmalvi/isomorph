@@ -39,7 +39,7 @@ from .run_store import RunRecord, RunStore, StageRecord
 STAGES = ("perception", "structural_extraction", "structural_dna", "cross_domain_search", "structural_matching",
           "mechanism_mapping", "transformation", "hypothesis_generation", "validation")
 
-DEFAULT_CONFIG = {"weights": None, "threshold": 0.0, "top_k": 10, "mapping_k": 5, "cross_domain_only": True,
+DEFAULT_CONFIG = {"weights": None, "threshold": 0.0, "top_k": 10, "mapping_k": 10, "cross_domain_only": True,
                   "query_domain": None, "seeds": 20, "concept_overrides": None, "experiment_context": None,
                   "provider": "local", "ai_perception": None}
 
@@ -397,10 +397,16 @@ class Orchestrator:
 
     def _extraction(self, run, ctx):
         problem = self._problem(ctx)
-        qd = run.config.get("query_domain") or self.kb.registry.detect_domain(problem.statement + " " + problem.title)
+        text = problem.statement + " " + problem.title
+        detection = self.kb.registry.domain_detection(text)
+        forced = run.config.get("query_domain")
+        if forced:
+            detection = dict(detection, forced=forced, note=f"set by the run configuration to {forced}; "
+                                                           f"detection alone gave {detection['domain']} ({detection['note']})")
+        qd = forced or detection["domain"]
         model = build_model(problem, qd)
-        return {"query_domain": qd, "model": model.to_dict(), "text": model.text,
-                "domain_candidates": self.kb.registry.classify_text(problem.statement + " " + problem.title)}, "computation"
+        return {"query_domain": qd, "domain_detection": detection, "model": model.to_dict(), "text": model.text,
+                "domain_candidates": self.kb.registry.classify_text(text)}, "computation"
 
     def _dna(self, run, ctx):
         model = _model_from_output(ctx["structural_extraction"])

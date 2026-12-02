@@ -18,6 +18,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List, Optional, Tuple
 
 from ..schemas import Problem, Graph, Node, Edge, Constraint, Variable, Provenance, ROLES
+from .. import lexical
 
 ROLE_LEXICON: Dict[str, List[str]] = {
     "source": ["supply", "source", "feed", "inflow", "inlet", "input", "supplier", "mains", "raw material", "sun", "fuel"],
@@ -98,7 +99,22 @@ NP_STOP = {"is", "are", "was", "were", "be", "been", "must", "should", "can", "m
            "of", "in", "on", "at", "by", "for", "with", "from", "and", "or", "but", "so", "as", "than", "then", "that",
            "which", "when", "while", "where", "if", "goal", "number", "thing", "way", "hour", "time", "day", "problem",
            "amount", "rest", "one", "other", "all", "some", "many", "most", "more", "less", "each", "every", "same",
-           "company", "people", "case", "part", "kind", "type", "lot", "end", "start"}
+           "company", "people", "case", "part", "kind", "type", "lot", "end", "start", "aim", "objective",
+           # time and unit nouns: a measure, never an element
+           "second", "seconds", "minute", "minutes", "hours", "days", "week", "weeks", "month", "months", "year",
+           "years", "decade", "morning", "evening", "today", "tomorrow", "percent", "degree", "degrees", "monday",
+           "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"}
+# Closed-class words (prepositions, pronouns, conjunctions, auxiliaries, quantifiers, number words, common adverbs) can
+# never be part of an element's name, so they end a noun phrase. See intelligence/lexical.py.
+NP_STOP = NP_STOP | set(lexical.FUNCTION_WORDS)
+# Words that may open a noun phrase: determiners, quantifiers and number words ('each main', 'three towns').
+NP_STARTERS = DETERMINERS | lexical.DETERMINERS | lexical.QUANTIFIERS | lexical.NUMBER_WORDS
+# Tokens that may stand right before a modifier + lexicon head compound ('through branch mains', 'and gas turbine').
+# 'to' is left out: without a determiner after it, the next word is usually an infinitive ('to heat water').
+COMPOUND_LEFT = NP_STARTERS | (lexical.PREPOSITIONS - {"to"}) | {"and", "or"}
+SINGULAR_STARTERS = frozenset("a an each every this that another one".split())
+# Head nouns that name an event or state of the element before them ('a pump failure' is about the pump).
+EVENT_HEADS = frozenset("failure fault outage breakdown malfunction shutdown stoppage rupture".split())
 QUANTITIES = ["width", "thickness", "length", "force", "speed", "temperature", "pressure", "flow", "rate", "reduction",
               "capacity", "load", "demand", "cost", "time", "voltage", "current", "mass", "diameter", "height",
               "variation", "tolerance", "number", "budget", "power", "radius", "stock", "price", "throughput", "latency", "area"]
@@ -126,6 +142,7 @@ class PerceptionResult:
     unknowns: List[str] = field(default_factory=list)
     clarification_questions: List[str] = field(default_factory=list)
     flags: List[str] = field(default_factory=list)
+    entity_decisions: List[dict] = field(default_factory=list)
     limitations: str = LIMITATIONS
     available: bool = True
 
@@ -133,7 +150,7 @@ class PerceptionResult:
         return {"problem": self.problem.to_dict(), "facts": self.facts, "inferences": self.inferences,
                 "assumptions": self.assumptions, "unknowns": self.unknowns,
                 "clarification_questions": self.clarification_questions, "flags": self.flags,
-                "limitations": self.limitations, "available": self.available}
+                "entity_decisions": self.entity_decisions, "limitations": self.limitations, "available": self.available}
 
 
 def _slug(s: str) -> str:
@@ -188,23 +205,24 @@ def _verb_stem(tok: str) -> Optional[str]:
             cands.append(t[: -len(suf)])
             if suf in ("ing", "ed", "es", "d"):
                 cands.append(t[: -len(suf)] + "e")
+    if t.endswith(("ies", "ied")) and len(t) > 4:
+        cands.append(t[:-3] + "y")  # supplies, carried
     for c in cands:
         if c in VERB_CUES:
             return c
-    if t.endswith("ting") and t[:-4] in ("se", "se"):
-        return None
     return None
 
 
 # ------------------------------------------------------------------ role resolution beyond the lexicon
 # Each mechanism below is an INFERENCE with its own lower confidence and a recorded source; none is a stated fact.
 ROLE_SOURCE_CONFIDENCE = {"lexicon": 0.7, "head_noun": 0.5, "morphology": 0.45, "knowledge_index": 0.35,
-                          "context": 0.25, "ai_provider": 0.4, "learned": 0.6}
+                          "context": 0.25, "modifier": 0.25, "ai_provider": 0.4, "learned": 0.6}
 ROLE_SOURCE_TEXT = {
     "head_noun": "the last word of the phrase matches a lexicon or synonym term",
     "morphology": "a hyphenated part or compound tail matches a lexicon or synonym term",
     "knowledge_index": "word overlap with role-labelled entities in the seed knowledge base",
     "context": "the verb that links it to other entities",
+    "modifier": "the first word of the phrase is a lexicon term; the head noun is unknown, so the role is a weak guess",
     "learned": "a term confirmed by repeated user role corrections in the active learned config",
     "ai_provider": "classification by the configured AI provider (a hypothesis)",
 }
@@ -409,12 +427,70 @@ def _entities_in(tokens: List[Tuple[str, int, int]]) -> List[dict]:
     return _add_unknown_nouns(tokens, found)
 
 
+def _tokenize(sent: str, base: int) -> List[tuple]:
+    """(word, start, end, punct_before) tuples; punct_before is True when punctuation separates the word from the
+    previous one ('water, heat'), so no noun phrase is built across it."""
+    out, prev = [], 0
+    for m in re.finditer(r"[A-Za-z][A-Za-z\-']*", sent):
+        out.append((m.group(0), base + m.start(), base + m.end(), bool(sent[prev:m.start()].strip())))
+        prev = m.end()
+    return out
+
+
+def _joined(tokens, j) -> bool:
+    """Token j directly continues token j-1 (no punctuation between them)."""
+    return 0 < j < len(tokens) and not (len(tokens[j]) > 3 and tokens[j][3])
+
+
+def _plural_looking(w: str) -> bool:
+    """Ends in a plural or third-person -s ('pumps', 'rises'); 'gas', 'glass', 'bus', 'axis' do not count."""
+    w = w.lower()
+    return w.endswith("s") and not w.endswith(("ss", "us", "is", "as", "ys")) and len(w) > 3
+
+
+def _participle(w: str) -> bool:
+    """-ed form ('rated', 'filtered'). A participle can modify a noun but is never an element's head noun.
+    Words ending in -eed, -bed or -shed ('feed', 'seabed', 'shed') are not treated as participles."""
+    w = w.lower()
+    return w.endswith("ed") and len(w) > 4 and not w.endswith(("eed", "bed", "shed"))
+
+
+def _verb_like(w: str) -> bool:
+    """A relation verb cue, or a frequent verb from lexical.COMMON_VERBS in base, -s, -ed or -ing form."""
+    if _verb_stem(w) is not None:
+        return True
+    t = w.lower()
+    forms = {t, t[:-3] + "y" if t.endswith(("ies", "ied")) else t, t[:-1] if t.endswith("s") else t, t[:-2] if t.endswith("es") else t, t[:-1] if t.endswith("d") else t,
+             t[:-2] if t.endswith("ed") else t, t[:-3] if t.endswith("ing") else t, t[:-3] + "e" if t.endswith("ing") else t}
+    return bool(forms & lexical.COMMON_VERBS) or t in lexical.IRREGULAR_VERB_FORMS
+
+
+def _modifier_word(tokens, j, taken) -> bool:
+    """A word that can stand before a head noun: a plain word, or an -ing / -ed form used as a modifier
+    ('cooling jacket', 'drinking water', 'stirred reactor')."""
+    if _plain_word(tokens, j, taken):
+        return True
+    if j < 0 or j >= len(tokens) or j in taken:
+        return False
+    w = tokens[j][0].lower()
+    return (w.endswith("ing") or _participle(w)) and len(w) > 5 and w not in NP_STOP and _verb_stem(w) is None
+
+
+def _lexicon_modifier(tokens, j, found, head) -> bool:
+    """Token j is a single-word lexicon element directly before the lexicon head `head` ('battery' in 'the battery
+    inverter'). Noun-noun compounds in English are head-final, so it is a modifier of the head."""
+    w = tokens[j][0].lower()
+    if _verb_stem(w) is not None or _plural_looking(w) or w in NP_STOP:
+        return False
+    return any(x is not head and x["start_tok"] == j and x["end_tok"] == j and x["role"] is not None for x in found)
+
+
 def _plain_word(tokens, j, taken) -> bool:
-    if j >= len(tokens) or j in taken:
+    if j < 0 or j >= len(tokens) or j in taken:
         return False
     w = tokens[j][0].lower()
     return not (w in NP_STOP or w in DETERMINERS or w in QUANTITIES or _verb_stem(w) is not None or w in LEXICON
-                or w.endswith(("ing", "ly", "ed", "s")) or len(w) < 3)
+                or w.endswith(("ing", "ly", "ed")) or _plural_looking(w) or len(w) < 3)
 
 
 def _extend_compounds(tokens, found) -> None:
@@ -423,71 +499,334 @@ def _extend_compounds(tokens, found) -> None:
     taken = set()
     for e in found:
         taken.update(range(e["start_tok"], e["end_tok"] + 1))
-    for e in list(found):
+    # right to left, so in 'the melt pressure gauge' the head 'gauge' takes 'pressure' as a modifier first
+    for e in sorted(found, key=lambda x: -x["start_tok"]):
+        if e not in found:
+            continue
         # modifiers before a lexicon head ('the coolant circulation pump'): the head decides the role. The entity keeps
         # the head's key so later mentions of 'the pump' are the same node; the span covers the whole phrase.
         k = e["start_tok"]
         mods = 0
-        while mods < 2 and k - 1 - mods >= 0 and _plain_word(tokens, k - 1 - mods, taken):
+        while mods < 3 and k - 1 - mods >= 0 and _joined(tokens, k - mods) and (
+                _modifier_word(tokens, k - 1 - mods, taken) or _lexicon_modifier(tokens, k - 1 - mods, found, e)):
             mods += 1
-        while mods and not (k - mods == 0 or tokens[k - mods - 1][0].lower() in DETERMINERS):
+        while mods and not (k - mods == 0 or tokens[k - mods - 1][0].lower() in COMPOUND_LEFT):
             mods -= 1
-        is_verb = _verb_stem(tokens[e["end_tok"]][0]) is not None or tokens[e["end_tok"]][0].lower().endswith("s")
+        head = tokens[e["end_tok"]][0].lower()
+        # a plural-looking head is usually a verb here ('the lamp discharges'), unless the lexicon term itself ends in -s
+        is_verb = _verb_stem(head) is not None or (_plural_looking(head) and head not in LEXICON and head not in SYNONYMS)
         if mods and e["role"] is not None and not is_verb:
             e["start_tok"], e["start"] = k - mods, tokens[k - mods][1]
             e["absorbed"] = True
             taken.update(range(k - mods, k))
+            # a lexicon word used as a modifier ('the battery inverter', 'the gas turbine') is part of this element
+            for x in list(found):
+                if x is not e and x["start_tok"] >= k - mods and x["end_tok"] < k:
+                    found.remove(x)
     for e in list(found):
-        if e["start_tok"] != e["end_tok"] or e["role"] is None or e.get("absorbed"):
+        if e not in found or e["role"] is None or e["start_tok"] != e["end_tok"] or e.get("absorbed"):
             continue
         i, j = e["start_tok"], e["end_tok"] + 1
-        if not (i == 0 or tokens[i - 1][0].lower() in DETERMINERS) or not _plain_word(tokens, j, taken):
+        if not (i == 0 or tokens[i - 1][0].lower() in COMPOUND_LEFT) or not _plain_word(tokens, j, taken) \
+                or not _joined(tokens, j):
             continue
-        words = [tokens[i][0], tokens[j][0]]
+        last = tokens[e["end_tok"]][0].lower()
+        if _plural_looking(last) and last not in LEXICON and last not in SYNONYMS:
+            continue  # 'users upload': a plural noun is the head, the next word is the verb
+        if j + 1 < len(tokens) and _plain_word(tokens, j + 1, taken) and _joined(tokens, j + 1):
+            continue  # three plain-looking words in a row: too uncertain to call a compound
+        if _verb_like(tokens[j][0]):
+            continue
+        words = [tokens[k][0] for k in range(i, j + 1)]
         res = resolve_unknown_role(words)
-        if res is None:
-            continue
-        e.update(key=" ".join(_norm(w) for w in words), end_tok=j, end=tokens[j][2])
-        _apply_role(e, res[0], res[1])
+        e.update(key=" ".join(_norm(w) for w in words), end_tok=j, end=tokens[j][2], absorbed=False, compound=True)
+        if res is not None:
+            _apply_role(e, res[0], res[1])
+        else:
+            # 'the source vertex': the head is unknown, the modifier is a lexicon word; its role is a weak guess
+            _apply_role(e, e["role"], "modifier")
         taken.add(j)
 
 
 def _add_unknown_nouns(tokens, found):
-    """Fallback for vocabulary outside the lexicon: a determiner followed by up to two plain words becomes an
-    entity with UNKNOWN role (role None, low confidence). The user is asked to confirm its role."""
+    """Fallback for vocabulary outside the lexicon: a determiner, quantifier or number word followed by up to three
+    plain words becomes an entity with UNKNOWN role (role None, low confidence). The user is asked to confirm its role.
+
+    Two kinds of candidate are marked for the canonicalisation step instead of becoming elements directly:
+    - 'drop': a lone participle ('its rated capacity' gives 'rated'), which is a modifier, not a head noun;
+    - 'qmod': a phrase directly followed by a quantity word ('the zone temperature', 'an acceptable cost'). It names
+      what the quantity belongs to or describes it, and is kept only if it is the same element as another mention."""
     taken = set()
     for e in found:
         taken.update(range(e["start_tok"], e["end_tok"] + 1))
     i = 0
     while i < len(tokens):
-        if tokens[i][0].lower() in DETERMINERS:
+        if tokens[i][0].lower() in NP_STARTERS and i not in taken:
             j, words = i + 1, []
+            while j < len(tokens) and j not in taken and tokens[j][0].lower() in NP_STARTERS:
+                j += 1  # 'all the', 'the three', 'every other'
             while j < len(tokens) and len(words) < 3:
                 w = tokens[j][0].lower()
-                if j in taken or w in NP_STOP or w in DETERMINERS or w in QUANTITIES or _verb_stem(w) is not None \
-                        or w.endswith("ing") or w.endswith("ly"):
+                if not _joined(tokens, j):
                     break
+                if not words and _verb_stem(w) is not None and j + 1 < len(tokens) and _plain_word(tokens, j + 1, taken) \
+                        and _joined(tokens, j + 1) and not _plural_looking(w) and not w.endswith(("ed", "ing")):
+                    words.append(j)  # 'the control room': right after a determiner a verb form is a noun modifier
+                    j += 1
+                    continue
+                if j in taken or w in NP_STOP or w in DETERMINERS or w in QUANTITIES or _verb_stem(w) is not None \
+                        or w.endswith("ly"):
+                    break
+                if w.endswith("ing") and not (j + 1 < len(tokens) and _plain_word(tokens, j + 1, taken)):
+                    break  # an -ing form is kept only as a modifier of a following noun ('the cooling jacket')
+                if words and _verb_like(w):
+                    break  # 'the treasury wants', 'the deer browse': a frequent verb ends the phrase
+                if words and _plural_looking(w) and j + 1 < len(tokens) and _plain_word(tokens, j + 1, taken) \
+                        and len(words) >= 1:
+                    break  # 'the plant wants higher': a mid-phrase -s form after a noun is the verb
                 words.append(j)
                 j += 1
-            # a trailing plural-looking word after a modifier is usually a verb ('the dough rises')
-            if len(words) >= 2 and tokens[words[-1]][0].lower().endswith("s") \
-                    and not tokens[words[-1]][0].lower().endswith(("ss", "us", "is")):
-                words.pop()
-                j = words[-1] + 1
+                if len(words) == 1 and _plural_looking(w) and w not in LEXICON and j < len(tokens) \
+                        and _plain_word(tokens, j, taken):
+                    break  # 'the jobs wait', 'the willows recover': a plural first noun is the head
+            starter = tokens[i][0].lower()
+            if len(words) == 1 and starter in SINGULAR_STARTERS and _plural_looking(tokens[words[0]][0]) \
+                    and tokens[words[0]][0].lower() not in LEXICON:
+                w0 = tokens[words[0]][0]
+                found.append({"key": w0.lower(), "role": None, "start_tok": words[0], "end_tok": words[0],
+                              "start": tokens[words[0]][1], "end": tokens[words[0]][2], "fallback": True,
+                              "drop": (f"'{w0}' after the singular '{starter}' is a verb form, not a noun", "verb_use")})
+                taken.update(words)
+                i = max(j, i + 1)
+                continue
+            # a trailing plural-looking word after a modifier is usually a verb ('the dough rises'), unless a verb or
+            # auxiliary follows it, in which case it is the head noun ('the treatment works supplies')
+            # a trailing -s word after a modifier may be the verb ('the dough rises', 'the lamp discharges it'): it is
+            # dropped when it is a known verb or an object follows it; otherwise it is the plural head ('the extra
+            # gates when', 'the treatment works supplies')
+            if len(words) >= 2 and _plural_looking(tokens[words[-1]][0]):
+                last = tokens[words[-1]][0].lower()
+                nxt = tokens[j][0].lower() if j < len(tokens) else ""
+                finite_next = nxt and ((_verb_stem(nxt) is not None and _plural_looking(nxt)) or nxt in lexical.AUXILIARIES)
+                object_next = nxt in NP_STARTERS or nxt in lexical.PRONOUNS or j in taken  # an element follows
+                adverb_next = nxt in lexical.ADVERBS or nxt.endswith("ly")
+                two_plurals = _plural_looking(tokens[words[-2]][0])  # 'the fields washes': the second -s is the verb
+                if not finite_next and (_verb_like(last) or object_next or adverb_next or two_plurals):
+                    words.pop()
+                    j = words[-1] + 1
             if words:
                 label = " ".join(_norm(tokens[k][0]) for k in words)
                 ent = {"key": label, "role": None, "start_tok": words[0], "end_tok": words[-1],
-                       "start": tokens[words[0]][1], "end": tokens[words[-1]][2]}
-                res = resolve_unknown_role([tokens[k][0] for k in words])
-                if res is not None:
-                    _apply_role(ent, res[0], res[1])
+                       "start": tokens[words[0]][1], "end": tokens[words[-1]][2], "fallback": True}
+                nxt = tokens[j][0].lower() if j < len(tokens) else ""
+                if _participle(tokens[words[-1]][0]) and len(words) == 1:
+                    ent["drop"] = (f"'{tokens[words[-1]][0]}' is a participle (a modifier) with no head noun after it",
+                                   "participle")
+                elif nxt in QUANTITIES:
+                    ent["qmod"] = nxt
+                if "drop" not in ent:
+                    res = resolve_unknown_role([tokens[k][0] for k in words])
+                    if res is not None:
+                        _apply_role(ent, res[0], res[1])
                 found.append(ent)
                 taken.update(words)
-            i = j
+            i = max(j, i + 1)
         else:
             i += 1
     found.sort(key=lambda e: e["start_tok"])
     return found
+
+
+# ------------------------------------------------------------------ canonicalisation across the whole text
+def _lemma(w: str) -> str:
+    """Singular form used only for identity (never shown): 'mains' -> 'main', 'works' -> 'work', 'gas' stays."""
+    t = w.lower()
+    if t.endswith("'s"):
+        t = t[:-2]
+    if t.endswith("ies") and len(t) > 4:
+        return t[:-3] + "y"
+    if t.endswith(("ches", "shes", "xes", "sses", "zes")) and len(t) > 4:
+        return t[:-2]
+    if _plural_looking(t):
+        return t[:-1]
+    return t
+
+
+def _mention_role(words: List[str]) -> Tuple[Optional[str], Optional[str]]:
+    """(role, source) for a phrase: whole-phrase lexicon or synonym hit first, then resolve_unknown_role."""
+    hit = _lookup_role([(w, 0, 0) for w in words])
+    if hit is not None:
+        return hit[1], "lexicon"
+    res = resolve_unknown_role(words)
+    return (res[0], res[1]) if res else (None, None)
+
+
+def _canonicalize(mentions: List[dict], text: str) -> Tuple[Dict[int, dict], List[dict]]:
+    """Decide, for every candidate mention in the text, which element it is or why it is not one.
+
+    mentions: dicts with words (surface tokens), offsets (per-token (start, end)), key, role, role_source, start, end
+    and optional 'drop' / 'qmod' marks from the chunker. Returns (groups, decisions): groups maps a group number to
+    {key, label, span, role, role_source, aliases, mentions}; each mention gets 'gid' (None when dropped).
+    decisions lists every dropped or merged candidate with its rule and a reason.
+
+    Rules, in order:
+    1. event head: 'a trunk main failure' is about the trunk main; the head word is cut and the rest is the mention.
+    2. participle: a lone -ed modifier is dropped.
+    3. variants: mentions whose words have the same singular forms are one element ('main' / 'mains').
+    4. quantity modifier: a phrase followed by a quantity word is kept only as another mention of an existing element.
+    5. head noun: a mention whose words are the tail of exactly one longer element is that element ('the works' in
+       a text that names 'the treatment works'). If two or more longer elements share the tail ('trunk main', 'branch
+       main'), the short mention is generic and is dropped rather than made a separate element.
+    """
+    decisions: List[dict] = []
+
+    def record(m, action, rule, reason, into=None):
+        decisions.append({"candidate": text[m["start"]:m["end"]], "span": [m["start"], m["end"]], "action": action,
+                          "rule": rule, "into": into, "reason": reason})
+
+    for m in mentions:
+        m["gid"] = None
+        if m.get("absorbed"):
+            # 'the coolant circulation pump': the element is named by the whole phrase, its role comes from the head
+            m["key"] = " ".join(_norm(w) for w in m["words"])
+        if m.get("drop"):
+            record(m, "dropped", m["drop"][1], m["drop"][0])
+            m["dead"] = True
+            continue
+        if len(m["words"]) > 1 and _lemma(m["words"][-1]) in EVENT_HEADS:
+            before = text[m["start"]:m["end"]]
+            m["words"], m["offsets"] = m["words"][:-1], m["offsets"][:-1]
+            m["end"] = m["offsets"][-1][1]
+            m["key"] = " ".join(_norm(w) for w in m["words"])
+            m["role"], m["role_source"] = _mention_role(m["words"])
+            m["event_note"] = (f"'{before}' names an event ('{before.split()[-1]}') of '{m['key']}'; "
+                               f"the element is '{m['key']}'")
+        m["lemma"] = tuple(_lemma(w) for w in m["words"])
+
+    groups: Dict[tuple, dict] = {}
+    for m in mentions:
+        if m.get("dead") or m.get("qmod"):
+            continue
+        g = groups.setdefault(m["lemma"], {"lemma": m["lemma"], "mentions": [], "alive": True})
+        g["mentions"].append(m)
+
+    # 4. quantity modifiers
+    for m in mentions:
+        if m.get("dead") or not m.get("qmod"):
+            continue
+        target = groups.get(m["lemma"])
+        if target is None:
+            longer = [g for g in groups.values() if len(g["lemma"]) > len(m["lemma"]) and g["lemma"][-len(m["lemma"]):] == m["lemma"]]
+            target = longer[0] if len(longer) == 1 else None
+        if target is None:
+            record(m, "dropped", "quantity_modifier",
+                   f"'{text[m['start']:m['end']]}' only describes the quantity '{m['qmod']}' that follows it and is not "
+                   "named as an element anywhere else in the text")
+            m["dead"] = True
+        else:
+            target["mentions"].append(m)
+            m["merge_note"] = ("quantity_modifier", f"modifies the quantity '{m['qmod']}' here; same element as "
+                                                    f"'{' '.join(target['lemma'])}'")
+
+    # 5. head-noun mentions, longest groups first so nested names collapse into the longest one
+    for g in sorted(groups.values(), key=lambda g: (-len(g["lemma"]), g["mentions"][0]["start"])):
+        n = len(g["lemma"])
+        longer = [h for h in groups.values() if h["alive"] and h is not g and len(h["lemma"]) > n and h["lemma"][-n:] == g["lemma"]]
+        if not longer:
+            continue
+        if len(longer) == 1:
+            h = longer[0]
+            for m in g["mentions"]:
+                m.setdefault("merge_note", ("head_noun", f"shortened mention of '{' '.join(h['lemma'])}', the only "
+                                                         f"element in the text whose name ends in '{' '.join(g['lemma'])}'"))
+            h["mentions"].extend(g["mentions"])
+            g["alive"] = False
+        else:
+            names = sorted({" ".join(h["lemma"]) for h in longer})
+            for m in g["mentions"]:
+                record(m, "dropped", "generic_mention",
+                       f"'{text[m['start']:m['end']]}' could refer to any of {', '.join(repr(x) for x in names)}; it is "
+                       "not made a separate element")
+                m["dead"] = True
+            g["alive"] = False
+
+    out: Dict[int, dict] = {}
+    alive = sorted((g for g in groups.values() if g["alive"]), key=lambda g: min(m["start"] for m in g["mentions"]))
+    for gid, g in enumerate(alive):
+        ms = sorted(g["mentions"], key=lambda m: m["start"])
+        own = [m for m in ms if m["lemma"] == g["lemma"]] or ms
+        rep = max(own, key=lambda m: (len(m["words"]), -m["start"]))
+        roled = [m for m in ms if m.get("role")]
+        best = max(roled, key=lambda m: (ROLE_SOURCE_CONFIDENCE.get(m.get("role_source") or "lexicon", 0.7), -m["start"])) if roled else None
+        label = rep["key"]
+        aliases = []
+        for m in ms:
+            m["gid"] = gid
+            surface = text[m["start"]:m["end"]]
+            if m.get("event_note"):
+                record(m, "merged", "event_head", m["event_note"], into=label)
+            if m["lemma"] != g["lemma"] or m.get("merge_note"):
+                rule, why = m.get("merge_note") or ("variant", f"same word forms as '{label}' (singular and plural)")
+                record(m, "merged", rule, f"'{surface}': {why}", into=label)
+            elif m["key"] != label and m["lemma"] == g["lemma"] and surface.lower() != text[rep["start"]:rep["end"]].lower():
+                record(m, "merged", "variant", f"'{surface}' is a singular or plural form of '{label}'", into=label)
+            if surface.lower() not in {a.lower() for a in aliases} and surface.lower() != text[rep["start"]:rep["end"]].lower():
+                aliases.append(surface)
+        out[gid] = {"key": label, "span": text[rep["start"]:rep["end"]], "start": rep["start"], "end": rep["end"],
+                    "role": best["role"] if best else None,
+                    "role_source": (best.get("role_source") or "lexicon") if best else None,
+                    "role_note": best.get("role_note") if best else None, "aliases": aliases}
+    decisions.sort(key=lambda d: d["span"][0])
+    return out, decisions
+
+
+PATH_PREPOSITIONS = {"from": "origin", "through": "path", "via": "path", "along": "path", "across": "path",
+                     "to": "goal", "into": "goal", "onto": "goal", "towards": "goal", "toward": "goal"}
+
+
+def _path_role(toks, e) -> Optional[str]:
+    """origin / path / goal when the element's phrase is introduced by a motion preposition ('from the works',
+    'through the trunk main', 'to a junction', 'out of the zone'); None otherwise."""
+    k = e["start_tok"] - 1
+    while k >= 0 and toks[k][0].lower() in NP_STARTERS:
+        k -= 1
+    if k < 0:
+        return None
+    w = toks[k][0].lower()
+    if w == "of" and k > 0 and toks[k - 1][0].lower() == "out":
+        return "origin"
+    return PATH_PREPOSITIONS.get(w)
+
+
+def _path_edges(g, toks, ents, ci, seg_end, sent) -> bool:
+    """Movement along a stated path: 'water flows from the works through the trunk main to a junction' gives
+    works -> trunk main -> junction (flows_to). The moving thing (the subject) is not an edge end. 'The works supplies
+    water to the towns' gives works -> towns as well as the usual subject -> object edge. Returns True when an edge was
+    added this way, so the caller skips its subject -> first object rule for this cue."""
+    roles = [(e, _path_role(toks, e)) for e in ents if e["start_tok"] < seg_end]
+    origin = [e for e, r in roles if r == "origin"]
+    path = [e for e, r in roles if r == "path" and e["start_tok"] > ci]
+    goals = [e for e, r in roles if r == "goal" and e["start_tok"] > ci]
+    chain = origin[:1] + path
+    if not chain:
+        subj = [e for e in ents if e["end_tok"] < ci]
+        direct = [e for e in ents if e["start_tok"] > ci and _path_role(toks, e) is None]
+        if not (subj and goals and direct):
+            return False
+        # 'X supplies Y to Z': X -> Y (what is supplied) and X -> Z (who receives it)
+        pairs = [(subj[-1], direct[0])] + [(subj[-1], z) for z in goals]
+    else:
+        if len(chain) + len(goals[:1]) < 2:
+            return False
+        pairs = list(zip(chain, chain[1:])) + [(chain[-1], z) for z in goals]
+    added = False
+    for a_e, b_e in pairs:
+        a, b = a_e["nid"], b_e["nid"]
+        if a == b or any(x.source == a and x.target == b and x.relation == "flows_to" for x in g.edges):
+            continue
+        g.add_edge(a, b, "flows_to", 1.0, Provenance.USER, span=sent, confidence=0.6)
+        added = True
+    return added
 
 
 def _context_roles(toks, ents, sent) -> None:
@@ -572,64 +911,111 @@ def _perceive_text(text: str, title: str = "") -> PerceptionResult:
     constraints: List[Constraint] = []
     goal: List[str] = []
     var_seen: Dict[str, Variable] = {}
-    cue_unused: List[str] = []
+    # pass 1: candidate mentions per sentence
+    sentences = []
+    mentions: List[dict] = []
     for sent, base in split_sentences(text):
-        toks = [(m.group(0), base + m.start(), base + m.end()) for m in re.finditer(r"[A-Za-z][A-Za-z\-']*", sent)]
-        # shift token starts to absolute offsets computed above; sentence-local search used for entities
+        toks = _tokenize(sent, base)
         ents = _entities_in(toks)
+        real = [x for x in ents if not x.get("drop")]
         # a lexicon noun that is also a verb cue between two entities is a verb ("feeds", "supplies")
         keep = []
-        for k, e in enumerate(ents):
+        for e in ents:
             single = e["start_tok"] == e["end_tok"]
-            if single and e["role"] is not None and _verb_stem(toks[e["start_tok"]][0]) is not None and any(x["end_tok"] < e["start_tok"] for x in ents) \
-                    and any(x["start_tok"] > e["end_tok"] for x in ents) and toks[e["start_tok"]][0].lower().endswith(("s", "ed")):
+            nxt = toks[e["end_tok"] + 1][0].lower() if e["end_tok"] + 1 < len(toks) else ""
+            object_after = any(x["start_tok"] > e["end_tok"] for x in real) or nxt in NP_STARTERS or nxt in lexical.PRONOUNS
+            if single and e["role"] is not None and _verb_stem(toks[e["start_tok"]][0]) is not None and any(x["end_tok"] < e["start_tok"] for x in real) \
+                    and object_after and toks[e["start_tok"]][0].lower().endswith(("s", "ed")):
+                res.entity_decisions.append({"candidate": text[e["start"]:e["end"]], "span": [e["start"], e["end"]],
+                                             "action": "dropped", "rule": "verb_use", "into": None,
+                                             "reason": f"'{toks[e['start_tok']][0]}' is used as a verb between two elements"})
                 continue
+            e["words"] = [toks[k][0] for k in range(e["start_tok"], e["end_tok"] + 1)]
+            e["offsets"] = [(toks[k][1], toks[k][2]) for k in range(e["start_tok"], e["end_tok"] + 1)]
             keep.append(e)
-        ents_all, ents = ents, keep
+        mentions.extend(keep)
+        sentences.append((sent, base, toks, keep))
+    groups, decisions = _canonicalize(mentions, text)
+    res.entity_decisions.extend(decisions)
+    res.entity_decisions.sort(key=lambda d: d["span"][0])
+    gid_node: Dict[int, str] = {}
+    used_ids = set()
+    for gid, grp in groups.items():
+        nid = _slug(grp["key"]) or f"element_{gid + 1}"
+        base_id, k = nid, 2
+        while nid in used_ids:
+            nid, k = f"{base_id}_{k}", k + 1
+        used_ids.add(nid)
+        gid_node[gid] = nid
+    # pass 2: roles from linking verbs for elements still without one (all sentences first, so the role does not
+    # depend on which sentence mentions the element first)
+    live_by_sentence = []
+    for sent, base, toks, ents in sentences:
+        ents = [e for e in ents if e.get("gid") is not None]
+        for e in ents:
+            e["nid"] = gid_node[e["gid"]]
+            if groups[e["gid"]]["role"] is not None:
+                e["role"] = groups[e["gid"]]["role"]
         _context_roles(toks, ents, sent)
         for e in ents:
-            nid = _slug(e["key"])
+            grp = groups[e["gid"]]
+            if grp["role"] is None and e["role"] is not None:
+                grp.update(role=e["role"], role_source=e.get("role_source", "context"), role_note=e.get("role_note"))
+        live_by_sentence.append((sent, base, toks, ents))
+    # pass 3: elements, relations, constraints and quantities per sentence
+    for sent, base, toks, ents in live_by_sentence:
+        for e in ents:
+            nid = e["nid"]
             if nid not in nodes:
-                known = e["role"] is not None
-                src = e.get("role_source", "lexicon") if known else None
+                grp = groups[e["gid"]]
+                key, role = grp["key"], grp["role"]
+                known = role is not None
+                src = grp.get("role_source") or "lexicon" if known else None
                 attrs = {"role_source": src} if src and src != "lexicon" else {}
-                nodes[nid] = Node(nid, e["key"], "entity", e["role"], attrs, Provenance.USER, span=text[e["start"]:e["end"]],
+                if grp["aliases"]:
+                    attrs["aliases"] = list(grp["aliases"])
+                nodes[nid] = Node(nid, key, "entity", role, attrs, Provenance.USER, span=grp["span"],
                                   confidence=ROLE_SOURCE_CONFIDENCE.get(src, 0.7) if known else 0.3)
-                res.facts.append({"statement": f"'{e['key']}' is mentioned", "span": [e["start"], e["end"]], "provenance": "user"})
+                res.facts.append({"statement": f"'{key}' is mentioned", "span": [grp["start"], grp["end"]], "provenance": "user"})
                 if known and src == "lexicon":
-                    res.inferences.append({"statement": f"Role of '{e['key']}' inferred as {e['role']} from keyword lexicon",
+                    res.inferences.append({"statement": f"Role of '{key}' inferred as {role} from keyword lexicon",
                                            "provenance": "computation", "confidence": 0.7})
                 elif known:
-                    note = f" ({e['role_note']})" if e.get("role_note") else ""
+                    note = f" ({grp['role_note']})" if grp.get("role_note") else ""
                     if src == "learned":
                         note += f" (learned config version {_OVERLAY_VERSION.get() or 'unversioned'})"
-                    res.inferences.append({"statement": f"Role of '{e['key']}' inferred as {e['role']}: {ROLE_SOURCE_TEXT[src]}{note}. "
+                    res.inferences.append({"statement": f"Role of '{key}' inferred as {role}: {ROLE_SOURCE_TEXT[src]}{note}. "
                                                         "This is a guess, not a stated fact.",
                                            "provenance": "computation", "confidence": ROLE_SOURCE_CONFIDENCE[src],
-                                           "source": src, "span": [e["start"], e["end"]]})
-                    res.clarification_questions.append(f"Is '{e['key']}' really a {e['role']} (role guessed by {src.replace('_', ' ')})?")
+                                           "source": src, "span": [grp["start"], grp["end"]]})
+                    res.clarification_questions.append(f"Is '{key}' really a {role} (role guessed by {src.replace('_', ' ')})?")
                 else:
-                    res.unknowns.append(f"role of '{e['key']}' is unknown (word not in lexicon)")
-                    res.clarification_questions.append(f"What function does '{e['key']}' serve (supply, storage, control, sensing, load, ...)?")
+                    res.unknowns.append(f"role of '{key}' is unknown (word not in lexicon)")
+                    res.clarification_questions.append(f"What function does '{key}' serve (supply, storage, control, sensing, load, ...)?")
         # relation cues
         cues = []
+        inside = {k for e in ents if e["start_tok"] < e["end_tok"] for k in range(e["start_tok"], e["end_tok"] + 1)}
         for i, t in enumerate(toks):
             stem = _verb_stem(t[0])
-            if stem is not None:
+            if stem is not None and i not in inside:  # 'control' in 'the control room' is part of a name
                 cues.append((i, stem))
         used_cue = False
-        for ci, stem in cues:
+        for n_cue, (ci, stem) in enumerate(cues):
+            seg_end = cues[n_cue + 1][0] if n_cue + 1 < len(cues) else len(toks)
+            if VERB_CUES[stem] == ("flows_to", False) and _path_edges(g, toks, ents, ci, seg_end, sent):
+                used_cue = True
+                continue
             subj = [e for e in ents if e["end_tok"] < ci]
             obj = [e for e in ents if e["start_tok"] > ci]
             if not subj or not obj:
                 continue
             s_e, o_e = subj[-1], obj[0]
-            if s_e["key"] == o_e["key"]:
+            if s_e["nid"] == o_e["nid"]:
                 continue
             rel, rev = VERB_CUES[stem]
-            if stem == "reduce" and s_e["role"] == "transformer":
+            if stem == "reduce" and groups[s_e["gid"]]["role"] == "transformer":
                 rel = "converts"
-            a, b = _slug(s_e["key"]), _slug(o_e["key"])
+            a, b = s_e["nid"], o_e["nid"]
             if rev:
                 a, b = b, a
             span_txt = sent
@@ -639,12 +1025,12 @@ def _perceive_text(text: str, title: str = "") -> PerceptionResult:
             used_cue = True
         if not used_cue and len(ents) >= 2:
             first, second = ents[0], ents[1]
-            if first["key"] != second["key"]:
-                a, b = _slug(first["key"]), _slug(second["key"])
+            if first["nid"] != second["nid"]:
+                a, b = first["nid"], second["nid"]
                 if not any({e.source, e.target} == {a, b} for e in g.edges):
                     g.add_edge(a, b, "couples_to", 0.5, Provenance.COMPUTATION, span=sent, confidence=0.3,
                                flags=["assumed_relation"])
-                    res.assumptions.append({"statement": f"Assumed '{first['key']}' couples to '{second['key']}' (no relation verb recognised)",
+                    res.assumptions.append({"statement": f"Assumed '{nodes[a].label}' couples to '{nodes[b].label}' (no relation verb recognised)",
                                             "span": sent, "provenance": "computation", "confidence": 0.3})
         low = sent.lower()
         is_constraint = False

@@ -149,3 +149,35 @@ Scores outside the frozen sets do change when a rejected pair had contributed a 
 
 ## Phase 12: general fitted models
 No matcher, perception or scoring code changed. Frozen-set metrics are unchanged: tuning MRR 0.9286 (margin 13.0658, hit@1 1.0), held-out MRR strong 0.975 (nDCG@10 0.8324, hit@1 0.95), perception 0.404 / 0.440 / 0.857 / 0.846. The worked-example texts were worded so the general pipeline produces the concept each model tests (for example the water text avoids "distribution", a `load_sharing` keyword that suppresses the `distribute_load` concept); this is wording of new examples, not tuning on any frozen set. Model validation numbers are in `docs/worked-examples-report.md` and `docs/verification-status.md` (phase 12).
+
+## Phase 14: development set, perception and domain detection changes
+
+### Tuning and evaluation separation
+- **Development (tuning) set:** `data/benchmark_problems/perception_dev.json`, 42 author-written problems over all 12 domains (3 or 4 each), 276 required entities with aliases, optional phrases, a gold primary domain and acceptable alternatives. Labelling rules: `docs/perception-dev-labelling.md`. Evaluated by `python3 scripts/evaluate_perception_dev.py [-v]`. All phase 14 rules and the three domain confidence thresholds were adjusted while reading its output.
+- **Frozen held-out perception set:** `perception_heldout.json` was not edited. It has free-text domain labels ("brewing", "hospital") that are not among the 12 domains, so it gives no domain accuracy, and no domain labels were added to it. It was run for reporting. Its summary metrics were printed several times during the work (the learning-gate test prints them on every suite run); no rule was changed in response, including after the precision drop below was seen.
+- **Matcher benchmarks:** `benchmarks.json` and `heldout_labels.json` were not used for tuning. Their 27 query statements carry an author-assigned domain among the 12; they are used here only to report domain accuracy before and after.
+
+### Before and after
+| Metric | Before (phase 13 code) | After |
+|---|---|---|
+| Held-out detection recall | 0.846 | 0.962 |
+| Held-out detection precision (new; lower bound, labels not exhaustive) | 0.484 | 0.540 |
+| Held-out role coverage | 0.440 | 0.486 |
+| Held-out role accuracy | 0.404 | 0.510 |
+| Held-out precision when assigned | 0.857 | 0.841 |
+| Dev strict recall / lenient recall | 0.580 / 0.685 | 0.746 / 0.804 |
+| Dev precision (junk nodes / perceived) | 0.724 (87 / 315) | 0.912 (25 / 283) |
+| Dev gold entities split into two or more nodes | 10 | 3 |
+| Dev domain exact / acceptable accuracy | 0.810 / 0.810 | 0.881 / 0.905 |
+| Dev: confident domain answers that are exact | not available | 35 of 35 (7 answers flagged low confidence, 2 of them exact) |
+| Matcher-benchmark statements, domain accuracy (report only) | 8 / 27 | 12 / 27 |
+| Tuning MRR / mean margin | 0.9286 / 13.0658 | 0.9286 / 13.0658 |
+| Held-out retrieval MRR strong / nDCG@10 / hit@1 | 0.975 / 0.8324 / 0.95 | 0.975 / 0.8327 / 0.95 |
+| Roller demo top score (`run_demo.py`) | 37.5 | 37.7 |
+
+How to read this:
+- Before values for the dev set and the domain columns were measured on the phase 13 code with the new evaluators before any phase 14 rule was written. The held-out detection precision before value uses the same definition on the phase 13 code.
+- Held-out precision when assigned fell by 0.016: more roles are assigned (coverage up) and four new wrong roles come from the new weak `modifier` role guess (the role of a lexicon modifier given to a compound whose head is unknown: "load shedder" got load, "gate agent" regulator, "air handler" medium, "heat lamp" medium). This is a real trade-off against the recall and role-accuracy gains, not noise. The learning gate compares versions on the current code, so it is unaffected.
+- nDCG@10 moved from 0.8324 to 0.8327 because of the narrower `load_sharing` rule (split and recombine), which changes derived dynamics of some held-out query graphs. MRR and hit rates did not move.
+- The roller score rose 0.2 points because "target" (from "the target reduction") is no longer an element. Weights and the score formula were not changed.
+- Domain detection reads vocabulary. On the 27 benchmark statements it is right 12 times; those texts often describe a system in another field's words on purpose, which is hard for a lexical classifier.

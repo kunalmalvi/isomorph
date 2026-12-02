@@ -458,3 +458,73 @@ Screenshots: phase 12 in `.kiro/artifacts/ui-phase12-verify/`, phase 13 in `.kir
 - Label collision is only checked on the drawings the smoke test opens (roller, water, milk, office examples). Very dense networks (near the 30-node limit) were not drawn.
 - The glyph draws topology, dynamics and constraints; roles, relations and the semantic part are not encoded.
 - The home totals iterate over all stored runs on each request (every 2.5 s while a run is active); fine for a single-user store, not measured with thousands of runs.
+
+## Phase 14: domain detection with confidence, noun-phrase chunking, honest featured finding
+
+### Problem observed
+Phase 13 screenshots showed the water network example labelled Economics and the office heating and milk buffer examples labelled Computer science. The water example's perceived structure contained junk elements ("rated", "whole", "town without", "works through", a separate "main", "treatment" split from "treatment works", "supply" taken from the verb "supplies"). Two junk nodes were then mapped ("main" to "Fire smoke source", "rated" to "Outside discharge", 14% node coverage, 0 of 7 relations kept), and the home page featured that mapping as the latest finding.
+
+### Root causes
+- **Domain.** `classify_text` counted 5-letter stem overlaps with each domain's 9 to 15 vocabulary words, divided by vocabulary size. One word decided the domain: "supply" and "demand" (economics vocabulary) for the water text; "schedule" matching "scheduler" (computer science vocabulary) for the heating ("time schedule") and milk ("production schedule") texts. No confidence was computed.
+- **Entities.** The noun-phrase fallback stopped only at a short stop list, so prepositions ("through", "without") were absorbed; -ed participles and quantifiers ("rated", "whole") became heads; a trailing -s word was always treated as a verb ("treatment works" lost "works"); `_verb_stem` did not handle -ies ("supplies" was not seen as a verb); nothing merged singular and plural or a short mention with its full name.
+
+### Changes
+- `backend/intelligence/domain_engine/service.py`: TF-IDF nearest-domain classifier. Each domain's word profile is built from `domains.json` (name, description, vocabulary weighted 3) and the name, summary, element labels and constraint texts of every knowledge base system in that domain (111 systems). Inverse domain frequency `log(12 / df)` gives words used by every domain zero weight ("flow", "capacity" are near zero, "supply" 0.29, "junction" 2.48). `domain_detection()` returns the domain, cosine score, confidence (relative margin over the runner-up), runner-up, alternatives, supporting words and a note. Low confidence when the margin is under 0.25, the score under 0.11, or fewer than 2 words support the best domain; the note then reads "low confidence (...), also plausible: X, Y" with every domain within that margin. No domain word at all gives `unknown`. The thresholds were set on the development set only.
+- `backend/intelligence/lexical.py` (new): closed-class word lists (determiners, pronouns, prepositions, conjunctions, auxiliaries, quantifiers, number words, common adverbs), a list of frequent verbs that are rarely nouns and irregular past forms. These are general English lists, not the observed junk words.
+- `backend/intelligence/perception/service.py`:
+  - Chunking: closed-class words end a phrase; determiners, quantifiers and number words open one ("every town", "three towns"); modifiers join a lexicon head after a preposition or conjunction too ("through branch mains"), including gerund, participle and lexicon-word modifiers ("cooling jacket", "battery inverter"); no phrase crosses punctuation; frequent verbs and mid-phrase -s forms end a subject phrase ("the treasury wants"); a trailing -s word is the plural head unless it is a known verb, an object, adverb or a second plural follows. `_verb_stem` handles -ies/-ied.
+  - Canonicalisation over the whole text (`_canonicalize`): event heads are cut ("trunk main failure" is about "trunk main"); lone participles are dropped; singular and plural forms are one element; a phrase directly before a quantity word is kept only when it is another mention of an element ("an acceptable cost" is dropped, "the zone temperature" keeps "office zone"); a short mention whose words end exactly one longer element's name becomes its alias ("the works" in "treatment works"); if two or more longer elements share the tail ("trunk main", "branch main"), the short mention ("each main") is generic and dropped rather than made a separate element.
+  - Every dropped or merged candidate is recorded in `entity_decisions` (candidate, span, action, rule, target, reason), stored in the perception stage output and listed in the Progress tab ("Candidates perception dropped or merged").
+  - Absorbed compounds are now labelled by the whole phrase ("coolant circulation pump"), not only the head word, so two different pumps no longer share one node.
+  - Roles from linking verbs are assigned before nodes are built, so an element gets its context role even when its first mention is in an earlier sentence (a test text's "zorblat" now gets the weak `context` guess "source" before any learning; the learning tests were updated to check that a learned role still replaces it).
+  - New weak role source `modifier` (confidence 0.25): a lexicon word followed by an unknown head noun forms one element ("source vertex") whose role is guessed from the modifier. See the held-out result below: this guess is wrong for several held-out compounds.
+  - Motion paths: for flow verbs, "from A through B to C" gives A to B to C (`flows_to`), and "X supplies Y to Z" adds X to Z.
+- `backend/intelligence/structural_model/service.py`: `load_sharing` is inferred only when flow along load-path relations (`flows_to`, `transmits`, `supports`) splits and meets again downstream (parallel paths). A plain fan-out from a junction is distribution. Without this, the corrected water graph (one trunk main feeding a junction) was tagged `load_sharing` and the `distribute_load` concept was suppressed.
+- `backend/services/orchestrator.py`: the extraction stage stores `domain_detection`; a run-configured `query_domain` is recorded as `forced` with the detection's own answer. Default `mapping_k` is now 10 (was 5) so the Transfer stage derives concepts from every displayed match, as `intelligence.pipeline.investigate` already did from its displayed matches. With 5, the corrected milk graph produced only one concept in the app while the script produced five.
+- `backend/isomorph_app/overview.py`: featured finding rule. A top match is weak if fewer than 2 element pairs are mapped, under 30% of the problem's elements are mapped, or no relationship is preserved. The newest finished run is featured unless weak; then the most recent run with a meaningful mapping is featured and the panel says which newer run was passed over and why ("Latest meaningful finding" plus a link to the newer run); if every run is weak, the newest is featured with "Latest finding (weak match)" and the reasons. `strength` and `selection` are in the API.
+- UI: low-confidence or forced domain notes next to the domain chip (run header, both isomorphism views) and "domain uncertain" in the recent list; the featured note; the decisions list. No inline styles.
+
+### Before and after
+| Check | Before (phase 13) | After (phase 14) |
+|---|---|---|
+| `cd backend && python3 -m pytest tests -q` | 508 passed, 2 skipped | 544 passed, 2 skipped |
+| JS helper tests | 23 | 26 |
+| Held-out perception (frozen, report only): detection recall | 0.846 | 0.962 |
+| detection precision (new, lower bound: labels not exhaustive) | 0.484 | 0.540 |
+| role coverage | 0.440 | 0.486 |
+| role accuracy | 0.404 | 0.510 |
+| precision when assigned | 0.857 | **0.841 (lower)** |
+| perceived entities | 184 | 185 |
+| Dev set (tuning): strict / lenient recall | 0.580 / 0.685 | 0.746 / 0.804 |
+| Dev set: precision, junk nodes, duplicated gold | 0.724, 87, 10 | 0.912, 25, 3 |
+| Dev set: domain exact / acceptable | 0.810 / 0.810 | 0.881 / 0.905 |
+| Dev set: confident answers that are exact | (no confidence) | 35 of 35; the 7 low-confidence answers include all 5 misses |
+| Domain on the 27 matcher-benchmark query statements (frozen, report only) | 8 of 27 | 12 of 27 |
+| `evaluate_benchmarks.py` MRR / mean margin | 0.9286 / 13.0658 | 0.9286 / 13.0658 |
+| `evaluate_heldout.py` MRR / nDCG@10 / hit@1 | 0.975 / 0.8324 / 0.95 | 0.975 / 0.8327 / 0.95 |
+| `run_demo.py` roller top match | VAV zone control 37.5 | VAV zone control 37.7 ('target' is no longer an element) |
+| `run_examples.py` fitted validations | buffer 763.8 to 154.6; feedback 1.395 to 0.1315 and 0.07911; strip 0.01689 to 0.009034 and 0.01398; flow 0.9375 to 0.75 | identical numbers and outcomes |
+| `validate_seed_data.py` | seed data OK | seed data OK |
+| UI smoke | passed | passed, 0 failures; screenshots in `.kiro/artifacts/ui-phase14/` |
+
+Held-out precision when assigned fell from 0.857 to 0.841. Reading the miss list after the change (no code was changed in response): four new wrong roles come from the new `modifier` role guess ("load shedder" got load, "gate agent" regulator, "air handler" medium, "heat lamp" medium), and one old error was fixed ("reaction wheel"). English compounds take their role from the head, so the modifier guess is weak by design; it is kept at confidence 0.25 and is shown as a guess. It should be reconsidered with role labels on the development set. The held-out summary metrics were printed several times during development (by the existing learning-gate test and to check for breakage); no rule was changed in response to them.
+
+### Worked examples now
+| Example | Domain (confidence = relative margin) | Runner-up | Top match in the app |
+|---|---|---|---|
+| Water network | Mathematics, low confidence 0.062 | Mechanical engineering (also plausible: Computer science) | Minimum-cost transshipment network, 36.3, 3 pairs, 43% coverage, 2 of 7 relations kept |
+| Office heating | Architecture, 0.509 | Energy systems | Op-amp negative feedback amplifier, 35.7 |
+| Milk buffer | Ecology, low confidence 0.095 | Logistics (also plausible: Energy systems) | Heat conduction through an insulated wall, 34.1 |
+| Roller | Mechanical engineering, 0.918 | Transportation | Passive solar gain with thermal mass, 34.8 |
+
+The 12 domains have no water infrastructure domain; the classifier says so by flagging the water text low confidence. The milk text is still placed in Ecology because "plant" (processing plant) is an ecology word in the knowledge base, but it is flagged low confidence with Logistics as runner-up.
+
+Water entities before: treatment, supply, water, works through, trunk main, junction, mains, main, rated, town, whole, trunk main failure, demand, town without. After: treatment works (alias works), water, towns (alias town), trunk main, junction, branch mains, demand. Recorded decisions: "supplies" dropped (verb use), "works" merged into treatment works, two "main" mentions dropped as generic (could be trunk or branch main), "rated" dropped (participle), "trunk main failure" folded into trunk main, three "town" mentions merged.
+
+### UNVERIFIED or open
+- The featured fallback paths ("Latest meaningful finding", "Latest finding (weak match)") are unit tested (`tests/intelligence/test_phase14_perception_domain.py`) but were not seen in a browser: in the smoke run the newest investigation (water) has a meaningful mapping, so the plain "Latest finding" path rendered.
+- The weak-match thresholds (2 pairs, 30% coverage, 1 preserved relationship) are reading rules chosen by the author, not calibrated against any judgement data.
+- Remaining junk on the worked examples: "milk straight" (an adverb after a noun), "plant idle" (an adjective), "boiler output" (an attribute), "demand" (an attribute of the towns, kept because it is a lexicon word). "Northtown", "Eastville", "Southport" and phrases without a determiner ("raw milk") are still not detected.
+- The domain classifier is lexical. It reads vocabulary from the knowledge base, so a field the knowledge base covers thinly (wolves and deer in ecology, photo uploads in computer science) gets low confidence or a wrong answer. Low confidence is flagged; the cross-domain filter still excludes only the single best domain, also when confidence is low.
+- The development set, its labels and the rules were written by the same author in the same session. No independent review.
+- The in-app milk buffer hypothesis now comes from the 10th displayed match (Signalised intersection queue, 27.5), a weak analog; the hypothesis and its fitted simulation are unchanged.

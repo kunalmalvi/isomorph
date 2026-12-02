@@ -93,9 +93,40 @@ def derive_dynamics(graph: Graph, metrics: dict) -> List[str]:
     roles = {n.role for n in graph.nodes}
     if "buffer" in roles:
         out.add("accumulation")
-    if metrics["motifs"].get("fan_out", 0) and metrics["motifs"].get("fan_in", 0) and "junction" in roles:
+    if metrics["motifs"].get("fan_out", 0) and metrics["motifs"].get("fan_in", 0) and "junction" in roles \
+            and split_and_recombine(graph):
         out.add("load_sharing")
     return sorted(out)
+
+
+LOAD_PATH_RELATIONS = ("flows_to", "transmits", "supports")
+
+
+def split_and_recombine(graph: Graph) -> bool:
+    """True when flow along load-carrying relations splits at a node and the branches meet again downstream, i.e.
+    there are parallel paths. A plain fan-out (a junction feeding separate branches) is distribution, not load
+    sharing: if one upstream element carries everything, losing it cuts off every branch."""
+    succ: Dict[str, List[str]] = {}
+    for e in graph.edges:
+        if e.relation in LOAD_PATH_RELATIONS and e.source != e.target:
+            succ.setdefault(e.source, []).append(e.target)
+
+    def reach(start: str, avoid: str) -> set:
+        seen, stack = {start}, [start]
+        while stack:
+            for nxt in succ.get(stack.pop(), []):
+                if nxt != avoid and nxt not in seen:
+                    seen.add(nxt)
+                    stack.append(nxt)
+        return seen
+
+    for u, outs in succ.items():
+        branches = [reach(v, u) for v in dict.fromkeys(outs)]
+        for i in range(len(branches)):
+            for j in range(i + 1, len(branches)):
+                if branches[i] & branches[j]:
+                    return True
+    return False
 
 
 def build_model(obj: Union[System, Problem], domain: str = "unknown") -> StructuralModel:

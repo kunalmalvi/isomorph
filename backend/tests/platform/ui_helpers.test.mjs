@@ -7,7 +7,7 @@ import {
   parseNum, specIndex, validateRecordRow, validateNetwork, formToParameters, parametersToForm, missingParameters, addMissingRows,
   provenanceText, PARAM_LIMITS,
   DOMAINS, domainInfo, glyphFromFingerprint, glyphGeometry, glyphText, layoutIsomorphism, boxesOverlap, placeLabels, groupShared,
-  findingSegments, contrastRatio,
+  findingSegments, contrastRatio, domainNoteText, featuredHeading, decisionRows,
 } from "../../isomorph_app/static/lib.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -258,5 +258,33 @@ t("palette text pairs meet WCAG AA (4.5:1) in the shipped stylesheet", () => {
   const min = rows.reduce((a, b) => (b[2] < a[2] ? b : a));
   if (process.env.CONTRAST_REPORT) for (const [f, b, r] of rows) console.log(`contrast ${f} on ${b}: ${r.toFixed(2)}`);
   console.log(`contrast: ${rows.length} text/background pairs >= 4.5:1, lowest ${min[0]} on ${min[1]} ${min[2].toFixed(2)}:1; ink on paper ${ink.toFixed(2)}:1`);
+});
+t("domain note says when detection is uncertain and names the alternatives", () => {
+  assert.equal(domainNoteText(null), null);
+  assert.equal(domainNoteText({ domain: "logistics", low_confidence: false, runner_up: "economics" }), null);
+  assert.equal(domainNoteText({ domain: "mathematics", low_confidence: true, runner_up: "mechanical_engineering", also_plausible: ["mechanical_engineering", "computer_science"] }),
+    "low confidence, also plausible: Mechanical engineering, Computer science");
+  assert.equal(domainNoteText({ domain: "ecology", low_confidence: true, runner_up: "logistics", also_plausible: [] }), "low confidence, also plausible: Logistics");
+  assert.equal(domainNoteText({ domain: "unknown", low_confidence: true }), "domain not determined");
+  assert.equal(domainNoteText({ domain: "physics", low_confidence: false, forced: "physics" }), "set by the run configuration");
+});
+t("featured heading never presents a weak match as a plain highlight", () => {
+  assert.deepEqual(featuredHeading({ selection: { kind: "latest" } }), { eyebrow: "Latest finding", note: null, tone: "" });
+  const older = featuredHeading({ selection: { kind: "latest_weak_older_shown", reason: "The newest investigation is weak." } });
+  assert.equal(older.eyebrow, "Latest meaningful finding");
+  assert.equal(older.note, "The newest investigation is weak.");
+  const weak = featuredHeading({ selection: { kind: "latest_weak", reason: "only 1 element pair mapped" } });
+  assert.match(weak.eyebrow, /weak match/);
+  assert.equal(weak.tone, "warn");
+});
+t("perception decisions become one readable row each", () => {
+  const rows = decisionRows({ entity_decisions: [
+    { candidate: "rated", action: "dropped", rule: "participle", into: null, reason: "'rated' is a participle" },
+    { candidate: "works", action: "merged", rule: "head_noun", into: "treatment works", reason: "shortened mention" }] });
+  assert.equal(rows.length, 2);
+  assert.equal(rows[0].text, "dropped");
+  assert.equal(rows[1].text, "merged into 'treatment works'");
+  assert.equal(rows[1].rule, "head noun");
+  assert.deepEqual(decisionRows(null), []);
 });
 console.log(`ui helper tests passed: ${n}`);
