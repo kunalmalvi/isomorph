@@ -11,8 +11,8 @@ from intelligence.perception import perceive_text
 from evaluation.perception import evaluate
 from .helpers import ROOT
 
-# phase 14 numbers (phase 13: 0.404 / 0.857 / 0.846); see docs/benchmark-notes.md
-PUBLISHED = {"role_accuracy": 0.51, "precision_when_assigned": 0.841, "detection_recall": 0.962}
+# phase 15 numbers (phase 14: 0.510 / 0.841 / 0.962; phase 13: 0.404 / 0.857 / 0.846); see docs/benchmark-notes.md
+PUBLISHED = {"role_accuracy": 0.519, "precision_when_assigned": 0.844, "detection_recall": 0.971}
 
 
 class Clock:
@@ -289,7 +289,7 @@ def test_perception_with_empty_active_config_matches_published_numbers():
     for k, v in PUBLISHED.items():
         assert round(m[k], 3) == v
     metrics = compute_metrics(empty_config())
-    assert round(metrics["perception.role_accuracy"], 3) == 0.51
+    assert round(metrics["perception.role_accuracy"], 3) == 0.519
     assert metrics["heldout.mrr_strong"] == 0.975 and metrics["tuning.mrr_primary"] == 0.9286
 
 

@@ -1314,7 +1314,81 @@
    "id": "H4-add_dissipation_path",
    "model_requirements": {
     "concept_type": "add_dissipation_path",
-    "covering_models": [],
+    "covering_models": [
+     {
+      "missing": [
+       "initial_temp",
+       "ambient_temp",
+       "cooling_rate",
+       "added_cooling_rate",
+       "target_temp",
+       "sim_duration",
+       "sim_step"
+      ],
+      "missing_records": [
+       {
+        "example_unit": "degC",
+        "label": "Temperature of the object at the start",
+        "name": "initial_temp",
+        "unit_hint": "temperature unit, the same for every temperature, e.g. degC"
+       },
+       {
+        "example_unit": "degC",
+        "label": "Temperature of the surroundings (assumed constant)",
+        "name": "ambient_temp",
+        "unit_hint": "temperature unit, the same for every temperature, e.g. degC"
+       },
+       {
+        "example_unit": "1/min",
+        "label": "Present heat-loss rate constant k in dT/dt = -k (T - ambient)",
+        "name": "cooling_rate",
+        "unit_hint": "1/time unit of sim_duration, e.g. 1/min"
+       },
+       {
+        "example_unit": "1/min",
+        "label": "Extra rate constant the proposal adds to the present one",
+        "name": "added_cooling_rate",
+        "unit_hint": "1/time unit of sim_duration, e.g. 1/min"
+       },
+       {
+        "example_unit": "degC",
+        "label": "Temperature the object must fall to",
+        "name": "target_temp",
+        "unit_hint": "temperature unit, the same for every temperature, e.g. degC"
+       },
+       {
+        "example_unit": "min",
+        "label": "Simulated duration",
+        "name": "sim_duration",
+        "unit_hint": "time unit, e.g. min"
+       },
+       {
+        "example_unit": "min",
+        "label": "Integration step",
+        "name": "sim_step",
+        "unit_hint": "time unit, e.g. min"
+       }
+      ],
+      "model": "newton_cooling",
+      "model_name": "Newton cooling of one lumped object",
+      "optional": [
+       {
+        "example_unit": "min",
+        "label": "Longest acceptable time to reach the target (optional)",
+        "name": "max_wait",
+        "unit_hint": "time unit, e.g. min"
+       },
+       {
+        "example_unit": "degC",
+        "label": "Lowest acceptable temperature at the end of the simulated duration (optional)",
+        "name": "min_final_temp",
+        "unit_hint": "temperature unit, the same for every temperature, e.g. degC"
+       }
+      ],
+      "structured_inputs": [],
+      "unit_problems": []
+     }
+    ],
     "generic_need": "inertia, stiffness and present damping of the oscillating quantity, or its measured step response",
     "status": "no_fitted_model"
    },
@@ -6431,12 +6505,86 @@
    "outcome": "untested"
   },
   {
-   "caveats": "No fitted model for this problem, so nothing was simulated. No registered model covers this idea. A model for it would need inertia, stiffness and present damping of the oscillating quantity, or its measured step response. No claim about this hypothesis is made.",
+   "caveats": "No fitted model for this problem, so nothing was simulated. The Newton cooling of one lumped object model covers this idea but needs: initial_temp, ambient_temp, cooling_rate, added_cooling_rate, target_temp, sim_duration, sim_step. A model for it would need inertia, stiffness and present damping of the oscillating quantity, or its measured step response. No claim about this hypothesis is made.",
    "evidence": {
     "reason": "no fitted model for this problem",
     "requirements": {
      "concept_type": "add_dissipation_path",
-     "covering_models": [],
+     "covering_models": [
+      {
+       "missing": [
+        "initial_temp",
+        "ambient_temp",
+        "cooling_rate",
+        "added_cooling_rate",
+        "target_temp",
+        "sim_duration",
+        "sim_step"
+       ],
+       "missing_records": [
+        {
+         "example_unit": "degC",
+         "label": "Temperature of the object at the start",
+         "name": "initial_temp",
+         "unit_hint": "temperature unit, the same for every temperature, e.g. degC"
+        },
+        {
+         "example_unit": "degC",
+         "label": "Temperature of the surroundings (assumed constant)",
+         "name": "ambient_temp",
+         "unit_hint": "temperature unit, the same for every temperature, e.g. degC"
+        },
+        {
+         "example_unit": "1/min",
+         "label": "Present heat-loss rate constant k in dT/dt = -k (T - ambient)",
+         "name": "cooling_rate",
+         "unit_hint": "1/time unit of sim_duration, e.g. 1/min"
+        },
+        {
+         "example_unit": "1/min",
+         "label": "Extra rate constant the proposal adds to the present one",
+         "name": "added_cooling_rate",
+         "unit_hint": "1/time unit of sim_duration, e.g. 1/min"
+        },
+        {
+         "example_unit": "degC",
+         "label": "Temperature the object must fall to",
+         "name": "target_temp",
+         "unit_hint": "temperature unit, the same for every temperature, e.g. degC"
+        },
+        {
+         "example_unit": "min",
+         "label": "Simulated duration",
+         "name": "sim_duration",
+         "unit_hint": "time unit, e.g. min"
+        },
+        {
+         "example_unit": "min",
+         "label": "Integration step",
+         "name": "sim_step",
+         "unit_hint": "time unit, e.g. min"
+        }
+       ],
+       "model": "newton_cooling",
+       "model_name": "Newton cooling of one lumped object",
+       "optional": [
+        {
+         "example_unit": "min",
+         "label": "Longest acceptable time to reach the target (optional)",
+         "name": "max_wait",
+         "unit_hint": "time unit, e.g. min"
+        },
+        {
+         "example_unit": "degC",
+         "label": "Lowest acceptable temperature at the end of the simulated duration (optional)",
+         "name": "min_final_temp",
+         "unit_hint": "temperature unit, the same for every temperature, e.g. degC"
+        }
+       ],
+       "structured_inputs": [],
+       "unit_problems": []
+      }
+     ],
      "generic_need": "inertia, stiffness and present damping of the oscillating quantity, or its measured step response",
      "status": "no_fitted_model"
     }

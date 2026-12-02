@@ -7,7 +7,7 @@ Usage: python3 scripts/run_examples.py [--only ID ...] [--write]
 Each example is the problem text plus its parameter records (and, for the flow network example, its network table),
 exactly as GET /api/v1/examples serves them to the app. Nothing here is specific to an example: the same call
 (intelligence.pipeline.investigate with the example's text and parameters, no problem hook, no forced domain) runs
-for all of them. The parameter values of the phase 12 examples are illustrative user inputs, not measurements.
+for all of them. The parameter values of the phase 12 examples and the coffee example are illustrative user inputs, not measurements.
 """
 import argparse
 import os
@@ -63,7 +63,7 @@ def render(summaries):
          "pipeline (`intelligence.pipeline.investigate` with the example's text and parameter records). The app runs the "
          "same examples from New discovery; `tests/platform/test_phase12_api.py` checks that both give the same fitted "
          "validation numbers.", "",
-         "**The parameter values of the water, milk and office examples are illustrative user inputs written for these "
+         "**The parameter values of the water, milk, office and coffee examples are illustrative user inputs written for these "
          "examples. They are not measurements and do not describe a real site. The outcomes below are what the models give "
          "for those inputs, nothing more.** Simulation results are not real-world evidence.", ""]
     for s in summaries:
