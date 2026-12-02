@@ -4,7 +4,7 @@
   {
    "analog_id": "arch_vav_zone_control",
    "analog_name": "Variable air volume zone control",
-   "analog_score": 37.4754,
+   "analog_score": 37.7443,
    "caveats": [
     "Concept is an analogy transfer. Feasibility in the problem's domain is not established.",
     "Based on analog entry confidence high."
@@ -102,7 +102,7 @@
   {
    "analog_id": "bio_thermoregulation",
    "analog_name": "Human core temperature regulation",
-   "analog_score": 36.4847,
+   "analog_score": 36.7536,
    "caveats": [
     "Concept is an analogy transfer. Feasibility in the problem's domain is not established.",
     "Based on analog entry confidence high."
@@ -267,7 +267,7 @@
   {
    "analog_id": "arch_passive_solar_mass",
    "analog_name": "Passive solar gain with thermal mass",
-   "analog_score": 31.9882,
+   "analog_score": 32.257,
    "caveats": [
     "Concept is an analogy transfer. Feasibility in the problem's domain is not established.",
     "Based on analog entry confidence medium."
@@ -365,7 +365,7 @@
   {
    "analog_id": "arch_passive_solar_mass",
    "analog_name": "Passive solar gain with thermal mass",
-   "analog_score": 31.9882,
+   "analog_score": 32.257,
    "caveats": [
     "Concept is an analogy transfer. Feasibility in the problem's domain is not established.",
     "Based on analog entry confidence medium."
@@ -461,7 +461,7 @@
   {
    "analog_id": "trans_airport_runway",
    "analog_name": "Airport runway arrival queue",
-   "analog_score": 24.4953,
+   "analog_score": 24.7642,
    "caveats": [
     "Concept is an analogy transfer. Feasibility in the problem's domain is not established.",
     "Based on analog entry confidence medium."
@@ -1742,9 +1742,20 @@
   "available": true,
   "clarification_questions": [
    "What function does 'bite' serve (supply, storage, control, sensing, load, ...)?",
-   "What function does 'target' serve (supply, storage, control, sensing, load, ...)?",
-   "How does 'bite' interact with the other components?",
-   "How does 'target' interact with the other components?"
+   "How does 'bite' interact with the other components?"
+  ],
+  "entity_decisions": [
+   {
+    "action": "dropped",
+    "candidate": "target",
+    "into": null,
+    "reason": "'target' only describes the quantity 'reduction' that follows it and is not named as an element anywhere else in the text",
+    "rule": "quantity_modifier",
+    "span": [
+     393,
+     399
+    ]
+   }
   ],
   "facts": [
    {
@@ -1834,14 +1845,6 @@
      315
     ],
     "statement": "'bite' is mentioned"
-   },
-   {
-    "provenance": "user",
-    "span": [
-     393,
-     399
-    ],
-    "statement": "'target' is mentioned"
    }
   ],
   "flags": [],
@@ -2092,16 +2095,6 @@
       "provenance": "user",
       "role": null,
       "span": "bite"
-     },
-     {
-      "attrs": {},
-      "confidence": 0.3,
-      "id": "target",
-      "kind": "entity",
-      "label": "target",
-      "provenance": "user",
-      "role": null,
-      "span": "target"
      }
     ]
    },
@@ -2185,9 +2178,7 @@
   },
   "unknowns": [
    "role of 'bite' is unknown (word not in lexicon)",
-   "role of 'target' is unknown (word not in lexicon)",
-   "'bite' has no recognised relationship to other elements",
-   "'target' has no recognised relationship to other elements"
+   "'bite' has no recognised relationship to other elements"
   ]
  },
  "problem": {
@@ -2394,16 +2385,6 @@
      "provenance": "user",
      "role": null,
      "span": "bite"
-    },
-    {
-     "attrs": {},
-     "confidence": 0.3,
-     "id": "target",
-     "kind": "entity",
-     "label": "target",
-     "provenance": "user",
-     "role": null,
-     "span": "target"
     }
    ]
   },
@@ -2621,12 +2602,12 @@
    {
     "reason": "outside top 25 by fingerprint similarity",
     "stage": "1_retrieval",
-    "system_id": "math_linear_program"
+    "system_id": "arch_building_egress"
    },
    {
     "reason": "outside top 25 by fingerprint similarity",
     "stage": "1_retrieval",
-    "system_id": "arch_building_egress"
+    "system_id": "math_linear_program"
    },
    {
     "reason": "outside top 25 by fingerprint similarity",
@@ -2736,12 +2717,12 @@
    {
     "reason": "outside top 25 by fingerprint similarity",
     "stage": "1_retrieval",
-    "system_id": "chem_autocatalysis"
+    "system_id": "log_hub_and_spoke"
    },
    {
     "reason": "outside top 25 by fingerprint similarity",
     "stage": "1_retrieval",
-    "system_id": "log_hub_and_spoke"
+    "system_id": "chem_autocatalysis"
    },
    {
     "reason": "outside top 25 by fingerprint similarity",
@@ -2988,9 +2969,9 @@
       "weight": 5
      },
      "topological": {
-      "contribution": 14.436508,
-      "explanation": "feature distance 0.14; nodes 10 vs 6, edges 6 vs 6, cycles 0 vs 1, depth 4 vs 2",
-      "score": 0.721825,
+      "contribution": 14.70538,
+      "explanation": "feature distance 0.13; nodes 9 vs 6, edges 6 vs 6, cycles 0 vs 1, depth 4 vs 2",
+      "score": 0.735269,
       "weight": 20
      }
     },
@@ -3001,7 +2982,6 @@
      "Problem element 'motor' has no counterpart in the analog",
      "Problem element 'roll' has no counterpart in the analog",
      "Problem element 'roll gap' has no counterpart in the analog",
-     "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Return air' has no counterpart in the problem",
      "Analog element 'Supply air duct' has no counterpart in the problem",
      "Analog element 'Zone thermostat' has no counterpart in the problem",
@@ -3019,12 +2999,12 @@
     "id": "match-1-arch_vav_zone_control",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
-     "Only 30% of problem elements are mapped; the analogy is partial",
+     "Only 33% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.262493,
+     "confidence": 0.272493,
      "edge_f1": 0.16666666666666666,
      "edge_pairs": [
       {
@@ -3070,7 +3050,7 @@
        "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.3,
+     "node_coverage": 0.3333333333333333,
      "node_pairs": [
       [
        "operator",
@@ -3102,8 +3082,7 @@
       "friction",
       "motor",
       "roll",
-      "roll_gap",
-      "target"
+      "roll_gap"
      ],
      "unmapped_target": [
       "exhaust",
@@ -3119,7 +3098,7 @@
      ]
     },
     "same_domain": false,
-    "score": 37.4754,
+    "score": 37.7443,
     "stages": {},
     "system_id": "arch_vav_zone_control",
     "system_name": "Variable air volume zone control"
@@ -3157,9 +3136,9 @@
       "weight": 5
      },
      "topological": {
-      "contribution": 14.769841,
-      "explanation": "feature distance 0.13; nodes 10 vs 6, edges 6 vs 6, cycles 0 vs 1, depth 4 vs 2",
-      "score": 0.738492,
+      "contribution": 15.038713,
+      "explanation": "feature distance 0.12; nodes 9 vs 6, edges 6 vs 6, cycles 0 vs 1, depth 4 vs 2",
+      "score": 0.751936,
       "weight": 20
      }
     },
@@ -3170,7 +3149,6 @@
      "Problem element 'roll' has no counterpart in the analog",
      "Problem element 'roll gap' has no counterpart in the analog",
      "Problem element 'strip' has no counterpart in the analog",
-     "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Environment' has no counterpart in the problem",
      "Analog element 'Metabolic heat production' has no counterpart in the problem",
      "Analog element 'Thermoreceptors' has no counterpart in the problem",
@@ -3189,12 +3167,12 @@
     "id": "match-2-bio_thermoregulation",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
-     "Only 30% of problem elements are mapped; the analogy is partial",
+     "Only 33% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.203432,
+     "confidence": 0.213432,
      "edge_f1": 0.06666666666666667,
      "edge_pairs": [
       {
@@ -3241,7 +3219,7 @@
        "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.3,
+     "node_coverage": 0.3333333333333333,
      "node_pairs": [
       [
        "energy",
@@ -3273,8 +3251,7 @@
       "motor",
       "roll",
       "roll_gap",
-      "strip",
-      "target"
+      "strip"
      ],
      "unmapped_target": [
       "environment",
@@ -3290,7 +3267,7 @@
      ]
     },
     "same_domain": false,
-    "score": 36.4847,
+    "score": 36.7536,
     "stages": {},
     "system_id": "bio_thermoregulation",
     "system_name": "Human core temperature regulation"
@@ -3328,9 +3305,9 @@
       "weight": 5
      },
      "topological": {
-      "contribution": 13.873321,
-      "explanation": "feature distance 0.15; nodes 10 vs 5, edges 6 vs 5, cycles 0 vs 1, depth 4 vs 1",
-      "score": 0.693666,
+      "contribution": 14.142193,
+      "explanation": "feature distance 0.15; nodes 9 vs 5, edges 6 vs 5, cycles 0 vs 1, depth 4 vs 1",
+      "score": 0.70711,
       "weight": 20
      }
     },
@@ -3341,7 +3318,6 @@
      "Problem element 'motor' has no counterpart in the analog",
      "Problem element 'roll' has no counterpart in the analog",
      "Problem element 'roll gap' has no counterpart in the analog",
-     "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Light sensor' has no counterpart in the problem",
      "Analog element 'Daylight' has no counterpart in the problem",
      "Problem relationship 'motor transmits roll' is lost: endpoint unmapped",
@@ -3358,12 +3334,12 @@
     "id": "match-3-arch_daylight_shading_control",
     "limitations": [
      "Analog entry confidence is low; The control structure is a generated abstraction; the references support only daylight and solar gain principles.",
-     "Only 30% of problem elements are mapped; the analogy is partial",
+     "Only 33% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.262493,
+     "confidence": 0.272493,
      "edge_f1": 0.1818181818181818,
      "edge_pairs": [
       {
@@ -3409,7 +3385,7 @@
        "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.3,
+     "node_coverage": 0.3333333333333333,
      "node_pairs": [
       [
        "operator",
@@ -3441,8 +3417,7 @@
       "friction",
       "motor",
       "roll",
-      "roll_gap",
-      "target"
+      "roll_gap"
      ],
      "unmapped_target": [
       "sensor",
@@ -3456,7 +3431,7 @@
      ]
     },
     "same_domain": false,
-    "score": 34.6814,
+    "score": 34.9503,
     "stages": {},
     "system_id": "arch_daylight_shading_control",
     "system_name": "Daylight-responsive shading control"
@@ -3494,9 +3469,9 @@
       "weight": 5
      },
      "topological": {
-      "contribution": 18.051587,
-      "explanation": "feature distance 0.05; nodes 10 vs 6, edges 6 vs 5, cycles 0 vs 0, depth 4 vs 4",
-      "score": 0.902579,
+      "contribution": 18.320459,
+      "explanation": "feature distance 0.04; nodes 9 vs 6, edges 6 vs 5, cycles 0 vs 0, depth 4 vs 4",
+      "score": 0.916023,
       "weight": 20
      }
     },
@@ -3508,7 +3483,6 @@
      "Problem element 'operator' has no counterpart in the analog",
      "Problem element 'roll' has no counterpart in the analog",
      "Problem element 'screwdown' has no counterpart in the analog",
-     "Problem element 'target' has no counterpart in the analog",
      "Analog element 'South glazing' has no counterpart in the problem",
      "Analog element 'Night heat loss' has no counterpart in the problem",
      "Analog element 'Thermal mass slab' has no counterpart in the problem",
@@ -3528,12 +3502,12 @@
     "id": "match-4-arch_passive_solar_mass",
     "limitations": [
      "Analog entry confidence is medium; Qualitative structural abstraction; not a quantitative model.",
-     "Only 20% of problem elements are mapped; the analogy is partial",
+     "Only 22% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.138516,
+     "confidence": 0.145182,
      "edge_f1": 0.0,
      "edge_pairs": [],
      "edge_precision": 0.0,
@@ -3576,7 +3550,7 @@
        "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.2,
+     "node_coverage": 0.2222222222222222,
      "node_pairs": [
       [
        "roll_gap",
@@ -3616,8 +3590,7 @@
       "motor",
       "operator",
       "roll",
-      "screwdown",
-      "target"
+      "screwdown"
      ],
      "unmapped_target": [
       "glazing",
@@ -3634,7 +3607,7 @@
      ]
     },
     "same_domain": false,
-    "score": 31.9882,
+    "score": 32.257,
     "stages": {},
     "system_id": "arch_passive_solar_mass",
     "system_name": "Passive solar gain with thermal mass"
@@ -3672,9 +3645,9 @@
       "weight": 5
      },
      "topological": {
-      "contribution": 10.855626,
-      "explanation": "feature distance 0.23; nodes 10 vs 6, edges 6 vs 7, cycles 0 vs 2, depth 4 vs 2",
-      "score": 0.542781,
+      "contribution": 11.124497,
+      "explanation": "feature distance 0.22; nodes 9 vs 6, edges 6 vs 7, cycles 0 vs 2, depth 4 vs 2",
+      "score": 0.556225,
       "weight": 20
      }
     },
@@ -3685,7 +3658,6 @@
      "Problem element 'motor' has no counterpart in the analog",
      "Problem element 'roll' has no counterpart in the analog",
      "Problem element 'roll gap' has no counterpart in the analog",
-     "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Urinary excretion' has no counterpart in the problem",
      "Analog element 'Dietary and bone calcium supply' has no counterpart in the problem",
      "Analog element 'Parathyroid chief cells' has no counterpart in the problem",
@@ -3704,12 +3676,12 @@
     "id": "match-5-bio_calcium_homeostasis",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
-     "Only 30% of problem elements are mapped; the analogy is partial",
+     "Only 33% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.204452,
+     "confidence": 0.214452,
      "edge_f1": 0.06153846153846154,
      "edge_pairs": [
       {
@@ -3756,7 +3728,7 @@
        "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.3,
+     "node_coverage": 0.3333333333333333,
      "node_pairs": [
       [
        "operator",
@@ -3788,8 +3760,7 @@
       "friction",
       "motor",
       "roll",
-      "roll_gap",
-      "target"
+      "roll_gap"
      ],
      "unmapped_target": [
       "excretion",
@@ -3806,7 +3777,7 @@
      ]
     },
     "same_domain": false,
-    "score": 31.0666,
+    "score": 31.3355,
     "stages": {},
     "system_id": "bio_calcium_homeostasis",
     "system_name": "Plasma calcium homeostasis"
@@ -3844,9 +3815,9 @@
       "weight": 5
      },
      "topological": {
-      "contribution": 11.033426,
-      "explanation": "feature distance 0.22; nodes 10 vs 7, edges 6 vs 8, cycles 0 vs 2, depth 4 vs 2",
-      "score": 0.551671,
+      "contribution": 11.302298,
+      "explanation": "feature distance 0.22; nodes 9 vs 7, edges 6 vs 8, cycles 0 vs 2, depth 4 vs 2",
+      "score": 0.565115,
       "weight": 20
      }
     },
@@ -3857,7 +3828,6 @@
      "Problem element 'roll' has no counterpart in the analog",
      "Problem element 'roll gap' has no counterpart in the analog",
      "Problem element 'strip' has no counterpart in the analog",
-     "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Pancreatic beta cells' has no counterpart in the problem",
      "Analog element 'Glycogen store' has no counterpart in the problem",
      "Analog element 'Dietary carbohydrate' has no counterpart in the problem",
@@ -3877,12 +3847,12 @@
     "id": "match-6-bio_glucose_homeostasis",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
-     "Only 30% of problem elements are mapped; the analogy is partial",
+     "Only 33% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.203432,
+     "confidence": 0.213432,
      "edge_f1": 0.05714285714285715,
      "edge_pairs": [
       {
@@ -3929,7 +3899,7 @@
        "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.3,
+     "node_coverage": 0.3333333333333333,
      "node_pairs": [
       [
        "energy",
@@ -3954,8 +3924,7 @@
       "motor",
       "roll",
       "roll_gap",
-      "strip",
-      "target"
+      "strip"
      ],
      "unmapped_target": [
       "beta",
@@ -3974,7 +3943,7 @@
      ]
     },
     "same_domain": false,
-    "score": 30.7053,
+    "score": 30.9742,
     "stages": {},
     "system_id": "bio_glucose_homeostasis",
     "system_name": "Blood glucose homeostasis"
@@ -4012,9 +3981,9 @@
       "weight": 5
      },
      "topological": {
-      "contribution": 15.527167,
-      "explanation": "feature distance 0.11; nodes 10 vs 4, edges 6 vs 3, cycles 0 vs 0, depth 4 vs 2",
-      "score": 0.776358,
+      "contribution": 15.796039,
+      "explanation": "feature distance 0.11; nodes 9 vs 4, edges 6 vs 3, cycles 0 vs 0, depth 4 vs 2",
+      "score": 0.789802,
       "weight": 20
      }
     },
@@ -4028,7 +3997,6 @@
      "Problem element 'roll gap' has no counterpart in the analog",
      "Problem element 'screwdown' has no counterpart in the analog",
      "Problem element 'strip' has no counterpart in the analog",
-     "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Hot water demand' has no counterpart in the problem",
      "Analog element 'Heat source' has no counterpart in the problem",
      "Analog element 'Standing heat loss' has no counterpart in the problem",
@@ -4116,8 +4084,7 @@
       "roll",
       "roll_gap",
       "screwdown",
-      "strip",
-      "target"
+      "strip"
      ],
      "unmapped_target": [
       "demand",
@@ -4132,7 +4099,7 @@
      ]
     },
     "same_domain": false,
-    "score": 30.0205,
+    "score": 30.2894,
     "stages": {},
     "system_id": "energy_thermal_storage_tank",
     "system_name": "Hot water thermal storage tank"
@@ -4170,9 +4137,9 @@
       "weight": 5
      },
      "topological": {
-      "contribution": 12.706654,
-      "explanation": "feature distance 0.18; nodes 10 vs 5, edges 6 vs 5, cycles 0 vs 1, depth 4 vs 0",
-      "score": 0.635333,
+      "contribution": 12.975526,
+      "explanation": "feature distance 0.18; nodes 9 vs 5, edges 6 vs 5, cycles 0 vs 1, depth 4 vs 0",
+      "score": 0.648776,
       "weight": 20
      }
     },
@@ -4183,7 +4150,6 @@
      "Problem element 'motor' has no counterpart in the analog",
      "Problem element 'roll' has no counterpart in the analog",
      "Problem element 'roll gap' has no counterpart in the analog",
-     "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Aggregate demand' has no counterpart in the problem",
      "Analog element 'Statistics office' has no counterpart in the problem",
      "Problem relationship 'motor transmits roll' is lost: endpoint unmapped",
@@ -4200,12 +4166,12 @@
     "id": "match-8-econ_taylor_rule",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
-     "Only 30% of problem elements are mapped; the analogy is partial",
+     "Only 33% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.27551,
+     "confidence": 0.28551,
      "edge_f1": 0.1818181818181818,
      "edge_pairs": [
       {
@@ -4251,7 +4217,7 @@
        "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.3,
+     "node_coverage": 0.3333333333333333,
      "node_pairs": [
       [
        "operator",
@@ -4289,8 +4255,7 @@
       "friction",
       "motor",
       "roll",
-      "roll_gap",
-      "target"
+      "roll_gap"
      ],
      "unmapped_target": [
       "demand",
@@ -4304,7 +4269,7 @@
      ]
     },
     "same_domain": false,
-    "score": 29.49,
+    "score": 29.7589,
     "stages": {},
     "system_id": "econ_taylor_rule",
     "system_name": "Central bank interest rate rule"
@@ -4342,9 +4307,9 @@
       "weight": 5
      },
      "topological": {
-      "contribution": 14.496499,
-      "explanation": "feature distance 0.14; nodes 10 vs 7, edges 6 vs 7, cycles 0 vs 1, depth 4 vs 2",
-      "score": 0.724825,
+      "contribution": 14.76537,
+      "explanation": "feature distance 0.13; nodes 9 vs 7, edges 6 vs 7, cycles 0 vs 1, depth 4 vs 2",
+      "score": 0.738269,
       "weight": 20
      }
     },
@@ -4356,7 +4321,6 @@
      "Problem element 'roll gap' has no counterpart in the analog",
      "Problem element 'screwdown' has no counterpart in the analog",
      "Problem element 'strip' has no counterpart in the analog",
-     "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Bottoms product' has no counterpart in the problem",
      "Analog element 'Condenser' has no counterpart in the problem",
      "Analog element 'Reflux drum' has no counterpart in the problem",
@@ -4377,12 +4341,12 @@
     "id": "match-9-chem_distillation_column",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
-     "Only 20% of problem elements are mapped; the analogy is partial",
+     "Only 22% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.230254,
+     "confidence": 0.23692,
      "edge_f1": 0.06153846153846154,
      "edge_pairs": [
       {
@@ -4429,7 +4393,7 @@
        "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.2,
+     "node_coverage": 0.2222222222222222,
      "node_pairs": [
       [
        "motor",
@@ -4457,8 +4421,7 @@
       "operator",
       "roll_gap",
       "screwdown",
-      "strip",
-      "target"
+      "strip"
      ],
      "unmapped_target": [
       "bottom",
@@ -4477,7 +4440,7 @@
      ]
     },
     "same_domain": false,
-    "score": 29.2371,
+    "score": 29.5059,
     "stages": {},
     "system_id": "chem_distillation_column",
     "system_name": "Distillation column with reflux"
@@ -4515,9 +4478,9 @@
       "weight": 5
      },
      "topological": {
-      "contribution": 12.308506,
-      "explanation": "feature distance 0.19; nodes 10 vs 5, edges 6 vs 6, cycles 0 vs 2, depth 4 vs 2",
-      "score": 0.615425,
+      "contribution": 12.577378,
+      "explanation": "feature distance 0.19; nodes 9 vs 5, edges 6 vs 6, cycles 0 vs 2, depth 4 vs 2",
+      "score": 0.628869,
       "weight": 20
      }
     },
@@ -4528,7 +4491,6 @@
      "Problem element 'roll gap' has no counterpart in the analog",
      "Problem element 'screwdown' has no counterpart in the analog",
      "Problem element 'strip' has no counterpart in the analog",
-     "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Reactant feed' has no counterpart in the problem",
      "Analog element 'Product outlet' has no counterpart in the problem",
      "Problem relationship 'motor transmits roll' is lost: endpoint unmapped",
@@ -4546,12 +4508,12 @@
     "id": "match-10-chem_cstr_thermal_runaway",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
-     "Only 30% of problem elements are mapped; the analogy is partial",
+     "Only 33% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.202984,
+     "confidence": 0.212984,
      "edge_f1": 0.06666666666666667,
      "edge_pairs": [
       {
@@ -4598,7 +4560,7 @@
        "source_edge": "e5"
       }
      ],
-     "node_coverage": 0.3,
+     "node_coverage": 0.3333333333333333,
      "node_pairs": [
       [
        "energy",
@@ -4623,8 +4585,7 @@
       "operator",
       "roll_gap",
       "screwdown",
-      "strip",
-      "target"
+      "strip"
      ],
      "unmapped_target": [
       "feed",
@@ -4639,7 +4600,7 @@
      ]
     },
     "same_domain": false,
-    "score": 29.1815,
+    "score": 29.4504,
     "stages": {},
     "system_id": "chem_cstr_thermal_runaway",
     "system_name": "Exothermic CSTR with cooling"
@@ -4677,9 +4638,9 @@
       "weight": 5
      },
      "topological": {
-      "contribution": 13.873321,
-      "explanation": "feature distance 0.15; nodes 10 vs 5, edges 6 vs 5, cycles 0 vs 1, depth 4 vs 1",
-      "score": 0.693666,
+      "contribution": 14.142193,
+      "explanation": "feature distance 0.15; nodes 9 vs 5, edges 6 vs 5, cycles 0 vs 1, depth 4 vs 1",
+      "score": 0.70711,
       "weight": 20
      }
     },
@@ -4690,7 +4651,6 @@
      "Problem element 'operator' has no counterpart in the analog",
      "Problem element 'roll' has no counterpart in the analog",
      "Problem element 'screwdown' has no counterpart in the analog",
-     "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Input signal' has no counterpart in the problem",
      "Analog element 'Error summing node' has no counterpart in the problem",
      "Problem relationship 'motor transmits roll' is lost: endpoint unmapped",
@@ -4708,12 +4668,12 @@
     "id": "match-11-phys_opamp_negative_feedback",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
-     "Only 30% of problem elements are mapped; the analogy is partial",
+     "Only 33% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.170563,
+     "confidence": 0.180563,
      "edge_f1": 0.0,
      "edge_pairs": [],
      "edge_precision": 0.0,
@@ -4756,7 +4716,7 @@
        "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.3,
+     "node_coverage": 0.3333333333333333,
      "node_pairs": [
       [
        "motor",
@@ -4788,8 +4748,7 @@
       "friction",
       "operator",
       "roll",
-      "screwdown",
-      "target"
+      "screwdown"
      ],
      "unmapped_target": [
       "input",
@@ -4804,7 +4763,7 @@
      ]
     },
     "same_domain": false,
-    "score": 28.6264,
+    "score": 28.8953,
     "stages": {},
     "system_id": "phys_opamp_negative_feedback",
     "system_name": "Op-amp negative feedback amplifier"
@@ -4842,9 +4801,9 @@
       "weight": 5
      },
      "topological": {
-      "contribution": 14.920635,
-      "explanation": "feature distance 0.13; nodes 10 vs 6, edges 6 vs 6, cycles 0 vs 1, depth 4 vs 3",
-      "score": 0.746032,
+      "contribution": 15.189507,
+      "explanation": "feature distance 0.12; nodes 9 vs 6, edges 6 vs 6, cycles 0 vs 1, depth 4 vs 3",
+      "score": 0.759475,
       "weight": 20
      }
     },
@@ -4856,7 +4815,6 @@
      "Problem element 'operator' has no counterpart in the analog",
      "Problem element 'screwdown' has no counterpart in the analog",
      "Problem element 'strip' has no counterpart in the analog",
-     "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Kanban buffer' has no counterpart in the problem",
      "Analog element 'Customer' has no counterpart in the problem",
      "Analog element 'Raw material' has no counterpart in the problem",
@@ -4876,12 +4834,12 @@
     "id": "match-12-log_kanban_pull",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
-     "Only 20% of problem elements are mapped; the analogy is partial",
+     "Only 22% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.174015,
+     "confidence": 0.180681,
      "edge_f1": 0.06666666666666667,
      "edge_pairs": [
       {
@@ -4928,7 +4886,7 @@
        "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.2,
+     "node_coverage": 0.2222222222222222,
      "node_pairs": [
       [
        "roll",
@@ -4949,8 +4907,7 @@
       "motor",
       "operator",
       "screwdown",
-      "strip",
-      "target"
+      "strip"
      ],
      "unmapped_target": [
       "buffer",
@@ -4967,7 +4924,7 @@
      ]
     },
     "same_domain": false,
-    "score": 28.3837,
+    "score": 28.6526,
     "stages": {},
     "system_id": "log_kanban_pull",
     "system_name": "Kanban pull production line"
@@ -5005,9 +4962,9 @@
       "weight": 5
      },
      "topological": {
-      "contribution": 17.813492,
-      "explanation": "feature distance 0.05; nodes 10 vs 6, edges 6 vs 5, cycles 0 vs 0, depth 4 vs 3",
-      "score": 0.890675,
+      "contribution": 18.082364,
+      "explanation": "feature distance 0.05; nodes 9 vs 6, edges 6 vs 5, cycles 0 vs 0, depth 4 vs 3",
+      "score": 0.904118,
       "weight": 20
      }
     },
@@ -5019,7 +4976,6 @@
      "Problem element 'roll' has no counterpart in the analog",
      "Problem element 'screwdown' has no counterpart in the analog",
      "Problem element 'strip' has no counterpart in the analog",
-     "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Fire compartment' has no counterpart in the problem",
      "Analog element 'Adjacent escape route' has no counterpart in the problem",
      "Analog element 'Fire smoke source' has no counterpart in the problem",
@@ -5039,12 +4995,12 @@
     "id": "match-13-arch_smoke_control_compartment",
     "limitations": [
      "Analog entry confidence is medium; Qualitative structural abstraction; not a quantitative model.",
-     "Only 20% of problem elements are mapped; the analogy is partial",
+     "Only 22% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.138516,
+     "confidence": 0.145182,
      "edge_f1": 0.0,
      "edge_pairs": [],
      "edge_precision": 0.0,
@@ -5087,7 +5043,7 @@
        "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.2,
+     "node_coverage": 0.2222222222222222,
      "node_pairs": [
       [
        "motor",
@@ -5115,8 +5071,7 @@
       "operator",
       "roll",
       "screwdown",
-      "strip",
-      "target"
+      "strip"
      ],
      "unmapped_target": [
       "compartment",
@@ -5133,7 +5088,7 @@
      ]
     },
     "same_domain": false,
-    "score": 27.1344,
+    "score": 27.4032,
     "stages": {},
     "system_id": "arch_smoke_control_compartment",
     "system_name": "Smoke control by compartmentation and exhaust"
@@ -5171,9 +5126,9 @@
       "weight": 5
      },
      "topological": {
-      "contribution": 12.873321,
-      "explanation": "feature distance 0.18; nodes 10 vs 5, edges 6 vs 5, cycles 0 vs 1, depth 4 vs 1",
-      "score": 0.643666,
+      "contribution": 13.142193,
+      "explanation": "feature distance 0.17; nodes 9 vs 5, edges 6 vs 5, cycles 0 vs 1, depth 4 vs 1",
+      "score": 0.65711,
       "weight": 20
      }
     },
@@ -5185,7 +5140,6 @@
      "Problem element 'operator' has no counterpart in the analog",
      "Problem element 'screwdown' has no counterpart in the analog",
      "Problem element 'strip' has no counterpart in the analog",
-     "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Finished jobs' has no counterpart in the problem",
      "Analog element 'Job release' has no counterpart in the problem",
      "Analog element 'Jobs in process' has no counterpart in the problem",
@@ -5204,12 +5158,12 @@
     "id": "match-14-log_conwip",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
-     "Only 20% of problem elements are mapped; the analogy is partial",
+     "Only 22% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.138516,
+     "confidence": 0.145182,
      "edge_f1": 0.0,
      "edge_pairs": [],
      "edge_precision": 0.0,
@@ -5252,7 +5206,7 @@
        "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.2,
+     "node_coverage": 0.2222222222222222,
      "node_pairs": [
       [
        "roll",
@@ -5273,8 +5227,7 @@
       "motor",
       "operator",
       "screwdown",
-      "strip",
-      "target"
+      "strip"
      ],
      "unmapped_target": [
       "finished",
@@ -5290,7 +5243,7 @@
      ]
     },
     "same_domain": false,
-    "score": 24.8401,
+    "score": 25.109,
     "stages": {},
     "system_id": "log_conwip",
     "system_name": "CONWIP work-in-process cap"
@@ -5328,9 +5281,9 @@
       "weight": 5
      },
      "topological": {
-      "contribution": 16.039988,
-      "explanation": "feature distance 0.10; nodes 10 vs 5, edges 6 vs 5, cycles 0 vs 0, depth 4 vs 4",
-      "score": 0.801999,
+      "contribution": 16.308859,
+      "explanation": "feature distance 0.09; nodes 9 vs 5, edges 6 vs 5, cycles 0 vs 0, depth 4 vs 4",
+      "score": 0.815443,
       "weight": 20
      }
     },
@@ -5342,7 +5295,6 @@
      "Problem element 'roll' has no counterpart in the analog",
      "Problem element 'screwdown' has no counterpart in the analog",
      "Problem element 'strip' has no counterpart in the analog",
-     "Problem element 'target' has no counterpart in the analog",
      "Analog element 'Arriving flights' has no counterpart in the problem",
      "Analog element 'Gate' has no counterpart in the problem",
      "Analog element 'Holding stack' has no counterpart in the problem",
@@ -5361,12 +5313,12 @@
     "id": "match-15-trans_airport_runway",
     "limitations": [
      "Analog entry confidence is medium; Qualitative structural abstraction; not a quantitative model.",
-     "Only 20% of problem elements are mapped; the analogy is partial",
+     "Only 22% of problem elements are mapped; the analogy is partial",
      "Scores come from heuristic structural features, not a proof of transferability",
      "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
     ],
     "mapping": {
-     "confidence": 0.138516,
+     "confidence": 0.145182,
      "edge_f1": 0.0,
      "edge_pairs": [],
      "edge_precision": 0.0,
@@ -5409,7 +5361,7 @@
        "source_edge": "e6"
       }
      ],
-     "node_coverage": 0.2,
+     "node_coverage": 0.2222222222222222,
      "node_pairs": [
       [
        "operator",
@@ -5430,8 +5382,7 @@
       "motor",
       "roll",
       "screwdown",
-      "strip",
-      "target"
+      "strip"
      ],
      "unmapped_target": [
       "arrivals",
@@ -5447,7 +5398,7 @@
      ]
     },
     "same_domain": false,
-    "score": 24.4953,
+    "score": 24.7642,
     "stages": {},
     "system_id": "trans_airport_runway",
     "system_name": "Airport runway arrival queue"
@@ -5477,16 +5428,16 @@
   }
  },
  "structural_metrics": {
-  "components": 4,
+  "components": 3,
   "cycle_count": 0,
   "cyclic_components": 0,
-  "density": 0.06666666666666667,
+  "density": 0.08333333333333333,
   "depth": 4,
   "edge_count": 6,
-  "max_betweenness": 0.05555555555555555,
+  "max_betweenness": 0.07142857142857142,
   "max_in_degree": 2,
   "max_out_degree": 1,
-  "mean_degree": 1.2,
+  "mean_degree": 1.3333333333333333,
   "motifs": {
    "bi_fan": 0,
    "chain3": 4,
@@ -5497,7 +5448,7 @@
    "self_loop": 0
   },
   "negative_loops": 0,
-  "node_count": 10,
+  "node_count": 9,
   "positive_loops": 0
  },
  "uncertainty": {

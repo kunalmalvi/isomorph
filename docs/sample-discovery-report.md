@@ -26,7 +26,6 @@ Entities extracted (role inferred from keyword lexicon):
 - friction (dissipater)
 - energy (medium)
 - bite (None)
-- target (None)
 
 Relationships extracted:
 - motor --transmits--> roll
@@ -40,12 +39,12 @@ Facts (stated by the user): width = 50.0 mm; thickness = 2.0 mm
 
 Assumptions made by the extractor: none
 
-Unknowns: role of 'bite' is unknown (word not in lexicon); role of 'target' is unknown (word not in lexicon); 'bite' has no recognised relationship to other elements; 'target' has no recognised relationship to other elements
+Unknowns: role of 'bite' is unknown (word not in lexicon); 'bite' has no recognised relationship to other elements
 
-Clarification questions: What function does 'bite' serve (supply, storage, control, sensing, load, ...)?; What function does 'target' serve (supply, storage, control, sensing, load, ...)?; How does 'bite' interact with the other components?; How does 'target' interact with the other components?
+Clarification questions: What function does 'bite' serve (supply, storage, control, sensing, load, ...)?; How does 'bite' interact with the other components?
 
 ## 2. Structural model
-Nodes 10, edges 6, cycles 0 (negative loops 0, positive loops 0), depth 4.
+Nodes 9, edges 6, cycles 0 (negative loops 0, positive loops 0), depth 4.
 Dynamics tags: damping, decay. Constraint tags: capacity_limit, hard_limit, safety_bound.
 
 ## 3. Cross-domain matches (same-domain entries excluded)
@@ -53,60 +52,60 @@ Weights: {'functional': 25, 'relationship': 25, 'topological': 20, 'dynamic': 15
 
 | Rank | System | Domain | Score | Functional | Relationship | Topological | Dynamic | Constraint | Semantic | Domain distance |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Variable air volume zone control | architecture | 37.5 | 0.34 | 0.17 | 0.72 | 0.00 | 1.00 | 0.08 | 0.3 |
-| 2 | Human core temperature regulation | biology | 36.5 | 0.42 | 0.05 | 0.74 | 0.00 | 1.00 | 0.00 | 0.6 |
-| 3 | Daylight-responsive shading control | architecture | 34.7 | 0.38 | 0.18 | 0.69 | 0.00 | 0.67 | 0.00 | 0.3 |
-| 4 | Passive solar gain with thermal mass | architecture | 32.0 | 0.30 | 0.00 | 0.90 | 0.20 | 0.25 | 0.17 | 0.3 |
-| 5 | Plasma calcium homeostasis | biology | 31.1 | 0.34 | 0.05 | 0.54 | 0.00 | 1.00 | 0.12 | 0.6 |
-| 6 | Blood glucose homeostasis | biology | 30.7 | 0.31 | 0.04 | 0.55 | 0.00 | 1.00 | 0.19 | 0.6 |
-| 7 | Hot water thermal storage tank | energy_systems | 30.0 | 0.15 | 0.00 | 0.78 | 0.50 | 0.25 | 0.15 | 0.3 |
-| 8 | Central bank interest rate rule | economics | 29.5 | 0.36 | 0.18 | 0.64 | 0.00 | 0.25 | 0.13 | 0.6 |
-| 9 | Distillation column with reflux | chemistry | 29.2 | 0.27 | 0.05 | 0.72 | 0.00 | 0.50 | 0.36 | 0.6 |
-| 10 | Exothermic CSTR with cooling | chemistry | 29.2 | 0.32 | 0.05 | 0.62 | 0.00 | 0.75 | 0.00 | 0.6 |
+| 1 | Variable air volume zone control | architecture | 37.7 | 0.34 | 0.17 | 0.74 | 0.00 | 1.00 | 0.08 | 0.3 |
+| 2 | Human core temperature regulation | biology | 36.8 | 0.42 | 0.05 | 0.75 | 0.00 | 1.00 | 0.00 | 0.6 |
+| 3 | Daylight-responsive shading control | architecture | 35.0 | 0.38 | 0.18 | 0.71 | 0.00 | 0.67 | 0.00 | 0.3 |
+| 4 | Passive solar gain with thermal mass | architecture | 32.3 | 0.30 | 0.00 | 0.92 | 0.20 | 0.25 | 0.17 | 0.3 |
+| 5 | Plasma calcium homeostasis | biology | 31.3 | 0.34 | 0.05 | 0.56 | 0.00 | 1.00 | 0.12 | 0.6 |
+| 6 | Blood glucose homeostasis | biology | 31.0 | 0.31 | 0.04 | 0.57 | 0.00 | 1.00 | 0.19 | 0.6 |
+| 7 | Hot water thermal storage tank | energy_systems | 30.3 | 0.15 | 0.00 | 0.79 | 0.50 | 0.25 | 0.15 | 0.3 |
+| 8 | Central bank interest rate rule | economics | 29.8 | 0.36 | 0.18 | 0.65 | 0.00 | 0.25 | 0.13 | 0.6 |
+| 9 | Distillation column with reflux | chemistry | 29.5 | 0.27 | 0.05 | 0.74 | 0.00 | 0.50 | 0.36 | 0.6 |
+| 10 | Exothermic CSTR with cooling | chemistry | 29.5 | 0.32 | 0.05 | 0.63 | 0.00 | 0.75 | 0.00 | 0.6 |
 
-Reading the table: the best score is 37.5 out of 100. That is a weak match overall. The problem as stated is an open chain with no feedback loop, so relationship scores are low and ranking is driven mostly by role, constraint and topology overlap. Treat the analogs as idea prompts, not as validated models.
+Reading the table: the best score is 37.7 out of 100. That is a weak match overall. The problem as stated is an open chain with no feedback loop, so relationship scores are low and ranking is driven mostly by role, constraint and topology overlap. Treat the analogs as idea prompts, not as validated models.
 
-### Match detail: Variable air volume zone control (architecture), score 37.5
+### Match detail: Variable air volume zone control (architecture), score 37.7
 - functional 0.34 x weight 25: role overlap 0.43 (cosine and weighted Jaccard of role counts), behaviour Jaccard 0.20; shared roles: actuator, controller, medium
 - relationship 0.17 x weight 25: edge F1 0.17 under role constrained mapping (recall 0.17, precision 0.17; 1 preserved, 0 modified, 5 lost), role-relation-role pattern cosine 0.17
-- topological 0.72 x weight 20: feature distance 0.14; nodes 10 vs 6, edges 6 vs 6, cycles 0 vs 1, depth 4 vs 2
+- topological 0.74 x weight 20: feature distance 0.13; nodes 9 vs 6, edges 6 vs 6, cycles 0 vs 1, depth 4 vs 2
 - dynamic 0.00 x weight 15: dynamics Jaccard 0.00; shared: none
 - constraint 1.00 x weight 10: constraint tag Jaccard 1.00; shared: capacity_limit, hard_limit, safety_bound
 - semantic 0.08 x weight 5: lexical TF-IDF cosine 0.08. Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight.
-- Mapping confidence 0.26 (confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2))
+- Mapping confidence 0.27 (confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2))
 - Mapped pairs (problem -> analog, confidence): operator -> controller (0.42); screwdown -> damper (0.36); strip -> zone (0.28)
 - Preserved relationships: 1, modified: 0, lost: 5
-- Differences: Problem element 'bite' has no counterpart in the analog; Problem element 'energy' has no counterpart in the analog; Problem element 'friction' has no counterpart in the analog; Problem element 'motor' has no counterpart in the analog; Problem element 'roll' has no counterpart in the analog; Problem element 'roll gap' has no counterpart in the analog; Problem element 'target' has no counterpart in the analog; Analog element 'Return air' has no counterpart in the problem
-- Limitations: Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.; Only 30% of problem elements are mapped; the analogy is partial; Scores come from heuristic structural features, not a proof of transferability
+- Differences: Problem element 'bite' has no counterpart in the analog; Problem element 'energy' has no counterpart in the analog; Problem element 'friction' has no counterpart in the analog; Problem element 'motor' has no counterpart in the analog; Problem element 'roll' has no counterpart in the analog; Problem element 'roll gap' has no counterpart in the analog; Analog element 'Return air' has no counterpart in the problem; Analog element 'Supply air duct' has no counterpart in the problem
+- Limitations: Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.; Only 33% of problem elements are mapped; the analogy is partial; Scores come from heuristic structural features, not a proof of transferability
 
-### Match detail: Human core temperature regulation (biology), score 36.5
+### Match detail: Human core temperature regulation (biology), score 36.8
 - functional 0.42 x weight 25: role overlap 0.43 (cosine and weighted Jaccard of role counts), behaviour Jaccard 0.40; shared roles: actuator, controller, medium
 - relationship 0.05 x weight 25: edge F1 0.07 under role constrained mapping (recall 0.07, precision 0.07; 0 preserved, 1 modified, 5 lost), role-relation-role pattern cosine 0.00
-- topological 0.74 x weight 20: feature distance 0.13; nodes 10 vs 6, edges 6 vs 6, cycles 0 vs 1, depth 4 vs 2
+- topological 0.75 x weight 20: feature distance 0.12; nodes 9 vs 6, edges 6 vs 6, cycles 0 vs 1, depth 4 vs 2
 - dynamic 0.00 x weight 15: dynamics Jaccard 0.00; shared: none
 - constraint 1.00 x weight 10: constraint tag Jaccard 1.00; shared: capacity_limit, hard_limit, safety_bound
 - semantic 0.00 x weight 5: lexical TF-IDF cosine 0.00. Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight.
-- Mapping confidence 0.20 (confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2))
+- Mapping confidence 0.21 (confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2))
 - Mapped pairs (problem -> analog, confidence): energy -> core_temp (0.26); operator -> hypothalamus (0.30); screwdown -> sweat (0.30)
 - Preserved relationships: 0, modified: 1, lost: 5
-- Differences: Problem element 'bite' has no counterpart in the analog; Problem element 'friction' has no counterpart in the analog; Problem element 'motor' has no counterpart in the analog; Problem element 'roll' has no counterpart in the analog; Problem element 'roll gap' has no counterpart in the analog; Problem element 'strip' has no counterpart in the analog; Problem element 'target' has no counterpart in the analog; Analog element 'Environment' has no counterpart in the problem
-- Limitations: Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.; Only 30% of problem elements are mapped; the analogy is partial; Scores come from heuristic structural features, not a proof of transferability
+- Differences: Problem element 'bite' has no counterpart in the analog; Problem element 'friction' has no counterpart in the analog; Problem element 'motor' has no counterpart in the analog; Problem element 'roll' has no counterpart in the analog; Problem element 'roll gap' has no counterpart in the analog; Problem element 'strip' has no counterpart in the analog; Analog element 'Environment' has no counterpart in the problem; Analog element 'Metabolic heat production' has no counterpart in the problem
+- Limitations: Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.; Only 33% of problem elements are mapped; the analogy is partial; Scores come from heuristic structural features, not a proof of transferability
 
-### Match detail: Daylight-responsive shading control (architecture), score 34.7
+### Match detail: Daylight-responsive shading control (architecture), score 35.0
 - functional 0.38 x weight 25: role overlap 0.47 (cosine and weighted Jaccard of role counts), behaviour Jaccard 0.25; shared roles: actuator, controller, medium
 - relationship 0.18 x weight 25: edge F1 0.18 under role constrained mapping (recall 0.17, precision 0.20; 1 preserved, 0 modified, 5 lost), role-relation-role pattern cosine 0.18
-- topological 0.69 x weight 20: feature distance 0.15; nodes 10 vs 5, edges 6 vs 5, cycles 0 vs 1, depth 4 vs 1
+- topological 0.71 x weight 20: feature distance 0.15; nodes 9 vs 5, edges 6 vs 5, cycles 0 vs 1, depth 4 vs 1
 - dynamic 0.00 x weight 15: dynamics Jaccard 0.00; shared: none
 - constraint 0.67 x weight 10: constraint tag Jaccard 0.67; shared: capacity_limit, safety_bound
 - semantic 0.00 x weight 5: lexical TF-IDF cosine 0.00. Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight.
-- Mapping confidence 0.26 (confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2))
+- Mapping confidence 0.27 (confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2))
 - Mapped pairs (problem -> analog, confidence): operator -> controller (0.42); screwdown -> blinds (0.36); strip -> room (0.28)
 - Preserved relationships: 1, modified: 0, lost: 5
-- Differences: Problem element 'bite' has no counterpart in the analog; Problem element 'energy' has no counterpart in the analog; Problem element 'friction' has no counterpart in the analog; Problem element 'motor' has no counterpart in the analog; Problem element 'roll' has no counterpart in the analog; Problem element 'roll gap' has no counterpart in the analog; Problem element 'target' has no counterpart in the analog; Analog element 'Light sensor' has no counterpart in the problem
-- Limitations: Analog entry confidence is low; The control structure is a generated abstraction; the references support only daylight and solar gain principles.; Only 30% of problem elements are mapped; the analogy is partial; Scores come from heuristic structural features, not a proof of transferability
+- Differences: Problem element 'bite' has no counterpart in the analog; Problem element 'energy' has no counterpart in the analog; Problem element 'friction' has no counterpart in the analog; Problem element 'motor' has no counterpart in the analog; Problem element 'roll' has no counterpart in the analog; Problem element 'roll gap' has no counterpart in the analog; Analog element 'Light sensor' has no counterpart in the problem; Analog element 'Daylight' has no counterpart in the problem
+- Limitations: Analog entry confidence is low; The control structure is a generated abstraction; the references support only daylight and solar gain principles.; Only 33% of problem elements are mapped; the analogy is partial; Scores come from heuristic structural features, not a proof of transferability
 
 ## 4. Transformation concepts (distinct)
-### Add an upstream measurement for anticipation (from Variable air volume zone control, analog score 37.5)
+### Add an upstream measurement for anticipation (from Variable air volume zone control, analog score 37.7)
 - Concept type: `add_sensing`. Constraint status: **ok**.
 - Why: Variable air volume zone control senses its state before acting on it.
   1. Choose a measurable upstream indicator of the disturbance
@@ -117,7 +116,7 @@ Reading the table: the best score is 37.5 out of 100. That is a weak match overa
 - Constraint c_bite (hard): satisfied (draft 0.400 mm vs maximum bite draft 0.637 mm)
 - Constraint c_tol (soft): satisfied (rms_dev_mm=0.0168866 <= 0.02: True)
 
-### Close a measurement and correction loop (from Human core temperature regulation, analog score 36.5)
+### Close a measurement and correction loop (from Human core temperature regulation, analog score 36.8)
 - Concept type: `close_feedback_loop`. Constraint status: **ok**.
 - Why: Human core temperature regulation holds its variable steady with a negative feedback loop that the problem lacks or only partly has.
   1. Identify the variable that must stay near a target
@@ -130,7 +129,7 @@ Reading the table: the best score is 37.5 out of 100. That is a weak match overa
 - Constraint c_bite (hard): satisfied (draft 0.400 mm vs maximum bite draft 0.637 mm)
 - Constraint c_tol (soft): satisfied (rms_dev_mm=0.00903371 <= 0.02: True)
 
-### Introduce a buffer between supply and demand (from Passive solar gain with thermal mass, analog score 32.0)
+### Introduce a buffer between supply and demand (from Passive solar gain with thermal mass, analog score 32.3)
 - Concept type: `add_buffer`. Constraint status: **ok**.
 - Why: Passive solar gain with thermal mass uses a buffer element that absorbs mismatch between inflow and outflow.
   1. Locate the point where inflow and outflow rates differ in time
@@ -142,7 +141,7 @@ Reading the table: the best score is 37.5 out of 100. That is a weak match overa
 - Constraint c_bite (hard): satisfied (draft 0.400 mm vs maximum bite draft 0.637 mm)
 - Constraint c_tol (soft): satisfied (rms_dev_mm=0.0168866 <= 0.02: True)
 
-### Add a controlled dissipation path (from Passive solar gain with thermal mass, analog score 32.0)
+### Add a controlled dissipation path (from Passive solar gain with thermal mass, analog score 32.3)
 - Concept type: `add_dissipation_path`. Constraint status: **ok**.
 - Why: Passive solar gain with thermal mass removes excess energy or activity through a dedicated dissipating element.
   1. Find the energy or activity that causes overshoot or oscillation
@@ -154,7 +153,7 @@ Reading the table: the best score is 37.5 out of 100. That is a weak match overa
 - Constraint c_bite (hard): satisfied (draft 0.400 mm vs maximum bite draft 0.637 mm)
 - Constraint c_tol (soft): satisfied (rms_dev_mm=0.0168866 <= 0.02: True)
 
-### Allocate the limited resource by marginal value (from Airport runway arrival queue, analog score 24.5)
+### Allocate the limited resource by marginal value (from Airport runway arrival queue, analog score 24.8)
 - Concept type: `allocate_resources`. Constraint status: **ok**.
 - Why: Airport runway arrival queue divides a limited supply among competing uses by a rule.
   1. List competing uses and their diminishing returns
