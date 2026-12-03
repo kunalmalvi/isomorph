@@ -13,7 +13,8 @@ What the data says (evaluation.strength_report, scripts/evaluate_strength.py; la
 is a labelled analog). Development data only: 24 everyday-prose probe problems (author labelled, tuning use) and the 7
 tuning pairs (7 positives, 14 lookalike or rewired negatives, scored against each query).
 - The MIN_RELATION_SHARE rule (0.3) was added from that data: every match with some but under 30% of relationships
-  preserved was wrong (0 of 7 development matches), including the roller demo's best match (1 of 6 preserved, score 38),
+  preserved was wrong (0 of 7 development matches; the validation probe was not consulted, and 0.3 is a cut
+  placed where the development data has no other points, not a fitted optimum), including the roller demo's best match (1 of 6 preserved, score 38),
   which was "moderate" before and is "weak" now.
 - Strong: all 7 tuning positives are strong, but so are 4 of the 14 tuning negatives (precision 7 of 11). No probe top
   match is strong, so there is no evidence that "strong" holds on everyday prose.

@@ -69,7 +69,7 @@ SYNONYMS: Dict[str, str] = {
 
 # General everyday and organisational nouns grouped by the role such a thing usually plays in a flow, stock or control
 # system. Each term resolves to the role of its anchor lexicon term and keeps the user's own words as the label. These are
-# plain vocabulary lists, not strings taken from any evaluation text. Nouns that are also common verbs are left out, and
+# plain vocabulary lists chosen from general usage and the development sets, not strings taken from any evaluation text. Nouns that are also common verbs are left out, and
 # an entry never overrides LEXICON, SYNONYMS or a relation verb cue.
 _EVERYDAY_ROLES: Dict[str, Tuple[str, str]] = {
     "source": ("supplier", "income, salary, wage, earnings, donor, lender, depositor, saver, investor, rainfall, "
@@ -128,7 +128,7 @@ VERB_CUES: Dict[str, Tuple[str, bool]] = {
     "dispatch": ("flows_to", False), "take": ("flows_to", False), "go": ("flows_to", False),
     # everyday cause, spread and money verbs
     "cause": ("activates", False), "worsen": ("activates", False),
-    "spread": ("flows_to", False), "tell": ("signals", False), "infect": ("flows_to", False),
+    "spread": ("flows_to", False), "tell": ("signals", False),
     "serve": ("flows_to", False), "earn": ("produces", False), "accrue": ("produces", False),
     "spend": ("consumes", False), "eat": ("consumes", False),
     "admit": ("controls", False), "refill": ("flows_to", False),

@@ -17,7 +17,7 @@ Top matches:
 1. Little's law for a transit station (transportation): score 37.3087, match strength weak
 2. Saddle-node bifurcation with hysteresis (mathematics): score 31.1154, match strength weak
 3. Harvested fishery with surplus production (ecology): score 29.9195, match strength weak
-Match strength labels are computation heuristics with thresholds fitted to small development samples and not independently validated. On those samples no `moderate` top match was correct and the only correct probe matches were `weak` (precision per label: `python3 scripts/evaluate_strength.py`, [benchmark notes](docs/benchmark-notes.md)).
+Match strength labels are computation heuristics with thresholds fitted to small development samples and not independently validated. On those samples no `moderate` top match was correct and the only correct probe matches were `weak`. The frozen validation probe has 1 of 4 `moderate` top matches correct and 1 of 18 `weak`, with 0 `strong` (precision per label: `python3 scripts/evaluate_strength.py`, [benchmark notes](docs/benchmark-notes.md)).
 These results are hypotheses from structural analogy, not findings. Nothing here is proven.
 ```
 
@@ -32,7 +32,7 @@ All label sets are written by the author, who also wrote the matcher. None has a
 | Role dev set role accuracy | 0.55 (was 0.40, and 0.33 before that) | 49 problems, 336 roles | author | none | `python3 scripts/evaluate_perception_dev.py` |
 | Entity dev set strict recall | 0.78 | 42 problems, 276 entities | author | none | `python3 scripts/evaluate_perception_dev.py` |
 | Tuning pairs MRR | 0.9286 | 7 pairs | author | none | `python3 scripts/evaluate_benchmarks.py` |
-| Validation probe (frozen, report only, never tuned on) | hit@1 0.087, hit@3 0.304, MRR 0.22; 1 of 23 returns no match | 23 everyday problems | an AI of the same family as the tuner | none | `python3 scripts/evaluate_validation.py` |
+| Validation probe (frozen, report only, no rule chosen from it; its aggregate was visible during development) | hit@1 0.087, hit@3 0.304, MRR 0.22; 1 of 23 returns no match | 23 everyday problems | an AI of the same family as the tuner | none | `python3 scripts/evaluate_validation.py` |
 
 Limits that matter most: the held-out numbers are not independent, and the held-out perception aggregates were used as a go/no-go gate while choosing role rules, so they are no longer a clean estimate. Everyday prose still matches weakly: every probe now returns candidates, but the labelled analog is in the top 3 for only 6 of 24. The validation probe has wide uncertainty (23 problems, so one problem is 4 percentage points of hit@1) and its author is the same AI family as the tuner. Match strength labels (`weak`, `moderate`, `strong`) are computation heuristics with weakly validated thresholds: on the tuning pairs `strong` was also given to 4 of the 14 wrong candidates, and no probe or validation top match read `strong`. The roller demo's best match (37.7) reads `weak` with 1 of 6 relationships preserved. Before and after numbers for this follow-up are in [docs/verification-status.md](docs/verification-status.md#final-benchmark-summary-impact-follow-up-validation-everyday-prose-strength-labels). Full list: [docs/limits.md](docs/limits.md).
 

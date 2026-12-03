@@ -108,3 +108,11 @@ def test_strength_report_precision_per_label():
     # aggregate counts only, no per-problem detail
     val = validation_aggregate()
     assert set(val) == {"strong", "moderate", "weak"} and all(set(d) == {"n", "correct", "precision"} for d in val.values())
+
+
+def test_with_strength_labels_stored_matches_without_a_mapping():
+    # the FastAPI routers call with_strength on stored breakdowns; any shape must classify, not raise
+    for b in ({}, {"mapping": None}, {"mapping": {}}, {"mapping": {"pairs": []}}):
+        for score in (None, 0.0, 12.5):
+            out = with_strength(dict(b, score=score))
+            assert out["strength"] == "weak" and out["strength_reason"]

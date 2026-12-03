@@ -15,7 +15,7 @@ Every number below was copied from the output of `python3 scripts/bench_all.py`,
 | Role dev, 49 problems (tuned on) | role accuracy | 0.4048 | 0.5506 |
 | | precision when assigned | 0.7514 | 0.8371 |
 | | detection recall | 0.7976 | 0.878 |
-| Validation probe, 23 problems (frozen, report only, never tuned on) | hit@1 | 0.0435 | 0.087 |
+| Validation probe, 23 problems (frozen, report only, no rule chosen from it; aggregate visible during development) | hit@1 | 0.0435 | 0.087 |
 | | hit@3 | 0.087 | 0.3043 |
 | | MRR | 0.1123 | 0.2247 |
 | | problems with no match | 1 | 1 |
