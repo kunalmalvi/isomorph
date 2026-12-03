@@ -620,3 +620,73 @@ svg.isograph, svg.netgraph { margin-left: auto; margin-right: auto; }
   .atlas-layout, .sandbox-row { grid-template-columns: 1fr; }
   .atlas-inspector { position: static; }
 }
+
+/* ---------------------------------------------------------------- observatory polish & depth */
+body {
+  background-image:
+    radial-gradient(ellipse 90% 42% at 50% -8%, rgba(156, 192, 255, 0.08), transparent 65%),
+    radial-gradient(ellipse 60% 35% at 85% 15%, rgba(111, 211, 154, 0.05), transparent 60%);
+}
+.topbar { background: rgba(12, 15, 20, 0.84); border-bottom: 1px solid rgba(255, 255, 255, 0.08); backdrop-filter: blur(14px); }
+.card, .sandbox-card {
+  background: linear-gradient(180deg, rgba(24, 29, 38, 0.72), rgba(18, 22, 29, 0.94));
+  border-color: rgba(255, 255, 255, 0.085);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 10px 28px rgba(0, 0, 0, 0.25);
+}
+.excard {
+  background: linear-gradient(180deg, rgba(24, 29, 38, 0.8), rgba(18, 22, 29, 0.95));
+  border-color: rgba(255, 255, 255, 0.085);
+  border-left: 3px solid var(--line-strong);
+  transition: transform 160ms ease, border-color 160ms ease, box-shadow 160ms ease;
+}
+.excard:hover:not(:disabled) {
+  transform: translateY(-2px);
+  border-color: var(--paper);
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.36);
+}
+.hero-actions .primary { box-shadow: 0 0 24px rgba(239, 233, 218, 0.16); }
+.sandbox-card {
+  border-color: rgba(156, 192, 255, 0.22);
+  background: radial-gradient(circle at 0% 0%, rgba(156, 192, 255, 0.07), transparent 55%), linear-gradient(180deg, #141923, #10141b);
+  margin-top: var(--sp-5);
+}
+.sandbox-card textarea { min-height: 76px; background: rgba(8, 10, 14, 0.88); }
+.stats { box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28); }
+.stat { position: relative; }
+.stat b { font-size: var(--fs-xl); letter-spacing: -0.02em; }
+.iso {
+  background-color: #090c11;
+  background-image: radial-gradient(rgba(255, 255, 255, 0.055) 1px, transparent 1px);
+  background-size: 18px 18px;
+  border-color: rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 16px 40px rgba(0, 0, 0, 0.38);
+}
+.iso-score-bg { fill: #0a0d12; stroke: var(--line-strong); stroke-width: 1; }
+.isograph .iso-node rect { fill: #151a24; }
+.isograph .iso-role-dot { fill: var(--dc); opacity: 0.9; }
+.isograph .graft-edge { animation: flowDash 2.2s linear infinite; }
+@keyframes flowDash { to { stroke-dashoffset: -16; } }
+@media (prefers-reduced-motion: reduce) { .isograph .graft-edge { animation: none; } }
+
+.atlas-stage-wrap {
+  position: relative;
+  background: radial-gradient(circle at 50% 45%, rgba(156, 192, 255, 0.07), #080a0e 72%);
+  border-color: rgba(255, 255, 255, 0.11);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05), 0 18px 46px rgba(0, 0, 0, 0.45);
+}
+.atlas-grid-ring { fill: none; stroke: rgba(155, 164, 179, 0.14); stroke-width: 1; stroke-dasharray: 2 4; }
+.atlas-grid-spoke { stroke: rgba(155, 164, 179, 0.1); stroke-width: 1; }
+.atlas-hud {
+  display: flex; flex-wrap: wrap; gap: 10px; justify-content: space-between; align-items: center;
+  font-size: var(--fs-xs); font-family: var(--mono); color: var(--muted);
+  padding-bottom: 8px; margin-bottom: 6px; border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+}
+.traj-box {
+  background: linear-gradient(180deg, rgba(14, 18, 25, 0.92), #090c11);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+.traj-band { fill: rgba(111, 211, 154, 0.14); stroke: none; }
+.traj-area { fill: rgba(111, 211, 154, 0.08); stroke: none; }
+.traj-halo-prop { fill: rgba(111, 211, 154, 0.28); stroke: none; }
+.traj-halo-base { fill: rgba(255, 138, 128, 0.22); stroke: none; }
+.traj-kpi { display: inline-flex; align-items: center; padding: 2px 9px; border-radius: 999px; font-family: var(--mono); font-size: var(--fs-xs); font-weight: 700; border: 1px solid rgba(111, 211, 154, 0.4); color: var(--ok); background: rgba(111, 211, 154, 0.09); }

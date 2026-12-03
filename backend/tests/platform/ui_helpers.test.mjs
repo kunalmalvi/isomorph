@@ -8,7 +8,7 @@ import {
   provenanceText, PARAM_LIMITS,
   DOMAINS, domainInfo, glyphFromFingerprint, glyphGeometry, glyphText, layoutIsomorphism, boxesOverlap, placeLabels, groupShared,
   findingSegments, contrastRatio, domainNoteText, featuredHeading, decisionRows,
-  project3d, filterAtlasItems, buildTransplantPlan, layoutTransplant, layoutTrajectoryChart, extractSliderSpecs,
+  project3d, manifoldGrid3d, filterAtlasItems, buildTransplantPlan, layoutTransplant, layoutTrajectoryChart, extractSliderSpecs,
 } from "../../isomorph_app/static/lib.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -321,7 +321,15 @@ t("phase 16 helpers: atlas 3d projection, filtering, transplant, trajectories, w
 
   const chart = layoutTrajectoryChart({ title: "T", x: [1, 2, 3], baseline: [10, 12, 15], proposed: [10, 8, 6], reference: { value: 9, label: "SLA" } });
   assert.ok(chart.basePts.includes(",") && chart.propPts.includes(",") && chart.refY !== null);
+  assert.ok(chart.deltaBandPath.startsWith("M") && chart.deltaBandPath.endsWith("Z"));
+  assert.ok(chart.propAreaPath.startsWith("M") && chart.propAreaPath.endsWith("Z"));
+  assert.equal(Math.round(chart.pctDelta), -60);
   assert.equal(layoutTrajectoryChart(null), null);
+
+  const grid3d = manifoldGrid3d(0.62, 0.34, 1.0, 840, 520);
+  assert.equal(grid3d.rings.length, 2);
+  assert.equal(grid3d.spokes.length, 6);
+  assert.ok(grid3d.rings.every((r) => r.split(" ").length >= 48));
 
   const modelDef = { parameters: [
     { name: "servers", label: "Servers", integer: true, min_val: 1, min_inc: true, fixed: false, example_unit: "servers" },

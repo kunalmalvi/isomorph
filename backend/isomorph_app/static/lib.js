@@ -844,7 +844,29 @@ export function layoutTransplant(problem, analog, mapping, opts = {}) {
   return { width, height, nodes: rows, arcs, plan };
 }
 
-/** SVG polyline geometry for computed baseline-vs-proposed simulation trajectories. */
+/** Project a calibrated 3D equatorial reference manifold (concentric rings + radial spokes) behind Atlas points. */
+export function manifoldGrid3d(yaw = 0.55, pitch = 0.35, zoom = 1.0, width = 840, height = 520) {
+  const yPlane = -1.35;
+  const rings = [1.5, 2.75].map((radius) => {
+    const pts = [];
+    for (let i = 0; i <= 48; i++) {
+      const th = (i / 48) * Math.PI * 2;
+      const p = project3d([Math.cos(th) * radius, yPlane, Math.sin(th) * radius], yaw, pitch, zoom, width, height);
+      pts.push(p.sx.toFixed(1) + "," + p.sy.toFixed(1));
+    }
+    return pts.join(" ");
+  });
+  const spokes = [];
+  for (let i = 0; i < 6; i++) {
+    const th = (i / 6) * Math.PI;
+    const a = project3d([Math.cos(th) * 2.75, yPlane, Math.sin(th) * 2.75], yaw, pitch, zoom, width, height);
+    const b = project3d([-Math.cos(th) * 2.75, yPlane, -Math.sin(th) * 2.75], yaw, pitch, zoom, width, height);
+    spokes.push({ x1: a.sx, y1: a.sy, x2: b.sx, y2: b.sy });
+  }
+  return { rings, spokes };
+}
+
+/** SVG polyline and delta-area geometry for computed baseline-vs-proposed simulation trajectories. */
 export function layoutTrajectoryChart(traj, width = 560, height = 210) {
   if (!traj || !Array.isArray(traj.x) || !traj.x.length) return null;
   const pad = { l: 56, r: 20, t: 20, b: 34 };
@@ -862,6 +884,18 @@ export function layoutTrajectoryChart(traj, width = 560, height = 210) {
   const sx = (v) => pad.l + ((v - xMin) / xSpan) * pw;
   const sy = (v) => pad.t + ph - ((v - yMin) / (yMax - yMin)) * ph;
   const toPts = (ys) => xs.map((xv, i) => sx(xv).toFixed(1) + "," + sy(ys[i] ?? 0).toFixed(1)).join(" ");
+  const bandTop = xs.map((xv, i) => sx(xv).toFixed(1) + "," + sy(yp[i] ?? 0).toFixed(1));
+  const bandBot = xs.slice().reverse().map((xv, i) => {
+    const val = yb[xs.length - 1 - i] ?? 0;
+    return sx(xv).toFixed(1) + "," + sy(val).toFixed(1);
+  });
+  const deltaBandPath = bandTop.length ? ("M" + bandTop.join(" L") + " L" + bandBot.join(" L") + " Z") : "";
+  const floorY = (pad.t + ph).toFixed(1);
+  const propAreaPath = bandTop.length
+    ? ("M" + bandTop[0].split(",")[0] + "," + floorY + " L" + bandTop.join(" L") + " L" + bandTop[bandTop.length - 1].split(",")[0] + "," + floorY + " Z")
+    : "";
+  const lastBVal = yb[yb.length - 1], lastPVal = yp[yp.length - 1];
+  const pctDelta = Math.abs(lastBVal) > 1e-9 ? ((lastPVal - lastBVal) / Math.abs(lastBVal)) * 100 : 0;
   const yTicks = [0, 0.5, 1].map((t) => {
     const val = yMin + t * (yMax - yMin);
     return { y: sy(val), label: Math.abs(val) >= 100 ? val.toFixed(0) : Math.abs(val) >= 1 ? val.toFixed(2) : val.toFixed(3) };
@@ -872,12 +906,12 @@ export function layoutTrajectoryChart(traj, width = 560, height = 210) {
   });
   return {
     width, height, pad, pw, ph,
-    basePts: toPts(yb), propPts: toPts(yp),
+    basePts: toPts(yb), propPts: toPts(yp), deltaBandPath, propAreaPath, pctDelta,
     refY: traj.reference && Number.isFinite(Number(traj.reference.value)) ? sy(Number(traj.reference.value)) : null,
     refLabel: traj.reference ? traj.reference.label : "",
     yTicks, xTicks,
-    lastB: { x: sx(xs[xs.length - 1]), y: sy(yb[yb.length - 1]), v: yb[yb.length - 1] },
-    lastP: { x: sx(xs[xs.length - 1]), y: sy(yp[yp.length - 1]), v: yp[yp.length - 1] },
+    lastB: { x: sx(xs[xs.length - 1]), y: sy(lastBVal), v: lastBVal },
+    lastP: { x: sx(xs[xs.length - 1]), y: sy(lastPVal), v: lastPVal },
   };
 }
 

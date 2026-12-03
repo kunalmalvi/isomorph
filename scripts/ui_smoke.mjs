@@ -379,11 +379,12 @@ async function main() {
         const wi = await page.$("details.whatif-box summary");
         if (!wi) fail("checkout_queue_demo: missing What-If sandbox");
         else {
-          await wi.click();
+          const isOpen = await page.$eval("details.whatif-box", (d) => d.open);
+          if (!isOpen) await wi.click();
           await page.waitForFunction(() => document.querySelectorAll("details.whatif-box input[type='range']").length > 0, null, { timeout: 5000 });
           await page.waitForTimeout(300);
           ok("checkout_queue_demo: What-If sandbox sliders initialized");
-          await page.$eval("details.whatif-box", (d) => d.scrollIntoView({ block: "center" }));
+          await page.$eval("details.whatif-box", (d) => d.scrollIntoView({ block: "end" }));
           await docShot(page, "ui-whatif-trajectory");
         }
       }

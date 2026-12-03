@@ -7,7 +7,7 @@ import {
   PARAM_KINDS, PARAM_CONFIDENCES, PARAM_LIMITS, KIND_TEXT, specIndex, validateRecordRow, validateNetwork, formToParameters,
   parametersToForm, missingParameters, addMissingRows, provenanceText,
   domainInfo, glyphFromFingerprint, glyphGeometry, glyphText, layoutIsomorphism, placeLabels, groupShared, findingSegments, domainNoteText, featuredHeading, decisionRows,
-  STAGE_SHORT, DOMAINS, project3d, filterAtlasItems, buildTransplantPlan, layoutTransplant, layoutTrajectoryChart, extractSliderSpecs,
+  STAGE_SHORT, DOMAINS, project3d, manifoldGrid3d, filterAtlasItems, buildTransplantPlan, layoutTransplant, layoutTrajectoryChart, extractSliderSpecs,
 } from "./lib.js";
 
 const API = "/api/v1";
@@ -136,7 +136,7 @@ function isoView(problem, analog, mapping, info, opts = {}) {
   const narrow = (opts.width || window.innerWidth) < 640;
   const cfg = narrow ? { pill: 124, gap: 40, arc: 24, rowH: 30 } : { pill: 172, gap: 150, arc: 60, rowH: 30 };
   const g = layoutIsomorphism(problem, analog, mapping, Object.assign(cfg, opts.maxUnmapped !== undefined ? { maxUnmapped: opts.maxUnmapped } : {}));
-  const chars = Math.floor((cfg.pill - 14) / (narrow ? 7.3 : 6.6));
+  const chars = Math.floor((cfg.pill - 22) / (narrow ? 7.3 : 6.6));
   const pd = domainInfo(info.problemDomain), ad = domainInfo(info.analogDomain);
   const label = "Problem structure (" + (problem.nodes || []).length + " elements, " + (problem.edges || []).length + " relationships) next to " + info.analogName +
     " (" + ad.name + ", " + (analog.nodes || []).length + " elements). " + g.pairs + " element pairs mapped; " + g.preserved + " of " + g.problemEdges + " relationships preserved.";
@@ -163,7 +163,12 @@ function isoView(problem, analog, mapping, info, opts = {}) {
         svg("title", {}, l.from + " maps to " + l.to + ", pair score " + fmtScore(l.score, 2)));
       linkEls.push(ln);
       gm.append(ln);
-      if (!narrow) gm.append(svg("text", { class: "iso-score", x: (l.x1 + l.x2) / 2, y: l.y - 5, "text-anchor": "middle" }, fmtScore(l.score, 2)));
+      if (!narrow) {
+        const midX = (l.x1 + l.x2) / 2;
+        gm.append(
+          svg("rect", { class: "iso-score-bg", x: (midX - 17).toFixed(1), y: (l.y - 14.5).toFixed(1), width: 34, height: 14, rx: 4 }),
+          svg("text", { class: "iso-score", x: midX.toFixed(1), y: (l.y - 4.5).toFixed(1), "text-anchor": "middle" }, fmtScore(l.score, 2)));
+      }
     }
     const focusNode = (side, id, nodeLabel, role, mapped) => {
       el.classList.add("has-focus");
@@ -194,7 +199,8 @@ function isoView(problem, analog, mapping, info, opts = {}) {
       const grp = svg("g", { class: "iso-node" + (n.mapped ? "" : " un"), transform: `translate(${n.x},${n.y - 11})`, tabindex: "0", "data-side": n.side, "data-id": n.id },
         svg("title", {}, n.label + " (" + (n.role || "no role") + ")" + (n.mapped ? "" : ", not mapped")),
         svg("rect", { width: n.w, height: 22, rx: 6 }),
-        svg("text", { x: 8, y: 15 }, trunc(n.label, chars)));
+        svg("circle", { class: "iso-role-dot", cx: 10, cy: 11, r: 2.6 }),
+        svg("text", { x: 17, y: 15 }, trunc(n.label, chars)));
       grp.addEventListener("mouseenter", () => focusNode(n.side, n.id, n.label, n.role, n.mapped));
       grp.addEventListener("focus", () => focusNode(n.side, n.id, n.label, n.role, n.mapped));
       grp.addEventListener("mouseleave", clearFocus);
@@ -222,7 +228,8 @@ function isoView(problem, analog, mapping, info, opts = {}) {
       const grp = svg("g", { class: "iso-node" + (n.grafted ? " graft-node" : (n.mapped ? "" : " un")), transform: `translate(${n.x},${n.y - 11})` },
         svg("title", {}, (n.grafted ? "[Grafted mechanism] " : "") + n.label + " (" + (n.role || "no role") + ")"),
         svg("rect", { width: n.w, height: 22, rx: 6 }),
-        svg("text", { x: 8, y: 15 }, trunc((n.grafted ? "+ " : "") + n.label, 22)));
+        svg("circle", { class: "iso-role-dot", cx: 10, cy: 11, r: 2.6 }),
+        svg("text", { x: 17, y: 15 }, trunc((n.grafted ? "+ " : "") + n.label, 21)));
       gg.append(grp);
     }
     tg.append(gg);
@@ -572,7 +579,7 @@ async function viewHome() {
         h("b", { text: ex.title }), h("span", { class: "ex-text", text: firstSentence(ex.statement) }),
         h("span", { class: "ex-meta" }, exampleMeta(ex)), h("span", { class: "ex-go", text: "Run this example" })))));
   }
-  mount(hero, stats, sandbox, runs, exs, disclaimer());
+  mount(hero, sandbox, stats, runs, exs, disclaimer());
   const draw = (d) => { drawHero(d); drawStats(d); drawRuns(d); };
   draw(ov);
   drawExamples();
@@ -1441,18 +1448,25 @@ function trajectoryChart(traj, subtitle) {
     el.append(svg("line", { class: "traj-grid", x1: xt.x.toFixed(1), x2: xt.x.toFixed(1), y1: g.pad.t, y2: g.height - g.pad.b }),
       svg("text", { class: "traj-tick", x: xt.x.toFixed(1), y: g.height - g.pad.b + 14, "text-anchor": "middle" }, xt.label));
   }
+  if (g.propAreaPath) el.append(svg("path", { class: "traj-area", d: g.propAreaPath }));
+  if (g.deltaBandPath) el.append(svg("path", { class: "traj-band", d: g.deltaBandPath }));
   if (g.refY !== null) {
     el.append(svg("line", { class: "traj-ref", x1: g.pad.l, x2: g.width - g.pad.r, y1: g.refY.toFixed(1), y2: g.refY.toFixed(1) }),
       svg("text", { class: "traj-tick", x: g.pad.l + 4, y: Math.max(g.pad.t + 10, g.refY - 4).toFixed(1) }, g.refLabel || "Reference"));
   }
   el.append(svg("polyline", { class: "traj-base", points: g.basePts }),
     svg("polyline", { class: "traj-prop", points: g.propPts }),
+    svg("circle", { cx: g.lastB.x.toFixed(1), cy: g.lastB.y.toFixed(1), r: "8", class: "traj-halo-base" }),
+    svg("circle", { cx: g.lastP.x.toFixed(1), cy: g.lastP.y.toFixed(1), r: "9", class: "traj-halo-prop" }),
     svg("circle", { cx: g.lastB.x.toFixed(1), cy: g.lastB.y.toFixed(1), r: "3.5", class: "traj-base" }),
     svg("circle", { cx: g.lastP.x.toFixed(1), cy: g.lastP.y.toFixed(1), r: "4", class: "traj-prop" }));
+  const deltaText = Number.isFinite(g.pctDelta) ? ((g.pctDelta > 0 ? "+" : "") + g.pctDelta.toFixed(1) + "% delta") : "";
   return h("div", { class: "traj-box" },
     h("div", { class: "row spread mb8" },
       h("b", { text: traj.title || "Computed trajectory" }),
-      h("span", { class: "muted mono", text: subtitle || ((traj.x_label || "x") + " vs " + (traj.y_label || "y") + " · computation") })),
+      h("span", { class: "row" },
+        deltaText ? h("span", { class: "traj-kpi", text: deltaText }) : null,
+        h("span", { class: "muted mono", text: subtitle || ((traj.x_label || "x") + " vs " + (traj.y_label || "y") + " · computation") }))),
     el,
     h("div", { class: "traj-legend" },
       h("span", { text: "Dashed coral: " + (traj.baseline_label || "baseline") + " (end " + fmtScore(g.lastB.v, 3) + ")" }),
@@ -1465,13 +1479,13 @@ function whatIfSandbox(v, hyp, e) {
   const conceptType = (v.hypothesis_id && v.hypothesis_id.includes("-")) ? v.hypothesis_id.split("-").slice(1).join("-") : (hyp && hyp.category);
   if (!conceptType) return null;
   const host = h("div");
-  const det = h("details", { class: "whatif-box" },
+  const det = h("details", { class: "whatif-box", open: "" },
     h("summary", { text: "Interactive What-If Sandbox (live parameter simulation)" }),
     h("p", { class: "muted", text: "Drag inputs inside physically allowed bounds to recompute simulation outcomes and curves live via /api/v1/simulate. Saved run parameters stay unchanged." }),
     host);
   let initialized = false;
-  det.addEventListener("toggle", async () => {
-    if (!det.open || initialized) return;
+  async function initSandbox() {
+    if (initialized) return;
     initialized = true;
     clear(host);
     host.append(h("div", { class: "skeleton" }));
@@ -1550,7 +1564,9 @@ function whatIfSandbox(v, hyp, e) {
       clear(host);
       host.append(notice("Could not initialize What-If sliders: " + err.message, "warn"));
     }
-  });
+  }
+  det.addEventListener("toggle", () => { if (det.open) initSandbox(); });
+  initSandbox();
   return det;
 }
 
@@ -1848,6 +1864,7 @@ async function viewAtlas(r) {
     location.hash = runPick.value ? ("#/atlas/" + encodeURIComponent(runPick.value)) : "#/atlas";
   });
   const spinBtn = h("button", { type: "button", class: "small", "aria-pressed": "false", text: "Orbit" });
+  const hudEl = h("div", { class: "atlas-hud", "aria-hidden": "true" });
   const stage = svg("svg", { class: "atlas-stage", viewBox: "0 0 840 520", role: "img", tabindex: "0",
     "aria-label": "Interactive 3D PCA projection of " + atlas.count + " structural DNA fingerprints. Drag to orbit or use arrow keys." });
   const inspectorBox = h("aside", { class: "card atlas-inspector", "aria-live": "polite" });
@@ -1882,6 +1899,16 @@ async function viewAtlas(r) {
   const W = 840, H = 520;
   function renderScene() {
     while (stage.firstChild) stage.removeChild(stage.firstChild);
+    stage.append(svg("defs", {}, svg("radialGradient", { id: "atlas-glow", cx: "50%", cy: "50%", r: "50%" },
+      svg("stop", { offset: "0%", "stop-color": "#f2c46d", "stop-opacity": "0.42" }),
+      svg("stop", { offset: "100%", "stop-color": "#f2c46d", "stop-opacity": "0" }))));
+    const grid = manifoldGrid3d(yaw, pitch, zoom, W, H);
+    for (const s of grid.spokes) {
+      stage.append(svg("line", { class: "atlas-grid-spoke", x1: s.x1.toFixed(1), y1: s.y1.toFixed(1), x2: s.x2.toFixed(1), y2: s.y2.toFixed(1) }));
+    }
+    for (const ringPts of grid.rings) {
+      stage.append(svg("polygon", { class: "atlas-grid-ring", points: ringPts }));
+    }
     const evr = (atlas.axes && atlas.axes.explained_variance_ratio) || [0, 0, 0];
     const orig = project3d([0, 0, 0], yaw, pitch, zoom, W, H);
     const axes = [
@@ -1935,11 +1962,19 @@ async function viewAtlas(r) {
     if (arP) {
       const px = arP.sx.toFixed(1), py = arP.sy.toFixed(1);
       const pts = `${arP.sx.toFixed(1)},${(arP.sy - 9).toFixed(1)} ${(arP.sx + 9).toFixed(1)},${py} ${px},${(arP.sy + 9).toFixed(1)} ${(arP.sx - 9).toFixed(1)},${py}`;
-      stage.append(svg("g", { class: "atlas-active" },
-        svg("title", {}, "Active investigation: " + ar.title),
-        svg("polygon", { points: pts }),
-        svg("text", { x: (arP.sx + 12).toFixed(1), y: (arP.sy + 4).toFixed(1) }, trunc(ar.title, 28))));
+      stage.append(
+        svg("circle", { cx: px, cy: py, r: "22", fill: "url(#atlas-glow)" }),
+        svg("g", { class: "atlas-active" },
+          svg("title", {}, "Active investigation: " + ar.title),
+          svg("polygon", { points: pts }),
+          svg("text", { x: (arP.sx + 12).toFixed(1), y: (arP.sy + 4).toFixed(1) }, trunc(ar.title, 28))));
     }
+    const totalVar = (evr[0] || 0) + (evr[1] || 0) + (evr[2] || 0);
+    clear(hudEl);
+    hudEl.append(
+      h("span", { text: visibleIds.size + " / " + atlas.count + " systems" }),
+      h("span", { text: fmtPercent(totalVar) + " variance (PC1-3)" }));
+    if (activeDomain) hudEl.append(h("span", { text: "Filter: " + domainInfo(activeDomain).name }));
   }
 
   let drag = null;
@@ -1983,7 +2018,7 @@ async function viewAtlas(r) {
       h("div", { class: "atlas-controls" }, qInput, runPick),
       h("div", { class: "atlas-controls" }, zoomOut, zoomIn, resetCam, spinBtn)),
     h("div", { class: "atlas-layout" },
-      h("div", { class: "atlas-stage-wrap" }, stage, legend),
+      h("div", { class: "atlas-stage-wrap" }, hudEl, stage, legend),
       inspectorBox),
     disclaimer());
   renderScene();
