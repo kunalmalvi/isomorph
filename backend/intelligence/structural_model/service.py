@@ -106,6 +106,87 @@ def opposite_conditions(text: str) -> bool:
     return False
 
 
+# General structural rules for everyday prose. Each rule is a regular expression over the lowercased text and the tags it
+# implies. They describe sentence shapes (a rate compared with what something can handle, a waiting line that grows,
+# a condition that switches an action, an effect that feeds its own cause, something passed on to others) and not the
+# vocabulary of any one domain. They only apply to problem models with a sparse graph (see sparse_graph), never to seed
+# systems. Every rule was kept only if removing it lowered the match probe dev MRR; see docs/benchmark-notes.md.
+_GROW = r"grow|grows|growing|rise|rises|rising|build|builds|swell|swells|climb|climbs|mount|mounts|lengthen|lengthens|fill|fills"
+_WAIT = r"line|queue|backlog|crowd|wait|waits|waiting|pile|pipeline|tickets|orders"
+# (pattern, dynamics, behaviours, constraint tags)
+STRUCTURAL_RULES = [
+    # a rate compared with what a server or channel can handle: arrivals outrun service
+    (r"\b(faster|quicker|more quickly|more often|more)\b[^.;]{0,50}\bthan\b[^.;]{0,40}\b(can|could|are able to|is able to)\b",
+     ["accumulation", "saturation"], [], ["capacity_limit"]),
+    # a waiting line or backlog that grows
+    (r"\b(" + _WAIT + r")\b[^.;]{0,40}\b(" + _GROW + r"|pile|piles|stack|stacks|back up|backs up|wait|waits)\b",
+     ["queueing", "accumulation"], [], []),
+    # a condition switches something on or off, opens or closes it
+    (r"\b(switch|switches|turn|turns|kick|kicks|cut|cuts|trip|trips)\s+(on|off|in|out)\b|"
+     r"\b(opens?|closes?|lifts?|releases?|lets? \w+ out)\b[^.;]{0,60}\b(when|once|if|past|above|below|passes|exceeds|reaches)\b",
+     ["threshold"], ["sense"], []),
+    # comparison with a set value, or measuring and then acting: a regulating loop
+    (r"\b(compares?|compared|compare)\b[^.;]{0,25}\b(set|target|desired|wanted|goal|reference)\b|"
+     r"\bset (speed|point|temperature|level|value)\b|\bthe set\b", ["negative_feedback"], ["sense", "regulate"], []),
+    (r"\b(measures?|monitors?|watch(es)?|reads?|counts?|checks?)\b[^.;]{0,50}\b(and|then|to|so)\b[^.;]{0,40}"
+     r"\b(adds?|cuts?|opens?|closes?|raises?|lowers?|admits?|orders?|restricts?|lifts?)\b",
+     ["negative_feedback"], ["sense", "regulate"], []),
+    # an action taken when a level crosses a mark
+    (r"\b(restrict|restricts|limits?|rations?|caps?)\b[^.;]{0,40}\b(when|once|until|below|above)\b|"
+     r"\b(below|above)\b[^.;]{0,20}\b(mark|level|line)\b", ["threshold", "negative_feedback"], ["regulate"], []),
+    # an effect that raises its own cause ('..., which adds more X, which causes more Y')
+    (r"\bwhich\b[^.;]{0,50}\b(more|larger|bigger|higher|greater)\b[^.;]{0,50}\bwhich\b",
+     ["positive_feedback"], ["amplify"], []),
+    # outflow that grows with the stock settles at a level
+    (r"\bthe (deeper|higher|fuller|bigger|larger|more)\b[^,;.]{0,40},\s*the (faster|more)\b[^.;]{0,40}"
+     r"\b(drain|drains|leave|leaves|leak|leaks|seep|seeps|flow out|flows out|escape|escapes|empty|empties)\b",
+     ["negative_feedback", "equilibrium"], ["regulate"], []),
+    # one carrier passes something to others who do not have it yet: spread through contact
+    (r"\b(tells?|passes?|spreads?|infects?|shares?|hands?|catch(es)?)\b[^.;]{0,40}"
+     r"\b(others|neighbou?rs|friends|people|everyone|those|who (have|has) not|who are not|more)\b",
+     ["cascade", "positive_feedback"], ["distribute"], []),
+    # leakage through a barrier and reserves kept back
+    (r"\b(leaks?|seeps?|flows?|drains?|escapes?)\b[^.;]{0,30}\b(through|across|out|away)\b", [], ["transport"], []),
+    (r"\bin case\b|\bextra\b[^.;]{0,25}\b(kept|held|stored)\b|\bspare\b", [], ["buffer", "protect"], []),
+    # protection language implies a safety bound
+    (r"\b(protects?|guards?|saves?|shields?)\b", [], ["protect"], ["safety_bound"]),
+    # an effect that grows as it moves through successive stages
+    (r"\b(larger|bigger|greater|much larger|swings?)\b[^.;]{0,60}\b(larger|bigger|greater|much larger|swings?)\b",
+     ["cascade"], ["amplify"], []),
+    # self-multiplying growth
+    (r"\b(doubles?|triples?|multiplies|grows? (fast|quickly|exponentially))\b", ["positive_feedback"], ["amplify"], []),
+]
+_COMPILED_RULES = [(re.compile(p), d, b, c) for p, d, b, c in STRUCTURAL_RULES]
+# Two opposite actions under a condition ('switches on when ... and off once ...') close a loop around a set value.
+_OPPOSITE_ACTIONS = (("on", "off"), ("open", "close"), ("opens", "closes"), ("add", "cut"), ("adds", "cuts"),
+                     ("raise", "lower"), ("raises", "lowers"), ("lifts", "restricts"), ("lifts", "closes"))
+
+
+def sparse_graph(graph: Graph) -> bool:
+    """True when the graph carries little structure of its own: some node has no role or there are fewer edges than
+    nodes. That is what perception builds from plain prose. An authored graph with roles and relations is the evidence
+    for that problem, so the prose rules below only fill in for sparse graphs and do not override an authored one."""
+    if not graph.nodes:
+        return True
+    return any(n.role is None for n in graph.nodes) or len(graph.edges) < len(graph.nodes)
+
+
+def structural_rule_tags(text: str) -> Dict[str, List[str]]:
+    """Dynamics, behaviour and constraint tags implied by general sentence shapes in everyday text."""
+    t = " " + text.lower() + " "
+    dyn, beh, con = set(), set(), set()
+    for rx, d, b, c in _COMPILED_RULES:
+        if rx.search(t):
+            dyn.update(d)
+            beh.update(b)
+            con.update(c)
+    if "threshold" in dyn and any(re.search(r"\\b" + a + r"\\b", t) and re.search(r"\\b" + b + r"\\b", t)
+                                 for a, b in _OPPOSITE_ACTIONS):
+        dyn.add("negative_feedback")
+        beh.add("regulate")
+    return {"dynamics": sorted(dyn), "behaviours": sorted(beh), "constraints": sorted(con)}
+
+
 def tags_from_text(text: str, cues: Dict[str, List[str]]) -> List[str]:
     t = " " + text.lower() + " "
     return sorted(k for k, words in cues.items() if any(w in t for w in words))
@@ -212,10 +293,13 @@ def build_model(obj: Union[System, Problem], domain: str = "unknown") -> Structu
     opposite = opposite_conditions(obj.statement)
     if opposite:
         dyn.add("negative_feedback")
-    dyn = sorted(dyn)
-    cons = sorted({t for c in obj.constraints for t in c.tags} |
+    rules = structural_rule_tags(obj.title + ". " + obj.statement + " " + obj.goal) if sparse_graph(g) else \
+        {"dynamics": [], "behaviours": [], "constraints": []}
+    dyn = sorted(dyn | set(rules["dynamics"]))
+    cons = sorted({t for c in obj.constraints for t in c.tags} | set(rules["constraints"]) |
                   set(tags_from_text(" ".join(c.description for c in obj.constraints), CONSTRAINT_CUES)))
-    beh = _problem_tags(obj.statement + " " + obj.goal, BEHAVIOUR_CUES, EVERYDAY_BEHAVIOUR_CUES)
+    beh = sorted(set(_problem_tags(obj.statement + " " + obj.goal, BEHAVIOUR_CUES, EVERYDAY_BEHAVIOUR_CUES)) |
+                 set(rules["behaviours"]))
     if opposite:
         beh = sorted(set(beh) | {"regulate"})
     return StructuralModel(obj.id, obj.title, domain, g, text, beh, dyn, cons, m, roles, flags, False)

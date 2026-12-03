@@ -40,7 +40,7 @@ All label sets are written by the author, who also wrote the matcher. None has a
 | Metric | Value | n | Labels by | Independent review | Reproduce |
 |---|---|---|---|---|---|
 | Held-out retrieval MRR (strong analogs) | 0.975 (hit@1 0.95) | 20 queries | author | none | `python3 scripts/evaluate_heldout.py` |
-| Everyday-problem match probe | hit@1 0.083, hit@3 0.25, MRR 0.20; 0 of 24 return no match (was 5, MRR 0.19) | 24 problems | author | none | `python3 scripts/evaluate_match_probe_dev.py` |
+| Everyday-problem match probe | hit@1 0.333, hit@3 0.5, MRR 0.457; 0 of 24 return no match (was 5, MRR 0.19; hit@1 0.083 and MRR 0.20 before the structural prose rules, tuned on this set) | 24 problems | author | none | `python3 scripts/evaluate_match_probe_dev.py` |
 | Held-out perception role accuracy | 0.55 (detection recall 0.97) | 25 problems, 104 entities | author | none | `python3 scripts/evaluate_perception.py` |
 | Role dev set role accuracy | 0.59 (was 0.55 on the 49-problem part before the two role sets were merged, and 0.33 before the role work) | 94 problems, 545 roles | author | none | `python3 scripts/evaluate_perception_dev.py` |
 | Entity dev set strict recall | 0.79 | 42 problems, 276 entities | author | none | `python3 scripts/evaluate_perception_dev.py` |

@@ -2,6 +2,10 @@
 All notable changes are listed here, based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). The package version in `pyproject.toml` is 0.4.0. Earlier work was done in numbered phases; see `git log` and `docs/verification-status.md` for detail.
 
 ## [Unreleased]
+### Changed (impact round 3: structural prose rules)
+- Problem models built from sparse, perceived graphs get dynamics, behaviour and constraint tags from general sentence shapes (`STRUCTURAL_RULES` in `backend/intelligence/structural_model/service.py`): rates compared with a capacity, growing waiting lines, on/off switching at a condition, measure-then-act loops, effects that feed their cause, outflow rising with the stock, spread to others, growth stage by stage. Authored graphs are unaffected. Measured: match probe dev hit@1 0.0833 to 0.3333, hit@3 0.25 to 0.5, MRR 0.2031 to 0.4574 (tuned on that set); validation probe unchanged (hit@1 0.1304, MRR 0.2562); held-out retrieval nDCG@10 0.8381 to 0.8349, other held-out aggregates unchanged. Match probe floors raised to 0.333 / 0.5 / 0.457.
+- Match strength counts moved with the new rankings (probe `moderate` 1 of 6, `weak` 7 of 18); the strength test now allows one correct `moderate` match.
+
 ### Added
 - CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue and pull request templates, and a GitHub Actions workflow.
 - README worked examples section that leads with everyday examples (coffee cooling, office heating, milk buffer).

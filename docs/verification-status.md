@@ -1,5 +1,19 @@
 # Verification status
 
+## Impact round 3: structural prose rules (FEAT-001)
+
+Numbers from `python3 scripts/bench_all.py --check` and `python3 scripts/evaluate_match_probe_dev.py` before (main at bf4c995) and after. Rules were chosen on dev sets only; see `docs/benchmark-notes.md` ("Structural prose rules").
+
+| Set (role) | Metric | Before | After |
+|---|---|---|---|
+| Match probe, 24 problems (tuned on) | hit@1 / hit@3 / MRR | 0.0833 / 0.25 / 0.2031 | 0.3333 / 0.5 / 0.4574 |
+| Validation probe, 23 problems (frozen, report only) | hit@1 / hit@3 / MRR / no match | 0.1304 / 0.3043 / 0.2562 / 1 | 0.1304 / 0.3043 / 0.2562 / 1 |
+| Held-out retrieval (aggregate) | hit@1 / hit@3 / MRR strong / nDCG@10 | 0.95 / 1.0 / 0.975 / 0.8381 | 0.95 / 1.0 / 0.975 / 0.8349 |
+| Held-out perception (aggregate) | role accuracy | 0.5481 | 0.5481 |
+| Entity dev, role dev, tuning pairs | all gated metrics | unchanged | unchanged |
+
+The match probe floors in `metric_floors.json` were raised to 0.333 / 0.5 / 0.457. The validation probe did not improve, so the dev gain has not been shown to generalise. A held-out aggregate regression prompted scoping the rules to sparse graphs. `make test`, `make check`, `python3 scripts/validate_seed_data.py` and `python3 -m compileall backend` pass.
+
 ## Final benchmark summary (impact follow-up: validation, everyday prose, strength labels)
 
 Every number below was copied from the output of `python3 scripts/bench_all.py`, `python3 scripts/evaluate_strength.py` and `python3 scripts/evaluate_validation.py` run on the final code. "Start" is the state at commit ea35130, before this follow-up. All sets were written by the author or by an AI of the same family as the tuner. None has had an independent review.
@@ -605,7 +619,7 @@ Water entities before: treatment, supply, water, works through, trunk main, junc
 
 ### UNVERIFIED or open
 - All label sets are author-written with no independent review. Held-out perception aggregates were used as a go/no-go gate, so they are no longer clean.
-- Everyday prose matching is weak (hit@1 0.083, hit@3 0.25, MRR 0.20 on 24 author-labelled probes; none return an empty list, 5 did before the everyday-prose pass).
+- Everyday prose matching is weak (hit@1 0.083, hit@3 0.25, MRR 0.20 on 24 author-labelled probes at the time of this section; none return an empty list, 5 did before the everyday-prose pass). After the structural prose rules of impact round 3 the probe reads 0.333 / 0.5 / 0.457, tuned on that set, with the validation probe unchanged.
 - Match strength thresholds are unvalidated. The project is MIT licensed (`LICENSE`).
 - The README screenshots were not regenerated.
 
