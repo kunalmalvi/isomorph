@@ -49,7 +49,8 @@ def run(doc: Optional[dict] = None, engine: Optional[AnalogyEngine] = None) -> T
         strong = {s for s, g in grades.items() if g == 2}
         strong_rank = _rank(ranked, strong)
         rows.append({"id": it["id"], "rank": any_rank, "strong_rank": strong_rank, "top3": ranked[:3],
-                     "top_strength": rep.matches[0].strength if rep.matches else None})
+                     "top_strength": rep.matches[0].strength if rep.matches else None,
+                     "top_correct": bool(ranked) and ranked[0] in grades})
     n = len(rows)
 
     def rr(r: Optional[int]) -> float:

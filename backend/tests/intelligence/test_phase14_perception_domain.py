@@ -226,13 +226,15 @@ class _KB:
 def test_mapping_strength_names_the_reasons():
     s = mapping_strength({"node_pairs": [[1, 2, 0.2], [3, 4, 0.2]], "edge_pairs": [], "node_coverage": 0.14}, 7)
     assert s["weak"] and any("14%" in r for r in s["reasons"]) and any("0 of 7" in r for r in s["reasons"])
-    assert not mapping_strength({"node_pairs": [[1, 2, 1]] * 3, "edge_pairs": [{"status": "preserved"}], "node_coverage": 0.43}, 7)["weak"]
+    assert not mapping_strength({"node_pairs": [[1, 2, 1]] * 3, "edge_pairs": [{"status": "preserved"}] * 3, "node_coverage": 0.43}, 7)["weak"]
+    thin = mapping_strength({"node_pairs": [[1, 2, 1]] * 3, "edge_pairs": [{"status": "preserved"}], "node_coverage": 0.43}, 7)
+    assert thin["weak"] and any("only 1 of 7 relationships" in r for r in thin["reasons"])   # same rule as the engine's label
 
 
 def test_featured_prefers_latest_meaningful_and_names_the_weak_one():
     kb = _KB()
     sid = next(iter(kb.by_id))
-    weak, good = _Run("weak", 2.0, 0.14, 2, 0, sid), _Run("good", 1.0, 0.43, 3, 2, sid)
+    weak, good = _Run("weak", 2.0, 0.14, 2, 0, sid), _Run("good", 1.0, 0.43, 3, 3, sid)
     runs = [weak, good]
     f = choose_featured(runs, [{"id": r.id} for r in runs], kb)
     assert f["run_id"] == "good" and f["selection"]["kind"] == "latest_weak_older_shown"

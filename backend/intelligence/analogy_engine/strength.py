@@ -3,13 +3,27 @@
 This is a reading aid, not a probability. Provenance is computation. The weak rule is the one the home page uses for
 its featured panel (isomorph_app.overview.mapping_strength imports these constants):
 - weak: fewer than MIN_PAIRS element pairs mapped, or under MIN_NODE_COVERAGE of the problem's elements mapped, or no
-  relationship preserved. Weak matches are leads to look at, never findings.
+  relationship preserved, or under MIN_RELATION_SHARE of the problem's relationships preserved. Weak matches are
+  leads to look at, never findings.
 - strong: not weak, and score >= STRONG_SCORE, node coverage >= STRONG_NODE_COVERAGE, and at least
   STRONG_RELATION_SHARE of the problem's relationships preserved.
 - moderate: everything else.
-STRONG_SCORE is 60 because the seven tuning-pair positives score 65 to 83 and the roller demo's best
-cross-domain match scores about 37; the cut sits between them. These thresholds are judgement calls and have not been
-validated against independent labels.
+
+What the data says (evaluation.strength_report, scripts/evaluate_strength.py; label of the top match against whether it
+is a labelled analog). Development data only: 24 everyday-prose probe problems (author labelled, tuning use) and the 7
+tuning pairs (7 positives, 14 lookalike or rewired negatives, scored against each query).
+- The MIN_RELATION_SHARE rule (0.3) was added from that data: every match with some but under 30% of relationships
+  preserved was wrong (0 of 7 development matches), including the roller demo's best match (1 of 6 preserved, score 38),
+  which was "moderate" before and is "weak" now.
+- Strong: all 7 tuning positives are strong, but so are 4 of the 14 tuning negatives (precision 7 of 11). No probe top
+  match is strong, so there is no evidence that "strong" holds on everyday prose.
+- Moderate: 0 correct of 9 in the development data. Read it as "partly mapped, unproven", not as a middling
+  probability.
+- Weak: the only correct probe top matches (2 of 24) are weak, so weak is a lead and not a rejection.
+STRONG_SCORE is 60 because the tuning positives score 65 to 83 and the roller demo's best cross-domain match scores
+about 38. The thresholds are judgement calls fitted to samples this small; they are not validated against independent
+labels. The frozen validation probe is only reported, as aggregate counts, and was not tuned on: its top matches were
+0 strong, 4 moderate (1 correct) and 18 weak (1 correct) of 22 with a match.
 """
 from __future__ import annotations
 
@@ -18,6 +32,7 @@ from typing import Optional
 MIN_PAIRS = 2
 MIN_NODE_COVERAGE = 0.3
 MIN_RELATIONS_KEPT = 1
+MIN_RELATION_SHARE = 0.3
 STRONG_SCORE = 60.0
 STRONG_NODE_COVERAGE = 0.6
 STRONG_RELATION_SHARE = 0.5
@@ -33,6 +48,8 @@ def weak_reasons(pairs: int, node_coverage: float, kept: int, problem_edges: int
         reasons.append(f"{node_coverage:.0%} of the problem's elements mapped")
     if kept < MIN_RELATIONS_KEPT:
         reasons.append(f"no relationship carried over (0 of {problem_edges})")
+    elif problem_edges and kept / problem_edges < MIN_RELATION_SHARE:
+        reasons.append(f"only {kept} of {problem_edges} relationships carried over (under {MIN_RELATION_SHARE:.0%})")
     return reasons
 
 

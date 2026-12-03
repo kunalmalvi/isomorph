@@ -39,6 +39,14 @@ def test_weak_rule_matches_the_home_page_rule():
     assert classify_strength(50.0, None)["strength"] == "weak"
 
 
+def test_small_share_of_relationships_is_weak_not_moderate():
+    # The roller demo's best match: 1 of 6 relationships preserved, score 38, a third of the elements mapped.
+    r = classify_strength(37.7, _mapping(2, 1, 5, 0.33))
+    assert r["strength"] == "weak" and "only 1 of 6 relationships carried over" in r["strength_reason"]
+    assert classify_strength(37.7, _mapping(2, 1, 2, 0.5))["strength"] == "moderate"      # 1 of 3 stays moderate
+    assert classify_strength(80.0, _mapping(5, 1, 5, 1.0))["strength"] == "weak"          # a high score does not rescue it
+
+
 def test_with_strength_fills_old_stored_matches_only():
     old = {"score": 30.0, "mapping": _mapping(1, 0, 1, 0.5)}
     assert with_strength(old)["strength"] == "weak"
@@ -64,7 +72,8 @@ def test_roller_demo_best_match_is_not_strong():
         doc = json.load(fh)
     matches = doc["search"]["matches"]
     assert matches and all(m["strength"] in ("moderate", "weak") for m in matches), "roller demo must not show a strong match"
-    assert matches[0]["strength_reason"] and matches[0]["score"] < 60
+    # 1 of 6 relationships preserved: under MIN_RELATION_SHARE, and every development match in that band was wrong
+    assert matches[0]["score"] < 60 and matches[0]["strength"] == "weak" and "1 of 6" in matches[0]["strength_reason"]
 
 
 def test_probe_set_is_honestly_labelled_and_large_enough():
@@ -84,3 +93,18 @@ def test_probe_set_regression():
     _, s = run_probe()
     assert s["queries"] >= 20
     assert s["hit_at_1"] >= 0.083 and s["hit_at_3"] >= 0.25 and s["mrr"] >= 0.19
+
+
+def test_strength_report_precision_per_label():
+    from evaluation.strength_report import development_report, validation_aggregate
+    rep = development_report()
+    probe, tuning, comb = rep["probe_top_match"], rep["tuning_candidates"], rep["combined"]
+    assert sum(d["n"] for d in probe.values()) == 24 and sum(d["n"] for d in tuning.values()) == 21
+    assert tuning["strong"]["n"] >= 1 and tuning["strong"]["precision"] > 0.5      # every tuning positive reads strong
+    assert tuning["strong"]["correct"] == 7
+    assert comb["moderate"]["correct"] == 0                                        # moderate has no support in the data
+    for d in comb.values():
+        assert d["correct"] <= d["n"]
+    # aggregate counts only, no per-problem detail
+    val = validation_aggregate()
+    assert set(val) == {"strong", "moderate", "weak"} and all(set(d) == {"n", "correct", "precision"} for d in val.values())

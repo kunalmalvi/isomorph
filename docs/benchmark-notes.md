@@ -211,7 +211,7 @@ The development set was used to tune; the held-out gain is aggregate only. CORRE
 | Match probe | 24 everyday problems | author, no independent review | hit@1 / hit@3 / MRR | 0.083 / 0.25 / 0.19 |
 
 - Everyday prose matches weakly: 5 of the 24 probes return no match. The main cause is that perception extracts little structure from everyday text. The held-out retrieval MRR of 0.975 does not describe this case.
-- Match strength labels are computation heuristics with unvalidated thresholds. The roller demo's best match (37.7) reads moderate with 1 of 6 relationships preserved.
+- Match strength labels are computation heuristics with unvalidated thresholds. The roller demo's best match (37.7) reads moderate with 1 of 6 relationships preserved (as of that phase; see the strength section below for the later change).
 - See [trust.md](trust.md) for which sets are used for tuning and what is not independent.
 
 ## Retrieval gate disclosure (match strength work)
@@ -243,3 +243,17 @@ Honest reading:
 - The held-out nDCG@10 change comes from the everyday dynamics cues changing derived tags of some held-out query texts.
 - The validation probe is AI-written by the same model family as the tuner, so its gain is weaker evidence than independent human labels.
 - The validation line in `bench_all.py --check` output was visible during development; no rule was chosen or changed in response to it.
+
+## Match strength thresholds against labelled data
+
+`scripts/evaluate_strength.py` (module `backend/evaluation/strength_report.py`) reports how often a match with each label is a labelled analog. Samples: the top match of each of the 24 probe problems; the positive and the 14 lookalike or rewired negatives of the 7 tuning pairs; and, as aggregate counts only, the top matches of the 23 frozen validation problems.
+
+| Label | Probe top match | Tuning candidates | Validation probe (report only) |
+|---|---|---|---|
+| strong | 0 of 0 | 7 of 11 | 0 of 0 |
+| moderate | 0 of 7 | 0 of 2 | 1 of 4 |
+| weak | 2 of 17 | 0 of 8 | 1 of 18 |
+
+Change: a match whose mapping preserves some but under 30 percent of the problem's relationships is now `weak` (rule `MIN_RELATION_SHARE`). Seven development matches fell in that band and none was correct. This moves the roller demo's best match (1 of 6 preserved, score 37.7) from `moderate` to `weak`, and the home page featured panel uses the same rule. The strong cut did not change.
+
+Honest limits: the 30 percent value was chosen from these samples, so the development rates are optimistic. The samples are small, the tuning pairs are hand-written graphs and the probe sets are everyday prose perceived by the engine, so they differ in kind. The validation probe was written by an AI of the same family as the tuner. No probe top match is strong, so nothing here shows that `strong` is reliable on everyday prose; on the tuning pairs 4 of 14 wrong candidates also read strong. `moderate` has not been shown to mean anything beyond partly mapped.

@@ -232,6 +232,9 @@ class MatchComponentOut(BaseModel):
 
 
 class MatchBreakdownOut(BaseModel):
+    strength: Literal["strong", "moderate", "weak"]
+    strength_reason: str
+    strength_provenance: str = "computation"
     total: float
     components: Dict[str, MatchComponentOut]
     domain_distance: float
@@ -246,6 +249,9 @@ class MatchOut(ORM):
     score: float
     domain_distance: Optional[float] = None
     rank: int
+    strength: Literal["strong", "moderate", "weak"]
+    strength_reason: str
+    strength_provenance: str = "computation"
 
 
 class StructuralModelIn(BaseModel):
