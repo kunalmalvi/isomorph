@@ -32,12 +32,15 @@ All label sets are written by the author, who also wrote the matcher. None has a
 | Role dev set role accuracy | 0.55 (was 0.40, and 0.33 before that) | 49 problems, 336 roles | author | none | `python3 scripts/evaluate_perception_dev.py` |
 | Entity dev set strict recall | 0.78 | 42 problems, 276 entities | author | none | `python3 scripts/evaluate_perception_dev.py` |
 | Tuning pairs MRR | 0.9286 | 7 pairs | author | none | `python3 scripts/evaluate_benchmarks.py` |
+| Validation probe (frozen, report only, never tuned on) | hit@1 0.087, hit@3 0.304, MRR 0.22; 1 of 23 returns no match | 23 everyday problems | an AI of the same family as the tuner | none | `python3 scripts/evaluate_validation.py` |
 
-Limits that matter most: the held-out numbers are not independent, and the held-out perception aggregates were used as a go/no-go gate while choosing role rules, so they are no longer a clean estimate. Everyday prose still matches weakly: every probe now returns candidates, but the labelled analog is in the top 3 for only 6 of 24. Match strength labels (`weak`, `moderate`, `strong`) are computation heuristics with unvalidated thresholds; the roller demo's best match (37.7) reads `moderate` with 1 of 6 relationships preserved. Full list: [docs/limits.md](docs/limits.md).
+Limits that matter most: the held-out numbers are not independent, and the held-out perception aggregates were used as a go/no-go gate while choosing role rules, so they are no longer a clean estimate. Everyday prose still matches weakly: every probe now returns candidates, but the labelled analog is in the top 3 for only 6 of 24. The validation probe has wide uncertainty (23 problems, so one problem is 4 percentage points of hit@1) and its author is the same AI family as the tuner. Match strength labels (`weak`, `moderate`, `strong`) are computation heuristics with weakly validated thresholds: on the tuning pairs `strong` was also given to 4 of the 14 wrong candidates, and no probe or validation top match read `strong`. The roller demo's best match (37.7) reads `weak` with 1 of 6 relationships preserved. Before and after numbers for this follow-up are in [docs/verification-status.md](docs/verification-status.md#final-benchmark-summary-impact-follow-up-validation-everyday-prose-strength-labels). Full list: [docs/limits.md](docs/limits.md).
+
+No `LICENSE` file exists yet; choosing one is the repository owner's decision. The CI workflow (`.github/workflows/ci.yml`) has never run on GitHub.
 
 Links: [limits](docs/limits.md), [trust](docs/trust.md), [learning loop](docs/learning.md), [AI providers](docs/providers.md), [full stack](docs/full-stack.md), [contributing](CONTRIBUTING.md), [status](#status), [benchmark notes](docs/benchmark-notes.md).
 
-> **Read the status section first.** The zero-dependency app (stdlib HTTP server, SQLite, bundled web UI, CLI) is tested by running it. The bundled UI is checked in headless Chromium by `scripts/ui_smoke.mjs` (every page, the roller demo through the UI, no console errors or CSP violations, bar widths proportional to values); what the script does not click is not browser-verified. The older FastAPI, Next.js and Postgres stack is optional and still UNVERIFIED ([docs/full-stack.md](docs/full-stack.md)). See [What is complete, incomplete and unverified](#status).
+> **Read the status section first.** The zero-dependency app (stdlib HTTP server, SQLite, bundled web UI, CLI) is tested by running it. The bundled UI was checked in headless Chromium by `scripts/ui_smoke.mjs` in an earlier phase (every page, the roller demo through the UI, no console errors or CSP violations, bar widths proportional to values). The match strength badge added since then has not been seen in a browser: this sandbox has no Chromium or `playwright-core`, `ui_smoke.mjs` was not run, and the screenshots in `docs/images` were not regenerated. Only the Node unit tests (`ui_helpers.test.mjs`) ran. The older FastAPI, Next.js and Postgres stack is optional and still UNVERIFIED ([docs/full-stack.md](docs/full-stack.md)). See [What is complete, incomplete and unverified](#status).
 
 Default mode is deterministic and offline. Remote AI providers are optional and only used for the perception stage ([docs/providers.md](docs/providers.md)).
 
@@ -49,7 +52,7 @@ Run it from a checkout. A plain `pip install .` (wheel) ships the code but not t
 Optional: `./install.sh` creates `.venv` and installs an `isomorph` command (`.venv/bin/isomorph serve`). `make run`, `make test`, `make doctor` and `make backup` are shortcuts. `python3 ./isomorph doctor` checks your setup, `backup` and `restore` manage the database, and `analyze "your problem text"` prints a report without the UI.
 
 ## Screenshots
-Desktop screenshots of the bundled UI, taken by `scripts/ui_smoke.mjs` (with `DOCS_DIR=docs/images`) on the four worked examples. The visual language is described in [docs/design-system.md](docs/design-system.md).
+Desktop screenshots of the bundled UI (not regenerated since the strength badge was added), taken by `scripts/ui_smoke.mjs` (with `DOCS_DIR=docs/images`) on the four worked examples. The visual language is described in [docs/design-system.md](docs/design-system.md).
 
 | Home: latest finding as an isomorphism view, totals from `/api/v1/overview` | Matches: problem structure, analog structure and the recorded element pairs |
 |---|---|
@@ -85,10 +88,10 @@ cd backend && python3 -m pytest tests -q -rs
 ## Tests
 | Suite | Command | Status |
 |---|---|---|
-| Everything runnable (engine, SQLite app, HTTP server, CLI, UI assets) | `cd backend && python3 -m pytest tests -q -rs` | 574 passed, 2 skipped (FastAPI and SQLAlchemy missing) |
-| Bundled UI in a real browser | start `python3 ./isomorph serve --no-browser`, then `node scripts/ui_smoke.mjs` (needs `playwright-core` and a Chromium; see the script header) | Passing in headless Chromium, screenshots in `$OUT` |
+| Everything runnable (engine, SQLite app, HTTP server, CLI, UI assets) | `cd backend && python3 -m pytest tests -q -rs` | 595 passed, 3 skipped (FastAPI and SQLAlchemy missing) |
+| Bundled UI in a real browser | start `python3 ./isomorph serve --no-browser`, then `node scripts/ui_smoke.mjs` (needs `playwright-core` and a Chromium; see the script header) | Passed in an earlier phase. Not run since the strength badge was added (no Chromium here) |
 | UI helper functions | `node backend/tests/platform/ui_helpers.test.mjs` (also run by pytest) | Passing |
-| Backend API with FastAPI | same command, after installing `requirements-dev.txt` | Skipped in the sandbox, never run |
+| Backend API with FastAPI | same command, after installing `requirements-dev.txt` | Skipped in the sandbox, never run. The `strength` fields added to the match routes are unexecuted |
 | Frontend unit (vitest) | `cd frontend && npm test` | Written, never run |
 | Frontend type check and lint | `npm run typecheck`, `npm run lint` | Never run |
 | End to end (Playwright) | start the stack, then `cd frontend && npx playwright install chromium && npm run test:e2e` | Written, never run |

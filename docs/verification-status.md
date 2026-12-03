@@ -1,5 +1,65 @@
 # Verification status
 
+## Final benchmark summary (impact follow-up: validation, everyday prose, strength labels)
+
+Every number below was copied from the output of `python3 scripts/bench_all.py`, `python3 scripts/evaluate_strength.py` and `python3 scripts/evaluate_validation.py` run on the final code. "Start" is the state at commit ea35130, before this follow-up. All sets were written by the author or by an AI of the same family as the tuner. None has had an independent review.
+
+### Before and after
+
+| Set (role in this work) | Metric | Start | Now |
+|---|---|---|---|
+| Match probe, 24 problems (tuned on) | hit@1 | 0.0833 | 0.0833 |
+| | hit@3 | 0.25 | 0.25 |
+| | MRR | 0.1906 | 0.2031 |
+| | problems with no match | 5 | 0 |
+| Role dev, 49 problems (tuned on) | role accuracy | 0.4048 | 0.5506 |
+| | precision when assigned | 0.7514 | 0.8371 |
+| | detection recall | 0.7976 | 0.878 |
+| Validation probe, 23 problems (frozen, report only, never tuned on) | hit@1 | 0.0435 | 0.087 |
+| | hit@3 | 0.087 | 0.3043 |
+| | MRR | 0.1123 | 0.2247 |
+| | problems with no match | 1 | 1 |
+| | role accuracy | 0.1667 | 0.2167 |
+| | precision when assigned | 0.4167 | 0.4643 |
+
+### One-time held-out aggregate report
+
+Aggregates only, taken from `bench_all.py` at the end. Per-problem held-out output was not read.
+
+| Held-out metric | Start | Now |
+|---|---|---|
+| Retrieval hit@1 / hit@3 / MRR (strong analogs, 20 queries) | 0.95 / 1.0 / 0.975 | 0.95 / 1.0 / 0.975 |
+| Retrieval nDCG@10 | 0.8327 | 0.8381 |
+| Perception detection recall (25 problems, 104 entities) | 0.971 | 0.9712 |
+| Perception role accuracy | 0.538 | 0.5481 |
+| Perception precision when assigned | 0.849 | 0.8906 |
+
+These figures are optimistic. The held-out sets were used earlier as a go/no-go gate (ranking variants and role rules that lowered the aggregates were dropped), and the minimum floors for them in `metric_floors.json` were raised using held-out aggregates. During the everyday-prose pass `make check` printed them, and a failing held-out precision floor prompted a second look at the `modifier` role guess. They are no longer a clean estimate of performance on unseen text.
+
+### Validation probe and its limits
+
+23 everyday-prose problems, written before any tuning and frozen by SHA-256 (`FROZEN.sha256`, hash test in `test_frozen_data.py`). Results: hit@1 0.087, hit@3 0.3043, MRR 0.2247, 1 of 23 with no match, role accuracy 0.2167, detection recall 0.8333 (60 gold entities). Limits:
+- The author is the same AI family as the tuner, so shared habits of wording and labelling can make it easier or harder than human labels. It is not independent.
+- 23 problems is small. One problem moves hit@1 by 0.043, so the intervals are wide: hit@1 of 0.087 is 2 problems, and the gain from 0.0435 to 0.087 is one problem.
+- `bench_all.py` prints its aggregate line, so aggregates were visible during development. No rule was chosen or changed in response to them. `validation_probe.json` and per-problem validation output were not opened.
+- Absolute performance on everyday prose is still poor: the labelled system is in the top 3 for 7 of 23.
+
+### Match strength labels
+
+`python3 scripts/evaluate_strength.py` (top match correct or not, aggregate counts). Dev data, thresholds fitted to it so rates are optimistic: `strong` 7 of 11 (tuning candidates; no probe top match was strong), `moderate` 0 of 9, `weak` 2 of 25. Validation probe, not tuned on: `strong` 0 of 0, `moderate` 1 of 4, `weak` 1 of 18. The labels are weakly validated: `strong` was also given to 4 of the 14 wrong tuning candidates, and nothing shows that `strong` is reliable on everyday prose. The roller demo's best match (37.7, 1 of 6 relationships preserved) now reads `weak`.
+
+### Tests
+
+`make check` passes (compileall, `validate_seed_data.py`, `bench_all.py --check`). `make test` (`cd backend && python3 -m pytest tests -q -rs`): 595 passed, 3 skipped (FastAPI and SQLAlchemy not installed).
+
+### Not verified here
+
+- The UI strength badge has not been seen in a real browser. This sandbox has no Chromium or `playwright-core`, so `scripts/ui_smoke.mjs` was not run and `docs/images/*.jpg` were not regenerated. The only JavaScript check that ran is the Node unit test `backend/tests/platform/ui_helpers.test.mjs`.
+- The `strength` fields added to the optional FastAPI routes (`backend/api`) have not been executed: FastAPI and SQLAlchemy are not installed, so the HTTP test skips. Only AST-level wiring tests ran.
+- `.github/workflows/ci.yml` has never run on GitHub.
+- There is no `LICENSE` file. Choosing one is the repository owner's decision.
+- Frozen files (`benchmarks.json`, `heldout_labels.json`, `perception_heldout.json`, `perception_heldout_baseline.json`) are identical to `main`.
+
 This file states what was executed in the authoring sandbox and what was only written to specification. The authoring sandbox has Python 3.11 and pytest (phase 4 also used pip and Node, see below). It has no FastAPI, Pydantic, SQLAlchemy, Alembic, httpx, NumPy, NetworkX or PostgreSQL, and `npm install` for the old frontend is blocked. Phase 1 to 3 results below were produced without a package index.
 
 Command run: `cd backend && python3 -m pytest tests -q -rs`
@@ -540,7 +600,7 @@ Water entities before: treatment, supply, water, works through, trunk main, junc
 ### Measured
 | Check | Result |
 |---|---|
-| `cd backend && python3 -m pytest tests -q -rs` | 574 passed, 2 skipped (FastAPI and SQLAlchemy missing) |
+| `cd backend && python3 -m pytest tests -q -rs` | 574 passed, 2 skipped (at that phase; see the final summary at the top for the current count) (FastAPI and SQLAlchemy missing) |
 | `python3 scripts/bench_all.py --check` | passes; numbers in `docs/trust.md` |
 
 ### UNVERIFIED or open
