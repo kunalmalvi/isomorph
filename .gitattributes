@@ -1,2 +1,5 @@
 data/benchmark_problems/* text eol=lf
 docs/demo/*.html text eol=lf
+docs/demo/*.js text eol=lf
+docs/demo/*.css text eol=lf
+docs/demo/*.json text eol=lf

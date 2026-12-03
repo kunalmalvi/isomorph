@@ -16,6 +16,7 @@ Generates deterministic assets for static hosting under a subpath such as /isomo
 import argparse
 import io
 import json
+import math
 import os
 import sys
 import tempfile
@@ -407,6 +408,21 @@ def build_all_files() -> dict:
     return files
 
 
+def _json_close(a, b) -> bool:
+    """Compare JSON structures across platforms allowing 1e-9 float precision (MSVC vs glibc libm)."""
+    if isinstance(a, bool) or isinstance(b, bool):
+        return a is b
+    if isinstance(a, (int, float)) and isinstance(b, (int, float)):
+        return math.isclose(float(a), float(b), rel_tol=1e-9, abs_tol=1e-9)
+    if type(a) is not type(b):
+        return False
+    if isinstance(a, dict):
+        return a.keys() == b.keys() and all(_json_close(a[k], b[k]) for k in a)
+    if isinstance(a, list):
+        return len(a) == len(b) and all(_json_close(x, y) for x, y in zip(a, b))
+    return a == b
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--check", action="store_true")
@@ -423,6 +439,12 @@ def main():
             cur = open(path, "rb").read()
             if name == "isomorph_engine.zip":
                 if _zip_manifest(cur) != _zip_manifest(content):
+                    mismatches.append(name)
+            elif name == "bootstrap.json":
+                try:
+                    if not _json_close(json.loads(cur.decode("utf-8")), json.loads(content.decode("utf-8"))):
+                        mismatches.append(name)
+                except ValueError:
                     mismatches.append(name)
             else:
                 if cur.replace(b"\r\n", b"\n") != content.replace(b"\r\n", b"\n"):
