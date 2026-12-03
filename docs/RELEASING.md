@@ -31,7 +31,7 @@ Publishing needs the repository owner's accounts. Nothing here can be done from 
    git tag vX.Y.Z
    git push origin vX.Y.Z
    ```
-7. Watch the **Release** workflow in the Actions tab. The `build` job fails if the tag does not match `pyproject.toml`. The `publish` job uses the `pypi` environment (approve it if you set reviewers) and uploads to PyPI.
+7. Watch the **Release** workflow in the Actions tab. The `build` job fails if the tagged commit is not on main or the tag does not match `pyproject.toml`. The `publish` job uses the `pypi` environment (approve it if you set reviewers) and uploads to PyPI.
 8. Verify: `pip install isomorph==X.Y.Z` in a clean venv, then `isomorph doctor`.
 9. Optionally create a GitHub release from the tag and paste the CHANGELOG section. Post `docs/launch-post.md` only after re-running the numbers in it.
 

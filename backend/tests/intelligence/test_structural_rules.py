@@ -80,3 +80,13 @@ def test_rules_do_not_override_an_authored_graph():
     p = Problem(id="p", title="t", statement="Water arrives faster than the pipe can carry it.", graph=g)
     assert "capacity_limit" not in build_model(p, "unknown").constraint_tags
     assert sparse_graph(Graph())
+
+
+def test_opposite_actions_branch_adds_negative_feedback_on_its_own():
+    # The switch rule supplies only threshold and sense here; negative feedback and regulate can only come from the
+    # opposite-action branch (on/off). It was dead code while its patterns held a doubled backslash.
+    t = _tags("A heater switches on when the room is cold and off once it is warm.")
+    assert {"threshold", "negative_feedback"} <= set(t["dynamics"])
+    assert "regulate" in t["behaviours"]
+    no_pair = _tags("A heater switches on when the room is cold.")
+    assert "negative_feedback" not in no_pair["dynamics"]

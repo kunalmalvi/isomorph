@@ -180,7 +180,7 @@ def structural_rule_tags(text: str) -> Dict[str, List[str]]:
             dyn.update(d)
             beh.update(b)
             con.update(c)
-    if "threshold" in dyn and any(re.search(r"\\b" + a + r"\\b", t) and re.search(r"\\b" + b + r"\\b", t)
+    if "threshold" in dyn and any(re.search(r"\b" + a + r"\b", t) and re.search(r"\b" + b + r"\b", t)
                                  for a, b in _OPPOSITE_ACTIONS):
         dyn.add("negative_feedback")
         beh.add("regulate")

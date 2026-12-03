@@ -259,7 +259,7 @@ Process, all decisions on dev sets only:
 | Match probe: labelled analog ranked at all / in top 3 / at rank 1 | 17 / 6 / 2 | 21 / 12 / 8 |
 | Entity dev, role dev, tuning pairs, held-out perception | unchanged | unchanged |
 | Held-out retrieval (aggregate): hit@1 / hit@3 / MRR strong / nDCG@10 | 0.95 / 1.0 / 0.975 / 0.8381 | 0.95 / 1.0 / 0.975 / 0.8349 |
-| Validation probe (23, frozen, report only): hit@1 / hit@3 / MRR / no match | 0.1304 / 0.3043 / 0.2562 / 1 | 0.1304 / 0.3043 / 0.2562 / 1 |
+| Validation probe (23, frozen, report only): hit@1 / hit@3 / MRR / no match | 0.1304 / 0.3043 / 0.2562 / 1 | 0.1304 / 0.3043 / 0.2585 / 1 |
 
 Honest reading:
 - No dev probe ranked worse. Six probes moved to rank 1 (cafe line, fridge, house wall, cruise control, bakery orders, town reservoir from 10, 5, 2, 3, 10 and unranked; pantry and pressure cooker stayed at 1). Freelancer, emergency room and pasture still have no labelled analog ranked.
@@ -325,3 +325,7 @@ How to read this:
 
 ## Speed of the gauge simulation
 `strip_rolling_gauge` called `roll_pass` (builds a dict, computes torque and bite data) about 6 million times per `run_demo()` through Monte Carlo and sensitivity runs. It now calls `roll_force_kn`, which does the same arithmetic in the same order and returns only the force. Tests assert exact equality with `roll_pass` and pin seeded rms deviations recorded before the change. Measured on one machine, single runs: `run_demo()` 8.45 s to 5.53 s; backend suite 211 s to 162 s. Matching speed was profiled and left alone (about 1.5 s for the whole tuning benchmark). No metric changed.
+
+### Review follow-up (impact round 3)
+- The opposite-action branch of `structural_rule_tags` (an opposite pair such as on/off or open/close together with a threshold adds `negative_feedback` and `regulate`) never fired: its patterns were written `r"\\b"`, a literal backslash. It is now `r"\b"` and `test_structural_rules.py` has tests where only this branch supplies the tags. Re-measured on the dev sets: match probe dev unchanged (0.3333 / 0.5 / 0.4574), so the floors stay as they were. The report-only validation probe MRR moved from 0.2562 to 0.2585 (hit@1 and hit@3 unchanged); that is not evidence of generalisation and no rule was chosen on it. The table above shows the corrected figure.
+- Fit of the rules: counted over the dev and validation probe texts, 8 of the 14 rules match exactly one dev text and no validation text, and 10 match no validation text. Only the three rules for common shapes (rate against capacity, growing backlog, switch at a condition) fire on validation. The rules were kept by leave-one-out on the dev set, so one-text rules are expected. The 0.333 / 0.5 / 0.457 floors are in-sample regression guards only and are not evidence that the rules generalise.
