@@ -1,0 +1,15 @@
+{
+ "note": "Before numbers for data/benchmark_problems/validation_probe.json (sha256 8e50f3f4...bec1), computed once with the engine as of commit ea35130 plus this feature (no engine change). Aggregate only. Labels written without running the engine; author is the same AI family as the tuner.",
+ "validation_probe_before": {
+  "problems": 23,
+  "hit_at_1": 0.0435,
+  "hit_at_3": 0.087,
+  "mrr": 0.1123,
+  "mrr_strong": 0.0942,
+  "no_match": 1,
+  "gold_entities": 60,
+  "detection_recall": 0.8,
+  "role_accuracy": 0.1667,
+  "precision_when_assigned": 0.4167
+ }
+}

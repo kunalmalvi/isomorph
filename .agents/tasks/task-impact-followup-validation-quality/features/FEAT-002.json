@@ -1,0 +1,24 @@
+{
+ "id": "FEAT-002",
+ "type": "feat",
+ "description": "Improve perception on everyday prose so the match probe returns matches and ranks the right system. Current dev numbers: probe hit@1 0.083, hit@3 0.25, MRR 0.19, 5 of 24 no match; roles_dev role_accuracy 0.405. Work in backend/intelligence/perception/service.py (LEXICON, SYNONYMS, verb-frame, _context_roles, resolve_unknown_role) with general rules, not per-problem hacks (no strings copied from probe problems). Gate only on dev and probe sets and tuning; do NOT read validation_probe.json contents and do not read per-problem held-out output. Raise metric_floors.json only for honest dev improvements. Keep provenance labels.",
+ "status": "pending",
+ "steps": [
+  "Run scripts/evaluate_match_probe_dev.py and inspect failures on the probe set to categorise causes (missing entity, missing relation, missing role).",
+  "Add general rules or lexicon coverage for the top failure categories; add unit tests in backend/tests/intelligence for each rule with new example sentences not taken from the probe set.",
+  "Verify no regression on tuning, perception_dev, heldout aggregates via make check (aggregates only).",
+  "Raise floors in metric_floors.json to the new rounded-down dev values only if improved.",
+  "Run scripts/evaluate_validation.py once at the end and record after-numbers (aggregate) in the task dir."
+ ],
+ "acceptance_criteria": [
+  "match_probe_dev no-match count is reduced and MRR improves versus 0.19, or findings state honestly that it did not",
+  "make check passes",
+  "full make test passes"
+ ],
+ "verification": [
+  "make check",
+  "make test"
+ ],
+ "blocked_reason": null,
+ "findings": ""
+}

@@ -1,0 +1,23 @@
+{
+ "id": "FEAT-003",
+ "type": "fix",
+ "description": "Review strength thresholds in backend/intelligence/analogy_engine/strength.py against labelled data. Compute strength label vs correctness over match_probe_dev.json (top match correct or not) and the tuning positives/negatives; tune thresholds on those only, so that a match with 1 of 6 relationships preserved (the roller demo, score 37.7) is no longer 'moderate' unless the data supports it, and confirm on validation_probe.json via aggregate precision per label (reported, not tuned). Add a scripts or evaluation report of precision per label. Update the docstring (remove 'not validated' only if now partly validated; state sample sizes). Update tests for strength, overview.mapping_strength and UI expectations. Also add the strength fields to the optional FastAPI stack (backend/api routers/schemas for matches/pipeline) using with_strength, with tests written to skip when fastapi is missing, and state it is unexecuted here.",
+ "status": "pending",
+ "steps": [
+  "Write evaluation of label vs correct top match; choose thresholds.",
+  "Edit strength.py constants and docstring; update dependent tests and docs (docs/trust.md, docs/limits.md, README strength text).",
+  "Edit backend/api/schemas.py and routers to expose strength, strength_reason, strength_provenance; check python3 -m compileall and AST-level test.",
+  "Regenerate any README numbers guarded by tests."
+ ],
+ "acceptance_criteria": [
+  "Roller demo label matches its data-supported label and docs say so",
+  "precision per label reported with sample sizes",
+  "compileall passes; make test passes"
+ ],
+ "verification": [
+  "make check",
+  "make test"
+ ],
+ "blocked_reason": null,
+ "findings": ""
+}

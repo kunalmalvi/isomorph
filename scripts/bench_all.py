@@ -79,6 +79,14 @@ def render(metrics, floors):
     return "\n".join(lines)
 
 
+def render_validation():
+    """Report-only section: aggregates from the frozen validation probe. Not in the floors and not gated."""
+    from evaluation import validation_probe
+    v = validation_probe.evaluate()
+    body = ", ".join(f"{k}={v[k]}" for k in ("hit_at_1", "hit_at_3", "mrr", "no_match", "role_accuracy"))
+    return f"\nvalidation_probe (report only, not gated): {body}\n{validation_probe.NOTE}"
+
+
 def main(argv):
     path = DEFAULT_FLOORS
     if "--floors" in argv:
@@ -91,6 +99,7 @@ def main(argv):
     else:
         print(render(metrics, floors))
         print("NOTE: author-written sets; a regression guard, not an accuracy estimate.")
+        print(render_validation())
         for f in failures:
             print("REGRESSION", f)
     return 1 if failures else 0

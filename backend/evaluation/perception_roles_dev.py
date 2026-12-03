@@ -37,9 +37,11 @@ def _match(phrase: str, nodes: list):
     return None
 
 
-def evaluate_roles(perceive: Callable, path: Optional[str] = None) -> dict:
-    with open(path or DATA, encoding="utf-8") as fh:
-        data = json.load(fh)
+def evaluate_roles(perceive: Callable, path: Optional[str] = None, data: Optional[dict] = None) -> dict:
+    """`data` may be a preloaded {"problems": [{id, text, entities}]} document; otherwise `path` or the dev file is read."""
+    if data is None:
+        with open(path or DATA, encoding="utf-8") as fh:
+            data = json.load(fh)
     gold_total = detected = correct = assigned = assigned_correct = 0
     perceived = with_role = 0
     confusion: Counter = Counter()

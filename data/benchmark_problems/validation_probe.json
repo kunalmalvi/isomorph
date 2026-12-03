@@ -1,0 +1,691 @@
+{
+ "description": "Validation probe for everyday-prose match ranking and role perception. 23 new problems written BEFORE the follow-up tuning (task-impact-followup-validation-quality) and frozen by hash in FROZEN.sha256. Labels (best analog systems from data/seed_knowledge, grades per docs/labelling-guide.md, and entity roles from the 16 ROLES) were written from the text and the system descriptions without running the engine on these problems. Topics and wording differ from match_probe_dev.json, perception_roles_dev.json and the held-out files. LIMITATION: the author is the same AI family as the tuner of the engine, so shared blind spots are likely and this set is a weaker check than labels from an independent human. It is not an accuracy estimate. Not used for tuning, not in metric_floors.json, not in the bench_all --check gate. Report aggregate numbers only; do not inspect per-problem output.",
+ "split": "validation",
+ "label_status": "author_labelled_ai",
+ "independent_review": "none",
+ "use": "validation_report_only",
+ "grades": {
+  "2": "strong analog",
+  "1": "partial analog"
+ },
+ "items": [
+  {
+   "id": "vp_clinic_desk",
+   "title": "Clinic registration desk",
+   "text": "A small clinic has one registration desk. On flu days patients arrive faster than the clerk can register them, the waiting room fills up, and some leave to try another clinic.",
+   "domain": "economics",
+   "labels": [
+    {
+     "system_id": "math_mm1_queue",
+     "grade": 2
+    },
+    {
+     "system_id": "trans_toll_plaza_queue",
+     "grade": 2
+    },
+    {
+     "system_id": "trans_signal_cycle_queue",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "patients",
+     "role": "medium"
+    },
+    {
+     "phrase": "waiting room",
+     "role": "buffer"
+    },
+    {
+     "phrase": "registration desk",
+     "role": "consumer"
+    }
+   ]
+  },
+  {
+   "id": "vp_aquarium",
+   "title": "Aquarium heater",
+   "text": "An aquarium heater has a dial. A thermometer probe in the water tells the heater to switch on when the water falls below 25 degrees and off when it passes 26. A cold night makes the heater run longer.",
+   "domain": "ecology",
+   "labels": [
+    {
+     "system_id": "me_room_thermostat",
+     "grade": 2
+    },
+    {
+     "system_id": "bio_thermoregulation",
+     "grade": 2
+    },
+    {
+     "system_id": "math_pid_control",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "heater",
+     "role": "actuator"
+    },
+    {
+     "phrase": "thermometer probe",
+     "role": "sensor"
+    },
+    {
+     "phrase": "water",
+     "role": "buffer"
+    }
+   ]
+  },
+  {
+   "id": "vp_phone_battery",
+   "title": "Phone battery",
+   "text": "A phone battery charges from a charger and drains into the screen and the apps. The percentage indicator drops faster with the screen on, and the phone starts power saving when it reaches 15 percent.",
+   "domain": "computer_science",
+   "labels": [
+    {
+     "system_id": "energy_battery_soc",
+     "grade": 2
+    },
+    {
+     "system_id": "me_hydraulic_accumulator",
+     "grade": 1
+    },
+    {
+     "system_id": "phys_rc_charging",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "charger",
+     "role": "source"
+    },
+    {
+     "phrase": "battery",
+     "role": "buffer"
+    },
+    {
+     "phrase": "screen",
+     "role": "consumer"
+    },
+    {
+     "phrase": "percentage indicator",
+     "role": "sensor"
+    }
+   ]
+  },
+  {
+   "id": "vp_office_cold",
+   "title": "Cold in the office",
+   "text": "One person brings a cold to the office. Each sick person infects some of the colleagues they sit near, then recovers after a week and is immune for months. The cold sweeps through the open-plan floor and then dies out.",
+   "domain": "architecture",
+   "labels": [
+    {
+     "system_id": "math_sir_epidemic",
+     "grade": 2
+    },
+    {
+     "system_id": "eco_wildlife_disease_sir",
+     "grade": 2
+    },
+    {
+     "system_id": "math_graph_diffusion",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "sick person",
+     "role": "source"
+    },
+    {
+     "phrase": "colleagues",
+     "role": "consumer"
+    }
+   ]
+  },
+  {
+   "id": "vp_two_bakeries",
+   "title": "Two bakeries",
+   "text": "Two bakeries on the same street sell to the same customers. The one with the slightly better corner gets more customers, makes more profit and expands, while the other loses customers and eventually closes.",
+   "domain": "economics",
+   "labels": [
+    {
+     "system_id": "eco_competitive_exclusion",
+     "grade": 2
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "customers",
+     "role": "source"
+    },
+    {
+     "phrase": "bakeries",
+     "role": "consumer"
+    }
+   ]
+  },
+  {
+   "id": "vp_service_outage",
+   "title": "Cascading outage",
+   "text": "A payments service goes down. The checkout service that depends on it starts failing, then the order service that depends on checkout fails, until half of the company's apps are down.",
+   "domain": "computer_science",
+   "labels": [
+    {
+     "system_id": "econ_banking_contagion",
+     "grade": 2
+    },
+    {
+     "system_id": "arch_progressive_collapse",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "payments service",
+     "role": "source"
+    },
+    {
+     "phrase": "checkout service",
+     "role": "junction"
+    },
+    {
+     "phrase": "order service",
+     "role": "consumer"
+    }
+   ]
+  },
+  {
+   "id": "vp_tea_cooling",
+   "title": "Mug of tea cooling",
+   "text": "A mug of tea starts at 90 degrees in a 20 degree room. It cools quickly at first, then slower and slower as it nears room temperature.",
+   "domain": "chemistry",
+   "labels": [
+    {
+     "system_id": "phys_rc_charging",
+     "grade": 2
+    },
+    {
+     "system_id": "phys_thermal_wall",
+     "grade": 1
+    },
+    {
+     "system_id": "phys_decay_chain",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "tea",
+     "role": "buffer"
+    },
+    {
+     "phrase": "room",
+     "role": "sink"
+    }
+   ]
+  },
+  {
+   "id": "vp_tablet_dose",
+   "title": "Tablet in the body",
+   "text": "After a patient swallows a tablet, the drug passes from the stomach into the blood and is then cleared by the kidneys. The blood level rises, peaks and then falls.",
+   "domain": "biology",
+   "labels": [
+    {
+     "system_id": "phys_decay_chain",
+     "grade": 2
+    },
+    {
+     "system_id": "chem_series_reaction",
+     "grade": 2
+    },
+    {
+     "system_id": "phys_rc_charging",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "tablet",
+     "role": "source"
+    },
+    {
+     "phrase": "stomach",
+     "role": "buffer"
+    },
+    {
+     "phrase": "blood",
+     "role": "conduit"
+    },
+    {
+     "phrase": "kidneys",
+     "role": "sink"
+    }
+   ]
+  },
+  {
+   "id": "vp_fuse",
+   "title": "Plug fuse",
+   "text": "A fuse in the plug melts if the current gets too high, which breaks the circuit and protects the appliance. After a fault someone has to replace it.",
+   "domain": "energy_systems",
+   "labels": [
+    {
+     "system_id": "cs_circuit_breaker",
+     "grade": 2
+    },
+    {
+     "system_id": "me_pressure_relief_valve",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "fuse",
+     "role": "switch"
+    },
+    {
+     "phrase": "appliance",
+     "role": "load"
+    },
+    {
+     "phrase": "current",
+     "role": "medium"
+    }
+   ]
+  },
+  {
+   "id": "vp_lifts",
+   "title": "Lifts travelling together",
+   "text": "In a tall office building two lifts serve the same floors. If one lift is delayed at a floor, more people are waiting when it arrives, so it stays longer, and the second lift catches up until both travel together half empty one behind the other.",
+   "domain": "architecture",
+   "labels": [
+    {
+     "system_id": "trans_bus_bunching",
+     "grade": 2
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "people",
+     "role": "medium"
+    },
+    {
+     "phrase": "lifts",
+     "role": "conduit"
+    }
+   ]
+  },
+  {
+   "id": "vp_app_growth",
+   "title": "New app users",
+   "text": "A new app gains users quickly at first. Growth slows as it reaches most of the people in the town who could use it, and the number of users levels off.",
+   "domain": "economics",
+   "labels": [
+    {
+     "system_id": "math_logistic_growth",
+     "grade": 2
+    },
+    {
+     "system_id": "chem_autocatalysis",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "users",
+     "role": "medium"
+    },
+    {
+     "phrase": "people",
+     "role": "source"
+    }
+   ]
+  },
+  {
+   "id": "vp_suspension",
+   "title": "Car suspension",
+   "text": "After a bump the car body bounces up and down on its springs. The shock absorbers turn the motion into heat, so each bounce is smaller than the last until the car settles.",
+   "domain": "mechanical_engineering",
+   "labels": [
+    {
+     "system_id": "phys_mass_spring_damper",
+     "grade": 2
+    },
+    {
+     "system_id": "phys_rlc_circuit",
+     "grade": 2
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "car body",
+     "role": "load"
+    },
+    {
+     "phrase": "springs",
+     "role": "buffer"
+    },
+    {
+     "phrase": "shock absorbers",
+     "role": "dissipater"
+    }
+   ]
+  },
+  {
+   "id": "vp_airline_hub",
+   "title": "Airline hub",
+   "text": "A regional airline flies every route through one central airport. Passengers from small towns fly to the hub and change planes for the second flight, so the airline needs far fewer routes than flying every pair of towns directly.",
+   "domain": "transportation",
+   "labels": [
+    {
+     "system_id": "log_hub_and_spoke",
+     "grade": 2
+    },
+    {
+     "system_id": "log_transshipment_network",
+     "grade": 1
+    },
+    {
+     "system_id": "log_cross_docking",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "airport",
+     "role": "junction"
+    },
+    {
+     "phrase": "passengers",
+     "role": "medium"
+    },
+    {
+     "phrase": "small towns",
+     "role": "source"
+    }
+   ]
+  },
+  {
+   "id": "vp_pond_algae",
+   "title": "Green pond",
+   "text": "A farm pond is fed by runoff rich in fertiliser. Once algae take over, dead algae sink and release nutrients back into the water, so the pond stays green even after the farmer stops fertilising.",
+   "domain": "biology",
+   "labels": [
+    {
+     "system_id": "eco_lake_eutrophication",
+     "grade": 2
+    },
+    {
+     "system_id": "math_saddle_node_switch",
+     "grade": 2
+    },
+    {
+     "system_id": "chem_autocatalysis",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "runoff",
+     "role": "source"
+    },
+    {
+     "phrase": "pond",
+     "role": "buffer"
+    },
+    {
+     "phrase": "algae",
+     "role": "consumer"
+    }
+   ]
+  },
+  {
+   "id": "vp_water_park",
+   "title": "Water park gate",
+   "text": "A water park lets in one new guest every ten seconds. Slots not used during a quiet period pile up, up to a maximum of fifty, so a school group can enter quickly, but after that guests are held at the gate.",
+   "domain": "economics",
+   "labels": [
+    {
+     "system_id": "cs_token_bucket",
+     "grade": 2
+    },
+    {
+     "system_id": "log_conwip",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "guests",
+     "role": "medium"
+    },
+    {
+     "phrase": "gate",
+     "role": "regulator"
+    }
+   ]
+  },
+  {
+   "id": "vp_flea_market",
+   "title": "Flea market bikes",
+   "text": "At a flea market buyers cannot tell which second-hand bikes are in good condition, so they only offer the average price. Owners of good bikes refuse and take them home, so the bikes left are worse, and buyers offer even less.",
+   "domain": "transportation",
+   "labels": [
+    {
+     "system_id": "econ_lemons_unraveling",
+     "grade": 2
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "buyers",
+     "role": "consumer"
+    },
+    {
+     "phrase": "owners",
+     "role": "source"
+    }
+   ]
+  },
+  {
+   "id": "vp_delivery_drivers",
+   "title": "Delivery drivers and depot gate",
+   "text": "Delivery drivers keep adding trips each hour until they are stuck in a jam at the depot gate. Then each driver cuts the number of trips in half and slowly adds them back again.",
+   "domain": "logistics",
+   "labels": [
+    {
+     "system_id": "cs_tcp_congestion",
+     "grade": 2
+    },
+    {
+     "system_id": "cs_exponential_backoff",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "drivers",
+     "role": "source"
+    },
+    {
+     "phrase": "depot gate",
+     "role": "junction"
+    }
+   ]
+  },
+  {
+   "id": "vp_helpline",
+   "title": "Busy helpline",
+   "text": "After a failed call to a busy helpline a person waits one minute before redialling, then two minutes, then four. This gives the overloaded line time to clear.",
+   "domain": "economics",
+   "labels": [
+    {
+     "system_id": "cs_exponential_backoff",
+     "grade": 2
+    },
+    {
+     "system_id": "cs_tcp_congestion",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "helpline",
+     "role": "consumer"
+    },
+    {
+     "phrase": "person",
+     "role": "source"
+    }
+   ]
+  },
+  {
+   "id": "vp_car_wash",
+   "title": "Car wash stages",
+   "text": "A car wash has three stages: soap, scrub and dry. The scrub brushes are slow, so cars queue in front of them and the dryers wait with nothing to do. Buying a faster soap sprayer does not wash more cars.",
+   "domain": "mechanical_engineering",
+   "labels": [
+    {
+     "system_id": "log_theory_of_constraints",
+     "grade": 2
+    },
+    {
+     "system_id": "trans_highway_bottleneck",
+     "grade": 1
+    },
+    {
+     "system_id": "math_max_flow_network",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "cars",
+     "role": "medium"
+    },
+    {
+     "phrase": "scrub brushes",
+     "role": "consumer"
+    },
+    {
+     "phrase": "dryers",
+     "role": "consumer"
+    }
+   ]
+  },
+  {
+   "id": "vp_potter_wheel",
+   "title": "Potter's wheel",
+   "text": "An old potter's wheel is driven by foot kicks. Each kick speeds it up, and its heavy stone disc keeps turning smoothly between kicks while the potter shapes the clay.",
+   "domain": "physics",
+   "labels": [
+    {
+     "system_id": "me_flywheel",
+     "grade": 2
+    },
+    {
+     "system_id": "energy_battery_soc",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "potter",
+     "role": "actuator"
+    },
+    {
+     "phrase": "stone disc",
+     "role": "buffer"
+    },
+    {
+     "phrase": "clay",
+     "role": "load"
+    }
+   ]
+  },
+  {
+   "id": "vp_cooling_rack",
+   "title": "Cooling rack",
+   "text": "A bakery's dough machine stops when the cooling rack is full and starts again when a tray is taken out. The rack never holds more than twelve trays.",
+   "domain": "economics",
+   "labels": [
+    {
+     "system_id": "cs_bounded_buffer",
+     "grade": 2
+    },
+    {
+     "system_id": "log_conwip",
+     "grade": 1
+    },
+    {
+     "system_id": "log_kanban_pull",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "dough machine",
+     "role": "source"
+    },
+    {
+     "phrase": "cooling rack",
+     "role": "buffer"
+    }
+   ]
+  },
+  {
+   "id": "vp_library_shelves",
+   "title": "Library shelves",
+   "text": "A librarian keeps the most requested books on a cart by the desk, the next group on the ground floor shelves and the rest in the basement stacks. Looking in the nearer places is faster.",
+   "domain": "architecture",
+   "labels": [
+    {
+     "system_id": "cs_cache_hierarchy",
+     "grade": 2
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "cart",
+     "role": "buffer"
+    },
+    {
+     "phrase": "basement stacks",
+     "role": "buffer"
+    },
+    {
+     "phrase": "librarian",
+     "role": "controller"
+    }
+   ]
+  },
+  {
+   "id": "vp_heat_recovery",
+   "title": "Heat recovery ventilator",
+   "text": "A heat recovery ventilator in a house passes stale warm air out through one channel and fresh cold air in through the adjacent channel, in the opposite direction, so the incoming air leaves nearly as warm as the outgoing air was.",
+   "domain": "architecture",
+   "labels": [
+    {
+     "system_id": "phys_counterflow_heat_exchanger",
+     "grade": 2
+    },
+    {
+     "system_id": "phys_thermal_wall",
+     "grade": 1
+    }
+   ],
+   "entities": [
+    {
+     "phrase": "stale warm air",
+     "role": "medium"
+    },
+    {
+     "phrase": "fresh cold air",
+     "role": "medium"
+    }
+   ]
+  }
+ ]
+}

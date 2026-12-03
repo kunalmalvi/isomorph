@@ -24,7 +24,7 @@ Every benchmark set in this repository was written by the person who also wrote 
 
 ## Frozen files
 
-`benchmarks.json`, `heldout_labels.json`, `perception_heldout.json` and `perception_heldout_baseline.json` are frozen. Their SHA-256 hashes are in `data/benchmark_problems/FROZEN.sha256` and a test fails if they change. Do not edit or regenerate them.
+`benchmarks.json`, `heldout_labels.json`, `perception_heldout.json` and `perception_heldout_baseline.json` are frozen. Their SHA-256 hashes are in `data/benchmark_problems/FROZEN.sha256` and a test fails if they change. `validation_probe.json` (23 everyday-prose problems, report only, not gated, written by an AI of the same family as the tuner and so weaker than independent human labels) is hashed the same way; run `python3 scripts/evaluate_validation.py` for its aggregate metrics. Do not edit or regenerate them.
 
 ## Independent label review is wanted
 

@@ -10,7 +10,7 @@ make check                                      # compileall, validate_seed_data
 The project uses the Python standard library only in the engine and app. FastAPI, SQLAlchemy and the frontend tests are skipped or not runnable in most environments.
 
 ## Frozen data
-Never edit or regenerate `data/benchmark_problems/{benchmarks,heldout_labels,perception_heldout,perception_heldout_baseline}.json`. Their hashes are in `FROZEN.sha256` and `backend/tests/intelligence/test_frozen_data.py` fails on any change. Do not pass `--write-baseline`. Do not tune a rule on the held-out sets and then report them as clean. Regression floors in `metric_floors.json` may be raised when a metric improves, never lowered to make a change pass.
+Never edit or regenerate `data/benchmark_problems/{benchmarks,heldout_labels,perception_heldout,perception_heldout_baseline}.json`. Their hashes are in `FROZEN.sha256` and `backend/tests/intelligence/test_frozen_data.py` fails on any change. Do not pass `--write-baseline`. `validation_probe.json` is hashed in the same file: never tune on it or edit it, and read only its aggregate output (`scripts/evaluate_validation.py`). Do not tune a rule on the held-out sets and then report them as clean. Regression floors in `metric_floors.json` may be raised when a metric improves, never lowered to make a change pass.
 
 ## Add a knowledge-base system
 1. Add a `dict(...)` entry to the seed DSL in `scripts/seed_systems_c.py` (or a new part imported by `scripts/build_seed_data.py`). Every reference key must exist in `scripts/seed_refs.py`. Never invent a citation; a system without a real source is rejected. Use `prov="hypothesis"` when the graph is your abstraction and the references support only background facts.
