@@ -7,6 +7,7 @@ All notable changes are listed here, based on [Keep a Changelog](https://keepach
 - Match strength counts moved with the new rankings (probe `moderate` 1 of 6, `weak` 7 of 18); the strength test now allows one correct `moderate` match.
 
 ### Added
+- Independent label review packet: `scripts/build_reviewer_packet.py` writes blank role and match sheets (no author labels) to `docs/reviewer-packet/` with `REVIEWER_INSTRUCTIONS.md`; `scripts/ingest_reviews.py` reports percent agreement and Cohen's kappa against author labels and reruns the dev metrics on reviewer labels. Tested on synthetic data only; no independent review has happened.
 - Non-blocking `ui-smoke` GitHub Actions workflow (headless Chromium, uploads screenshots) and strength badge assertions in `scripts/ui_smoke.mjs`. Neither has run yet, so the UI and `docs/images` are not browser-verified.
 - CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue and pull request templates, and a GitHub Actions workflow.
 - README worked examples section that leads with everyday examples (coffee cooling, office heating, milk buffer).

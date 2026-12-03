@@ -1,0 +1,4220 @@
+{
+ "sheet_type": "roles",
+ "source_file": "data/benchmark_problems/perception_roles_dev.json",
+ "instructions": "For each row choose the role of `phrase` in its problem text from allowed_roles and write it in reviewer_role. Use null only if no role fits and say why in comment. See REVIEWER_INSTRUCTIONS.md.",
+ "allowed_roles": [
+  "source",
+  "producer",
+  "sink",
+  "consumer",
+  "load",
+  "dissipater",
+  "buffer",
+  "conduit",
+  "junction",
+  "medium",
+  "regulator",
+  "controller",
+  "switch",
+  "sensor",
+  "actuator",
+  "transformer"
+ ],
+ "problems": [
+  {
+   "problem_id": "rd01",
+   "text": "The load balancer sends each request to one of three web servers. The servers read orders from the database and write results to a cache. A monitoring agent watches response times and tells the autoscaler to add servers."
+  },
+  {
+   "problem_id": "rd02",
+   "text": "Producers publish events to a message queue. Workers pull events from the queue and write them to a data warehouse. A rate limiter rejects events when the queue is full."
+  },
+  {
+   "problem_id": "rd03",
+   "text": "The scheduler assigns jobs to build agents. Each agent compiles code and uploads the artifacts to a storage bucket. A health checker pings the agents and removes the ones that do not answer."
+  },
+  {
+   "problem_id": "rd04",
+   "text": "Users submit tickets through a web form. A triage bot reads each ticket and routes it to a support team. The support team closes tickets and the dashboard shows the open count."
+  },
+  {
+   "problem_id": "rd05",
+   "text": "A firewall filters traffic between the internet and the office network. The proxy server caches pages and the router forwards the rest to the gateway."
+  },
+  {
+   "problem_id": "rd06",
+   "text": "The chef sets the oven to 200 degrees. A thermostat inside the oven switches the heating element off when the air is hot enough. The baking tray holds the dough."
+  },
+  {
+   "problem_id": "rd07",
+   "text": "The dishwasher pump pushes hot water through spray arms. The filter catches food scraps and the drain hose carries dirty water to the sink."
+  },
+  {
+   "problem_id": "rd08",
+   "text": "A waiter takes orders from the tables and passes them to the kitchen. The cooks prepare dishes, and the pass shelf holds finished plates until a waiter collects them."
+  },
+  {
+   "problem_id": "rd09",
+   "text": "The refrigerator compressor runs when the temperature sensor reads above 5 degrees. The door seal keeps warm air out and the shelves store the food."
+  },
+  {
+   "problem_id": "rd10",
+   "text": "A coffee grinder crushes beans and the espresso machine forces hot water through the grounds. A drip tray collects spills and the barista serves each cup to a customer."
+  },
+  {
+   "problem_id": "rd11",
+   "text": "The triage nurse checks each patient and decides who sees a doctor first. The waiting room holds patients until a bed opens. The doctors treat patients and the pharmacy supplies medicine."
+  },
+  {
+   "problem_id": "rd12",
+   "text": "An infusion pump delivers a drug through a tube into the vein. A flow sensor measures the rate and an alarm sounds when the line is blocked."
+  },
+  {
+   "problem_id": "rd13",
+   "text": "The ventilator pushes air into the lungs. An oxygen blender mixes the gas and a pressure gauge on the circuit stops the breath if the pressure is too high."
+  },
+  {
+   "problem_id": "rd14",
+   "text": "The blood bank stores donated blood in a refrigerator. The lab tests each unit, and the transport team delivers units to the operating theatre when a surgeon calls."
+  },
+  {
+   "problem_id": "rd15",
+   "text": "The dialysis machine draws blood from the arm. A membrane filters waste out of the blood and a pump returns the clean blood to the patient."
+  },
+  {
+   "problem_id": "rd16",
+   "text": "A well supplies water to a pump. The pump pushes the water along irrigation pipes to the fields. A soil moisture probe tells the controller when to open the valves."
+  },
+  {
+   "problem_id": "rd17",
+   "text": "The tractor pulls a seed drill across the field. The hopper holds the seed and the farmer adjusts the drill depth. The seeds feed the crop and the harvester collects the grain into a silo."
+  },
+  {
+   "problem_id": "rd18",
+   "text": "Cows eat hay from the barn and produce milk. The milking robot extracts the milk and a cooling tank keeps it cold until the dairy truck takes it to the creamery."
+  },
+  {
+   "problem_id": "rd19",
+   "text": "The greenhouse heater warms the air when the thermometer reads below 15 degrees. Roof vents open to release heat and a fan mixes the air around the plants."
+  },
+  {
+   "problem_id": "rd20",
+   "text": "A beekeeper keeps hives near an orchard. The bees carry pollen between the trees and the trees produce fruit. The fruit goes to the packing shed."
+  },
+  {
+   "problem_id": "rd21",
+   "text": "Cars enter the motorway at the slip road. A ramp meter lets one car through every few seconds so the motorway does not jam. Loop detectors in the road count the cars."
+  },
+  {
+   "problem_id": "rd22",
+   "text": "The traffic light controller changes the signal at the crossroad. Vehicles queue at the stop line and a camera detects the length of the queue."
+  },
+  {
+   "problem_id": "rd23",
+   "text": "Buses leave the depot and drive along the route to the terminal. A dispatcher holds buses at the stops to keep the spacing even. Passengers board at the stops."
+  },
+  {
+   "problem_id": "rd24",
+   "text": "Trains run on the track between two stations. The signal box sets the points and a block signal stops a train if the section ahead is occupied. The platform holds waiting travellers."
+  },
+  {
+   "problem_id": "rd25",
+   "text": "Lorries unload containers at the port. A crane lifts each container onto a trailer and the gate scanner checks the paperwork before the trailer leaves along the access road."
+  },
+  {
+   "problem_id": "rd26",
+   "text": "Depositors place money in the bank. The bank lends the funds to borrowers and keeps a reserve at the central bank. The central bank sets the interest rate to control lending."
+  },
+  {
+   "problem_id": "rd27",
+   "text": "The payment gateway receives card transactions from shops and forwards them to the card network. A fraud filter blocks suspicious transactions and the issuing bank settles the rest."
+  },
+  {
+   "problem_id": "rd28",
+   "text": "An index fund collects contributions from savers and buys shares in companies. The fund manager rebalances the portfolio and the broker executes the trades."
+  },
+  {
+   "problem_id": "rd29",
+   "text": "Customers pay invoices to the company account. Payroll pulls cash from the account to pay salaries, and the treasurer moves surplus cash into a deposit."
+  },
+  {
+   "problem_id": "rd30",
+   "text": "The insurer collects premiums from policyholders into a claims pool. An assessor reviews each claim and the pool pays out to the claimant. Reinsurance absorbs very large losses."
+  },
+  {
+   "problem_id": "rd31",
+   "text": "Algae in the lake use sunlight and nutrients to grow. Zooplankton eat the algae and fish eat the zooplankton. Bacteria break down dead fish and return nutrients to the water."
+  },
+  {
+   "problem_id": "rd32",
+   "text": "The forest absorbs carbon dioxide from the atmosphere. Trees store carbon in wood and the soil holds the leaf litter. Fires release the carbon back to the air."
+  },
+  {
+   "problem_id": "rd33",
+   "text": "Wolves hunt deer in the valley. The deer graze on young trees along the river. When wolves are removed, the deer multiply and the riverbank erodes."
+  },
+  {
+   "problem_id": "rd34",
+   "text": "A wetland filters runoff from the farms before it reaches the river. Reeds take up nitrogen, and the sediment traps the phosphorus."
+  },
+  {
+   "problem_id": "rd35",
+   "text": "Rainfall fills the glacier lake. Meltwater from the glacier feeds the stream and the stream carries water to the delta. Evaporation removes water from the lake surface."
+  },
+  {
+   "problem_id": "rd36",
+   "text": "The electric motor turns a gearbox that drives the conveyor belt. A torque sensor on the shaft measures the load and the drive controller reduces the speed when the load is too high."
+  },
+  {
+   "problem_id": "rd37",
+   "text": "The hydraulic pump pressurizes oil in the reservoir. A relief valve opens above 200 bar and the cylinder pushes the press ram down. Oil returns through a filter to the tank."
+  },
+  {
+   "problem_id": "rd38",
+   "text": "The car engine burns fuel and turns the crankshaft. The flywheel smooths the rotation, the radiator removes heat, and the clutch connects the engine to the transmission."
+  },
+  {
+   "problem_id": "rd39",
+   "text": "A bicycle chain carries power from the pedals to the rear wheel. The derailleur moves the chain between gears and the brake pads apply friction to the rim."
+  },
+  {
+   "problem_id": "rd40",
+   "text": "Air enters the compressor and the receiver tank stores the compressed air. A pressure switch starts the compressor when the tank pressure falls. The air tool uses the air."
+  },
+  {
+   "problem_id": "rd41",
+   "text": "The manager assigns tasks to the team. Team members write reports and the editor reviews them. The backlog holds unassigned tasks until someone has time."
+  },
+  {
+   "problem_id": "rd42",
+   "text": "A rumour spreads from one neighbour to the next across the village. The school gate and the market are busy places where many people meet, so they pass it on quickly. The mayor publishes a notice to stop the rumour."
+  },
+  {
+   "problem_id": "rd43",
+   "text": "The library lends books to members. The returns desk collects books and the librarian shelves them. A catalogue tells members where each book is."
+  },
+  {
+   "problem_id": "rd44",
+   "text": "Volunteers collect donated food and take it to the food bank. The food bank keeps it in storage and the coordinator hands out parcels to families."
+  },
+  {
+   "problem_id": "rd45",
+   "text": "Solar panels charge the home battery during the day. The inverter converts the direct current to alternating current and the smart meter measures what flows to the grid. The household uses the rest."
+  },
+  {
+   "problem_id": "rd46",
+   "text": "A wind turbine spins a generator that feeds a transformer. The transformer raises the voltage and the cable carries the power to the substation. A circuit breaker trips on a fault."
+  },
+  {
+   "problem_id": "rd47",
+   "text": "The building has a boiler in the basement and a pump that sends hot water up the risers to the radiators. A room thermostat turns the pump on when the room is cold. The insulation slows heat loss through the walls."
+  },
+  {
+   "problem_id": "rd48",
+   "text": "The reactor converts the feed into product. A heat exchanger cools the output and the separator splits product from waste. A level controller keeps the reactor volume steady."
+  },
+  {
+   "problem_id": "rd49",
+   "text": "The warehouse receives pallets from suppliers. A forklift moves pallets to the racks, and the packing line sends orders to the courier. The inventory system counts the stock."
+  },
+  {
+   "problem_id": "rm01",
+   "text": "A coffee grinder crushes beans before the espresso machine brews them. The barista tastes every shot, and a drip tray catches the spills."
+  },
+  {
+   "problem_id": "rm02",
+   "text": "Rainwater runs off the roof into the gutter and down the downspout into a rain barrel. A garden hose carries the barrel water to the flower beds."
+  },
+  {
+   "problem_id": "rm03",
+   "text": "A solar panel charges the battery pack. An inverter turns the stored direct current into household power, and a smart meter records what the home uses."
+  },
+  {
+   "problem_id": "rm04",
+   "text": "Skiers wait in the lift queue and the chairlift hauls them up the slope. A ticket scanner counts every rider, and the lift operator can halt the cable with a red stop button."
+  },
+  {
+   "problem_id": "rm05",
+   "text": "A greenhouse fan pulls cool air through the vent. A humidity probe reports to the grow computer, which opens the roof flap when the air turns damp."
+  },
+  {
+   "problem_id": "rm06",
+   "text": "Foraging bees carry nectar from the meadow to the hive. The hive keeps honey in wax cells, and the queen lays eggs that become new workers."
+  },
+  {
+   "problem_id": "rm07",
+   "text": "Commuters ride buses from the depot to the downtown plaza. A dispatcher adjusts departure times, and traffic lights at each crossing slow the buses."
+  },
+  {
+   "problem_id": "rm08",
+   "text": "Patients arrive at the emergency room and sit in the waiting area. Nurses decide who goes next, and discharged patients leave through the exit door."
+  },
+  {
+   "problem_id": "rm09",
+   "text": "A washing machine fills its drum from the cold water inlet. A drum motor spins the clothes, a float senses the water level, and the drain hose empties the suds into the sewer."
+  },
+  {
+   "problem_id": "rm10",
+   "text": "Savers place money in the credit union. The credit union lends it to borrowers, and the central bank sets the interest rate that limits lending."
+  },
+  {
+   "problem_id": "rm11",
+   "text": "A bicycle pedal drives the chain, and the chain turns the rear sprocket. Brake pads rub against the wheel rim, and friction turns motion into heat."
+  },
+  {
+   "problem_id": "rm12",
+   "text": "The orchard irrigation pump pulls water from a farm pond and pushes it along drip lines to the trees. A tensiometer tells the timer when to stop."
+  },
+  {
+   "problem_id": "rm13",
+   "text": "Shoppers fill carts in the supermarket aisles and join the checkout line. A cashier scans each item, and the stockroom refills the shelves overnight."
+  },
+  {
+   "problem_id": "rm14",
+   "text": "An oven bakes the dough on a conveyor tray. A thermocouple in the chamber reports the temperature, and a gas burner adds heat when the reading drops."
+  },
+  {
+   "problem_id": "rm15",
+   "text": "Cars leave the freeway at the off-ramp and slow at the roundabout. A toll booth counts vehicles, and a traffic officer waves them toward the parking garage."
+  },
+  {
+   "problem_id": "rm16",
+   "text": "A library lends books to members. Returned books wait on the sorting cart, and the librarian shelves them so that the catalogue stays accurate."
+  },
+  {
+   "problem_id": "rm17",
+   "text": "Wind turns the turbine blades, and the generator sends current into the grid. A pitch motor tilts the blades when a wind vane reports gusts above the safe speed."
+  },
+  {
+   "problem_id": "rm18",
+   "text": "A fish tank filter draws dirty water through a sponge. A heater warms the tank, a thermostat shuts the heater off at 25 degrees, and an air stone adds oxygen."
+  },
+  {
+   "problem_id": "rm19",
+   "text": "A call center routes incoming calls to agents. Callers hold in a phone queue, a supervisor changes the staffing plan, and a dashboard displays the average wait."
+  },
+  {
+   "problem_id": "rm20",
+   "text": "A refrigerator compressor pumps coolant around the coils. A door seal keeps warm air out, the coils shed heat into the kitchen, and a thermistor tells the compressor when to start."
+  },
+  {
+   "problem_id": "rm21",
+   "text": "Wheat grows in the field and the harvester cuts it. A grain truck hauls the harvest to the silo, and the mill grinds the grain into flour."
+  },
+  {
+   "problem_id": "rm22",
+   "text": "Runners drink from the water station along the marathon route. A volunteer refills the cups, and a spigot limits the flow to a trickle."
+  },
+  {
+   "problem_id": "rm23",
+   "text": "A smartphone charger passes current to the handset. A fuse cuts the circuit during surges, and the handset battery stores the charge."
+  },
+  {
+   "problem_id": "rm24",
+   "text": "Emails flow through the mail server to employee inboxes. A spam filter blocks junk, an administrator edits the rules, and a backup disk copies everything nightly."
+  },
+  {
+   "problem_id": "rm25",
+   "text": "A potter spins clay on the wheel and shapes it by hand. The kiln fires each pot, and an infrared thermometer shows the heat so that the potter can adjust the burner."
+  },
+  {
+   "problem_id": "rm26",
+   "text": "A subway station gate opens when a rider taps a card. The card reader checks the balance, platform stairs carry people down, and the train removes them from the station."
+  },
+  {
+   "problem_id": "rm27",
+   "text": "The village well supplies drinking water. Women fill buckets from the well, a hand pump lifts the water, and a stone trough stores the extra for the goats."
+  },
+  {
+   "problem_id": "rm28",
+   "text": "A drone carries parcels from the warehouse to customers. A remote pilot steers it, a battery powers the rotors, and a barometer tells the flight computer the altitude."
+  },
+  {
+   "problem_id": "rm29",
+   "text": "A blender chops fruit into juice. The lid keeps the splashes in, a blade assembly spins at the base, and a dial sets the speed."
+  },
+  {
+   "problem_id": "rm30",
+   "text": "The stadium turnstiles admit fans to the concourse. Fans collect in the stands, vendors sell snacks, and ushers guide the crowd out through the exit tunnels."
+  },
+  {
+   "problem_id": "rm31",
+   "text": "Factory robots weld car frames on the assembly line. A vision camera inspects every seam, the plant manager changes the shift schedule, and defective frames go to the scrap bin."
+  },
+  {
+   "problem_id": "rm32",
+   "text": "A lawn sprinkler spreads water across the grass. A rain sensor pauses the timer, a hose bib connects to the main, and the soil soaks up what the grass does not need."
+  },
+  {
+   "problem_id": "rm33",
+   "text": "Cows graze in the paddock, and the dairy collects milk twice a day. A cooling vat holds the milk until a tanker truck arrives, and a lab technician tests each batch."
+  },
+  {
+   "problem_id": "rm34",
+   "text": "A streaming service sends video through the content network to viewers. A cache server keeps popular shows near the viewers, and a recommendation engine picks what to show next."
+  },
+  {
+   "problem_id": "rm35",
+   "text": "A campfire burns firewood and warms the campers. Logs wait in the woodpile, a windbreak shields the flames, and ash falls into the fire pit."
+  },
+  {
+   "problem_id": "rm36",
+   "text": "An elevator carries office workers between floors. A weight sensor stops the doors from closing on overloads, a controller chooses the next floor, and a motor winds the cable."
+  },
+  {
+   "problem_id": "rm37",
+   "text": "Sap rises through the trunk of the maple to the leaves. The roots draw moisture from the soil, the leaves release vapor into the air, and the buds open when spring warms the branches."
+  },
+  {
+   "problem_id": "rm38",
+   "text": "A town recycling center takes bottles from households. A sorting machine splits glass and plastic, a conveyor moves it, and a compactor presses bales for the buyer."
+  },
+  {
+   "problem_id": "rm39",
+   "text": "A swimming pool pump circulates water through the sand filter. A chlorine feeder adds sanitizer, a test kit measures the acidity, and the skimmer catches leaves."
+  },
+  {
+   "problem_id": "rm40",
+   "text": "A food truck sells tacos at lunch. Orders pile up on an order spike, the grill cook prepares them, and a propane tank fuels the stove."
+  },
+  {
+   "problem_id": "rm41",
+   "text": "A nursery school offers snacks. Toddlers eat from a shared bowl, a teacher refills it from the pantry, and a bib catches crumbs."
+  },
+  {
+   "problem_id": "rm42",
+   "text": "Smoke from the toaster reaches the ceiling detector. The detector triggers the alarm horn, a sprinkler head opens above the stove, and the fire panel notifies the caretaker."
+  },
+  {
+   "problem_id": "rm43",
+   "text": "Mail carriers pick up letters at the post office and deliver them along the street. A sorting frame arranges the envelopes by address, and mailboxes hold them until residents collect."
+  },
+  {
+   "problem_id": "rm44",
+   "text": "A treadmill belt carries the runner while a motor sets the pace. A safety clip stops the belt when it is pulled, and a handrail sensor reads the heart rate."
+  },
+  {
+   "problem_id": "rm45",
+   "text": "Floodwater rises in the creek and spills over the levee. A culvert diverts the surplus to a retention basin, and a gauge station warns the town council."
+  }
+ ],
+ "reviewer_name": "",
+ "review_date": "",
+ "rows": [
+  {
+   "item_id": "rd01::load balancer",
+   "problem_id": "rd01",
+   "phrase": "load balancer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd01::request",
+   "problem_id": "rd01",
+   "phrase": "request",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd01::web servers",
+   "problem_id": "rd01",
+   "phrase": "web servers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd01::database",
+   "problem_id": "rd01",
+   "phrase": "database",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd01::cache",
+   "problem_id": "rd01",
+   "phrase": "cache",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd01::monitoring agent",
+   "problem_id": "rd01",
+   "phrase": "monitoring agent",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd01::autoscaler",
+   "problem_id": "rd01",
+   "phrase": "autoscaler",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd02::producers",
+   "problem_id": "rd02",
+   "phrase": "producers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd02::events",
+   "problem_id": "rd02",
+   "phrase": "events",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd02::message queue",
+   "problem_id": "rd02",
+   "phrase": "message queue",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd02::workers",
+   "problem_id": "rd02",
+   "phrase": "workers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd02::data warehouse",
+   "problem_id": "rd02",
+   "phrase": "data warehouse",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd02::rate limiter",
+   "problem_id": "rd02",
+   "phrase": "rate limiter",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd03::scheduler",
+   "problem_id": "rd03",
+   "phrase": "scheduler",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd03::jobs",
+   "problem_id": "rd03",
+   "phrase": "jobs",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd03::build agents",
+   "problem_id": "rd03",
+   "phrase": "build agents",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd03::artifacts",
+   "problem_id": "rd03",
+   "phrase": "artifacts",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd03::storage bucket",
+   "problem_id": "rd03",
+   "phrase": "storage bucket",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd03::health checker",
+   "problem_id": "rd03",
+   "phrase": "health checker",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd04::users",
+   "problem_id": "rd04",
+   "phrase": "users",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd04::tickets",
+   "problem_id": "rd04",
+   "phrase": "tickets",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd04::triage bot",
+   "problem_id": "rd04",
+   "phrase": "triage bot",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd04::support team",
+   "problem_id": "rd04",
+   "phrase": "support team",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd04::dashboard",
+   "problem_id": "rd04",
+   "phrase": "dashboard",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd05::firewall",
+   "problem_id": "rd05",
+   "phrase": "firewall",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd05::traffic",
+   "problem_id": "rd05",
+   "phrase": "traffic",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd05::internet",
+   "problem_id": "rd05",
+   "phrase": "internet",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd05::office network",
+   "problem_id": "rd05",
+   "phrase": "office network",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd05::proxy server",
+   "problem_id": "rd05",
+   "phrase": "proxy server",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd05::router",
+   "problem_id": "rd05",
+   "phrase": "router",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd05::gateway",
+   "problem_id": "rd05",
+   "phrase": "gateway",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd06::chef",
+   "problem_id": "rd06",
+   "phrase": "chef",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd06::oven",
+   "problem_id": "rd06",
+   "phrase": "oven",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd06::thermostat",
+   "problem_id": "rd06",
+   "phrase": "thermostat",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd06::heating element",
+   "problem_id": "rd06",
+   "phrase": "heating element",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd06::air",
+   "problem_id": "rd06",
+   "phrase": "air",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd06::baking tray",
+   "problem_id": "rd06",
+   "phrase": "baking tray",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd06::dough",
+   "problem_id": "rd06",
+   "phrase": "dough",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd07::dishwasher pump",
+   "problem_id": "rd07",
+   "phrase": "dishwasher pump",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd07::hot water",
+   "problem_id": "rd07",
+   "phrase": "hot water",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd07::spray arms",
+   "problem_id": "rd07",
+   "phrase": "spray arms",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd07::filter",
+   "problem_id": "rd07",
+   "phrase": "filter",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd07::food scraps",
+   "problem_id": "rd07",
+   "phrase": "food scraps",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd07::drain hose",
+   "problem_id": "rd07",
+   "phrase": "drain hose",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd07::sink",
+   "problem_id": "rd07",
+   "phrase": "sink",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd08::waiter",
+   "problem_id": "rd08",
+   "phrase": "waiter",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd08::orders",
+   "problem_id": "rd08",
+   "phrase": "orders",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd08::tables",
+   "problem_id": "rd08",
+   "phrase": "tables",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd08::kitchen",
+   "problem_id": "rd08",
+   "phrase": "kitchen",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd08::cooks",
+   "problem_id": "rd08",
+   "phrase": "cooks",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd08::pass shelf",
+   "problem_id": "rd08",
+   "phrase": "pass shelf",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd08::plates",
+   "problem_id": "rd08",
+   "phrase": "plates",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd09::refrigerator compressor",
+   "problem_id": "rd09",
+   "phrase": "refrigerator compressor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd09::temperature sensor",
+   "problem_id": "rd09",
+   "phrase": "temperature sensor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd09::door seal",
+   "problem_id": "rd09",
+   "phrase": "door seal",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd09::warm air",
+   "problem_id": "rd09",
+   "phrase": "warm air",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd09::shelves",
+   "problem_id": "rd09",
+   "phrase": "shelves",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd09::food",
+   "problem_id": "rd09",
+   "phrase": "food",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd10::coffee grinder",
+   "problem_id": "rd10",
+   "phrase": "coffee grinder",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd10::beans",
+   "problem_id": "rd10",
+   "phrase": "beans",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd10::espresso machine",
+   "problem_id": "rd10",
+   "phrase": "espresso machine",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd10::hot water",
+   "problem_id": "rd10",
+   "phrase": "hot water",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd10::drip tray",
+   "problem_id": "rd10",
+   "phrase": "drip tray",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd10::barista",
+   "problem_id": "rd10",
+   "phrase": "barista",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd10::customer",
+   "problem_id": "rd10",
+   "phrase": "customer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd11::patient",
+   "problem_id": "rd11",
+   "phrase": "patient",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd11::waiting room",
+   "problem_id": "rd11",
+   "phrase": "waiting room",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd11::bed",
+   "problem_id": "rd11",
+   "phrase": "bed",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd11::doctors",
+   "problem_id": "rd11",
+   "phrase": "doctors",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd11::pharmacy",
+   "problem_id": "rd11",
+   "phrase": "pharmacy",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd11::medicine",
+   "problem_id": "rd11",
+   "phrase": "medicine",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd12::infusion pump",
+   "problem_id": "rd12",
+   "phrase": "infusion pump",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd12::drug",
+   "problem_id": "rd12",
+   "phrase": "drug",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd12::tube",
+   "problem_id": "rd12",
+   "phrase": "tube",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd12::vein",
+   "problem_id": "rd12",
+   "phrase": "vein",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd12::flow sensor",
+   "problem_id": "rd12",
+   "phrase": "flow sensor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd12::alarm",
+   "problem_id": "rd12",
+   "phrase": "alarm",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd13::ventilator",
+   "problem_id": "rd13",
+   "phrase": "ventilator",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd13::air",
+   "problem_id": "rd13",
+   "phrase": "air",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd13::lungs",
+   "problem_id": "rd13",
+   "phrase": "lungs",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd13::oxygen blender",
+   "problem_id": "rd13",
+   "phrase": "oxygen blender",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd13::pressure gauge",
+   "problem_id": "rd13",
+   "phrase": "pressure gauge",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd13::circuit",
+   "problem_id": "rd13",
+   "phrase": "circuit",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd14::blood bank",
+   "problem_id": "rd14",
+   "phrase": "blood bank",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd14::blood",
+   "problem_id": "rd14",
+   "phrase": "blood",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd14::refrigerator",
+   "problem_id": "rd14",
+   "phrase": "refrigerator",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd14::lab",
+   "problem_id": "rd14",
+   "phrase": "lab",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd14::transport team",
+   "problem_id": "rd14",
+   "phrase": "transport team",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd14::operating theatre",
+   "problem_id": "rd14",
+   "phrase": "operating theatre",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd14::surgeon",
+   "problem_id": "rd14",
+   "phrase": "surgeon",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd15::dialysis machine",
+   "problem_id": "rd15",
+   "phrase": "dialysis machine",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd15::blood",
+   "problem_id": "rd15",
+   "phrase": "blood",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd15::membrane",
+   "problem_id": "rd15",
+   "phrase": "membrane",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd15::waste",
+   "problem_id": "rd15",
+   "phrase": "waste",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd15::pump",
+   "problem_id": "rd15",
+   "phrase": "pump",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd15::patient",
+   "problem_id": "rd15",
+   "phrase": "patient",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd16::well",
+   "problem_id": "rd16",
+   "phrase": "well",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd16::water",
+   "problem_id": "rd16",
+   "phrase": "water",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd16::pump",
+   "problem_id": "rd16",
+   "phrase": "pump",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd16::irrigation pipes",
+   "problem_id": "rd16",
+   "phrase": "irrigation pipes",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd16::fields",
+   "problem_id": "rd16",
+   "phrase": "fields",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd16::controller",
+   "problem_id": "rd16",
+   "phrase": "controller",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd16::valves",
+   "problem_id": "rd16",
+   "phrase": "valves",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd17::tractor",
+   "problem_id": "rd17",
+   "phrase": "tractor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd17::seed drill",
+   "problem_id": "rd17",
+   "phrase": "seed drill",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd17::hopper",
+   "problem_id": "rd17",
+   "phrase": "hopper",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd17::seed",
+   "problem_id": "rd17",
+   "phrase": "seed",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd17::farmer",
+   "problem_id": "rd17",
+   "phrase": "farmer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd17::crop",
+   "problem_id": "rd17",
+   "phrase": "crop",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd17::harvester",
+   "problem_id": "rd17",
+   "phrase": "harvester",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd17::grain",
+   "problem_id": "rd17",
+   "phrase": "grain",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd17::silo",
+   "problem_id": "rd17",
+   "phrase": "silo",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd18::cows",
+   "problem_id": "rd18",
+   "phrase": "cows",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd18::hay",
+   "problem_id": "rd18",
+   "phrase": "hay",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd18::barn",
+   "problem_id": "rd18",
+   "phrase": "barn",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd18::milk",
+   "problem_id": "rd18",
+   "phrase": "milk",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd18::milking robot",
+   "problem_id": "rd18",
+   "phrase": "milking robot",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd18::cooling tank",
+   "problem_id": "rd18",
+   "phrase": "cooling tank",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd18::dairy truck",
+   "problem_id": "rd18",
+   "phrase": "dairy truck",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd18::creamery",
+   "problem_id": "rd18",
+   "phrase": "creamery",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd19::greenhouse heater",
+   "problem_id": "rd19",
+   "phrase": "greenhouse heater",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd19::air",
+   "problem_id": "rd19",
+   "phrase": "air",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd19::thermometer",
+   "problem_id": "rd19",
+   "phrase": "thermometer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd19::roof vents",
+   "problem_id": "rd19",
+   "phrase": "roof vents",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd19::heat",
+   "problem_id": "rd19",
+   "phrase": "heat",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd19::fan",
+   "problem_id": "rd19",
+   "phrase": "fan",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd19::plants",
+   "problem_id": "rd19",
+   "phrase": "plants",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd20::beekeeper",
+   "problem_id": "rd20",
+   "phrase": "beekeeper",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd20::hives",
+   "problem_id": "rd20",
+   "phrase": "hives",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd20::bees",
+   "problem_id": "rd20",
+   "phrase": "bees",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd20::pollen",
+   "problem_id": "rd20",
+   "phrase": "pollen",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd20::trees",
+   "problem_id": "rd20",
+   "phrase": "trees",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd20::fruit",
+   "problem_id": "rd20",
+   "phrase": "fruit",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd20::packing shed",
+   "problem_id": "rd20",
+   "phrase": "packing shed",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd21::cars",
+   "problem_id": "rd21",
+   "phrase": "cars",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd21::motorway",
+   "problem_id": "rd21",
+   "phrase": "motorway",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd21::slip road",
+   "problem_id": "rd21",
+   "phrase": "slip road",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd21::ramp meter",
+   "problem_id": "rd21",
+   "phrase": "ramp meter",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd21::loop detectors",
+   "problem_id": "rd21",
+   "phrase": "loop detectors",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd21::road",
+   "problem_id": "rd21",
+   "phrase": "road",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd22::traffic light controller",
+   "problem_id": "rd22",
+   "phrase": "traffic light controller",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd22::signal",
+   "problem_id": "rd22",
+   "phrase": "signal",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd22::crossroad",
+   "problem_id": "rd22",
+   "phrase": "crossroad",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd22::vehicles",
+   "problem_id": "rd22",
+   "phrase": "vehicles",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd22::queue",
+   "problem_id": "rd22",
+   "phrase": "queue",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd22::camera",
+   "problem_id": "rd22",
+   "phrase": "camera",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd23::buses",
+   "problem_id": "rd23",
+   "phrase": "buses",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd23::depot",
+   "problem_id": "rd23",
+   "phrase": "depot",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd23::route",
+   "problem_id": "rd23",
+   "phrase": "route",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd23::dispatcher",
+   "problem_id": "rd23",
+   "phrase": "dispatcher",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd23::stops",
+   "problem_id": "rd23",
+   "phrase": "stops",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd23::passengers",
+   "problem_id": "rd23",
+   "phrase": "passengers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd24::trains",
+   "problem_id": "rd24",
+   "phrase": "trains",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd24::track",
+   "problem_id": "rd24",
+   "phrase": "track",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd24::stations",
+   "problem_id": "rd24",
+   "phrase": "stations",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd24::points",
+   "problem_id": "rd24",
+   "phrase": "points",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd24::block signal",
+   "problem_id": "rd24",
+   "phrase": "block signal",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd24::platform",
+   "problem_id": "rd24",
+   "phrase": "platform",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd24::travellers",
+   "problem_id": "rd24",
+   "phrase": "travellers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd25::lorries",
+   "problem_id": "rd25",
+   "phrase": "lorries",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd25::containers",
+   "problem_id": "rd25",
+   "phrase": "containers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd25::port",
+   "problem_id": "rd25",
+   "phrase": "port",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd25::crane",
+   "problem_id": "rd25",
+   "phrase": "crane",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd25::trailer",
+   "problem_id": "rd25",
+   "phrase": "trailer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd25::gate scanner",
+   "problem_id": "rd25",
+   "phrase": "gate scanner",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd25::access road",
+   "problem_id": "rd25",
+   "phrase": "access road",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd26::money",
+   "problem_id": "rd26",
+   "phrase": "money",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd26::bank",
+   "problem_id": "rd26",
+   "phrase": "bank",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd26::borrowers",
+   "problem_id": "rd26",
+   "phrase": "borrowers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd26::reserve",
+   "problem_id": "rd26",
+   "phrase": "reserve",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd26::central bank",
+   "problem_id": "rd26",
+   "phrase": "central bank",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd26::interest rate",
+   "problem_id": "rd26",
+   "phrase": "interest rate",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd27::payment gateway",
+   "problem_id": "rd27",
+   "phrase": "payment gateway",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd27::transactions",
+   "problem_id": "rd27",
+   "phrase": "transactions",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd27::shops",
+   "problem_id": "rd27",
+   "phrase": "shops",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd27::card network",
+   "problem_id": "rd27",
+   "phrase": "card network",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd27::fraud filter",
+   "problem_id": "rd27",
+   "phrase": "fraud filter",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd27::issuing bank",
+   "problem_id": "rd27",
+   "phrase": "issuing bank",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd28::index fund",
+   "problem_id": "rd28",
+   "phrase": "index fund",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd28::contributions",
+   "problem_id": "rd28",
+   "phrase": "contributions",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd28::savers",
+   "problem_id": "rd28",
+   "phrase": "savers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd28::companies",
+   "problem_id": "rd28",
+   "phrase": "companies",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd28::fund manager",
+   "problem_id": "rd28",
+   "phrase": "fund manager",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd28::portfolio",
+   "problem_id": "rd28",
+   "phrase": "portfolio",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd28::broker",
+   "problem_id": "rd28",
+   "phrase": "broker",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd29::customers",
+   "problem_id": "rd29",
+   "phrase": "customers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd29::invoices",
+   "problem_id": "rd29",
+   "phrase": "invoices",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd29::company account",
+   "problem_id": "rd29",
+   "phrase": "company account",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd29::payroll",
+   "problem_id": "rd29",
+   "phrase": "payroll",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd29::cash",
+   "problem_id": "rd29",
+   "phrase": "cash",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd29::treasurer",
+   "problem_id": "rd29",
+   "phrase": "treasurer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd29::deposit",
+   "problem_id": "rd29",
+   "phrase": "deposit",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd30::insurer",
+   "problem_id": "rd30",
+   "phrase": "insurer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd30::premiums",
+   "problem_id": "rd30",
+   "phrase": "premiums",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd30::policyholders",
+   "problem_id": "rd30",
+   "phrase": "policyholders",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd30::claims pool",
+   "problem_id": "rd30",
+   "phrase": "claims pool",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd30::assessor",
+   "problem_id": "rd30",
+   "phrase": "assessor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd30::claimant",
+   "problem_id": "rd30",
+   "phrase": "claimant",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd30::reinsurance",
+   "problem_id": "rd30",
+   "phrase": "reinsurance",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd31::algae",
+   "problem_id": "rd31",
+   "phrase": "algae",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd31::sunlight",
+   "problem_id": "rd31",
+   "phrase": "sunlight",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd31::nutrients",
+   "problem_id": "rd31",
+   "phrase": "nutrients",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd31::lake",
+   "problem_id": "rd31",
+   "phrase": "lake",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd31::zooplankton",
+   "problem_id": "rd31",
+   "phrase": "zooplankton",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd31::fish",
+   "problem_id": "rd31",
+   "phrase": "fish",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd31::bacteria",
+   "problem_id": "rd31",
+   "phrase": "bacteria",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd31::water",
+   "problem_id": "rd31",
+   "phrase": "water",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd32::forest",
+   "problem_id": "rd32",
+   "phrase": "forest",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd32::carbon dioxide",
+   "problem_id": "rd32",
+   "phrase": "carbon dioxide",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd32::atmosphere",
+   "problem_id": "rd32",
+   "phrase": "atmosphere",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd32::trees",
+   "problem_id": "rd32",
+   "phrase": "trees",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd32::soil",
+   "problem_id": "rd32",
+   "phrase": "soil",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd32::fires",
+   "problem_id": "rd32",
+   "phrase": "fires",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd33::wolves",
+   "problem_id": "rd33",
+   "phrase": "wolves",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd33::deer",
+   "problem_id": "rd33",
+   "phrase": "deer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd33::young trees",
+   "problem_id": "rd33",
+   "phrase": "young trees",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd33::river",
+   "problem_id": "rd33",
+   "phrase": "river",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd33::riverbank",
+   "problem_id": "rd33",
+   "phrase": "riverbank",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd34::wetland",
+   "problem_id": "rd34",
+   "phrase": "wetland",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd34::runoff",
+   "problem_id": "rd34",
+   "phrase": "runoff",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd34::farms",
+   "problem_id": "rd34",
+   "phrase": "farms",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd34::river",
+   "problem_id": "rd34",
+   "phrase": "river",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd34::reeds",
+   "problem_id": "rd34",
+   "phrase": "reeds",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd34::nitrogen",
+   "problem_id": "rd34",
+   "phrase": "nitrogen",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd34::sediment",
+   "problem_id": "rd34",
+   "phrase": "sediment",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd34::phosphorus",
+   "problem_id": "rd34",
+   "phrase": "phosphorus",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd35::rainfall",
+   "problem_id": "rd35",
+   "phrase": "rainfall",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd35::glacier lake",
+   "problem_id": "rd35",
+   "phrase": "glacier lake",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd35::meltwater",
+   "problem_id": "rd35",
+   "phrase": "meltwater",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd35::glacier",
+   "problem_id": "rd35",
+   "phrase": "glacier",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd35::stream",
+   "problem_id": "rd35",
+   "phrase": "stream",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd35::delta",
+   "problem_id": "rd35",
+   "phrase": "delta",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd35::evaporation",
+   "problem_id": "rd35",
+   "phrase": "evaporation",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd36::electric motor",
+   "problem_id": "rd36",
+   "phrase": "electric motor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd36::gearbox",
+   "problem_id": "rd36",
+   "phrase": "gearbox",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd36::conveyor belt",
+   "problem_id": "rd36",
+   "phrase": "conveyor belt",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd36::torque sensor",
+   "problem_id": "rd36",
+   "phrase": "torque sensor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd36::shaft",
+   "problem_id": "rd36",
+   "phrase": "shaft",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd36::load",
+   "problem_id": "rd36",
+   "phrase": "load",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd36::drive controller",
+   "problem_id": "rd36",
+   "phrase": "drive controller",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd37::hydraulic pump",
+   "problem_id": "rd37",
+   "phrase": "hydraulic pump",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd37::oil",
+   "problem_id": "rd37",
+   "phrase": "oil",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd37::reservoir",
+   "problem_id": "rd37",
+   "phrase": "reservoir",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd37::relief valve",
+   "problem_id": "rd37",
+   "phrase": "relief valve",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd37::cylinder",
+   "problem_id": "rd37",
+   "phrase": "cylinder",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd37::press ram",
+   "problem_id": "rd37",
+   "phrase": "press ram",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd37::filter",
+   "problem_id": "rd37",
+   "phrase": "filter",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd37::tank",
+   "problem_id": "rd37",
+   "phrase": "tank",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd38::car engine",
+   "problem_id": "rd38",
+   "phrase": "car engine",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd38::fuel",
+   "problem_id": "rd38",
+   "phrase": "fuel",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd38::crankshaft",
+   "problem_id": "rd38",
+   "phrase": "crankshaft",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd38::flywheel",
+   "problem_id": "rd38",
+   "phrase": "flywheel",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd38::radiator",
+   "problem_id": "rd38",
+   "phrase": "radiator",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd38::heat",
+   "problem_id": "rd38",
+   "phrase": "heat",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd38::clutch",
+   "problem_id": "rd38",
+   "phrase": "clutch",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd38::transmission",
+   "problem_id": "rd38",
+   "phrase": "transmission",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd39::bicycle chain",
+   "problem_id": "rd39",
+   "phrase": "bicycle chain",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd39::power",
+   "problem_id": "rd39",
+   "phrase": "power",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd39::pedals",
+   "problem_id": "rd39",
+   "phrase": "pedals",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd39::rear wheel",
+   "problem_id": "rd39",
+   "phrase": "rear wheel",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd39::derailleur",
+   "problem_id": "rd39",
+   "phrase": "derailleur",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd39::gears",
+   "problem_id": "rd39",
+   "phrase": "gears",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd39::brake pads",
+   "problem_id": "rd39",
+   "phrase": "brake pads",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd40::compressor",
+   "problem_id": "rd40",
+   "phrase": "compressor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd40::air",
+   "problem_id": "rd40",
+   "phrase": "air",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd40::receiver tank",
+   "problem_id": "rd40",
+   "phrase": "receiver tank",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd40::pressure switch",
+   "problem_id": "rd40",
+   "phrase": "pressure switch",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd40::air tool",
+   "problem_id": "rd40",
+   "phrase": "air tool",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd41::manager",
+   "problem_id": "rd41",
+   "phrase": "manager",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd41::tasks",
+   "problem_id": "rd41",
+   "phrase": "tasks",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd41::team members",
+   "problem_id": "rd41",
+   "phrase": "team members",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd41::reports",
+   "problem_id": "rd41",
+   "phrase": "reports",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd41::editor",
+   "problem_id": "rd41",
+   "phrase": "editor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd41::backlog",
+   "problem_id": "rd41",
+   "phrase": "backlog",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd42::rumour",
+   "problem_id": "rd42",
+   "phrase": "rumour",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd42::neighbour",
+   "problem_id": "rd42",
+   "phrase": "neighbour",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd42::village",
+   "problem_id": "rd42",
+   "phrase": "village",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd42::school gate",
+   "problem_id": "rd42",
+   "phrase": "school gate",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd42::market",
+   "problem_id": "rd42",
+   "phrase": "market",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd42::mayor",
+   "problem_id": "rd42",
+   "phrase": "mayor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd42::notice",
+   "problem_id": "rd42",
+   "phrase": "notice",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd43::library",
+   "problem_id": "rd43",
+   "phrase": "library",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd43::books",
+   "problem_id": "rd43",
+   "phrase": "books",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd43::members",
+   "problem_id": "rd43",
+   "phrase": "members",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd43::returns desk",
+   "problem_id": "rd43",
+   "phrase": "returns desk",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd43::librarian",
+   "problem_id": "rd43",
+   "phrase": "librarian",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd43::catalogue",
+   "problem_id": "rd43",
+   "phrase": "catalogue",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd44::volunteers",
+   "problem_id": "rd44",
+   "phrase": "volunteers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd44::donated food",
+   "problem_id": "rd44",
+   "phrase": "donated food",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd44::food bank",
+   "problem_id": "rd44",
+   "phrase": "food bank",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd44::storage",
+   "problem_id": "rd44",
+   "phrase": "storage",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd44::coordinator",
+   "problem_id": "rd44",
+   "phrase": "coordinator",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd44::parcels",
+   "problem_id": "rd44",
+   "phrase": "parcels",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd44::families",
+   "problem_id": "rd44",
+   "phrase": "families",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd45::solar panels",
+   "problem_id": "rd45",
+   "phrase": "solar panels",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd45::home battery",
+   "problem_id": "rd45",
+   "phrase": "home battery",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd45::inverter",
+   "problem_id": "rd45",
+   "phrase": "inverter",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd45::smart meter",
+   "problem_id": "rd45",
+   "phrase": "smart meter",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd45::grid",
+   "problem_id": "rd45",
+   "phrase": "grid",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd45::household",
+   "problem_id": "rd45",
+   "phrase": "household",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd46::wind turbine",
+   "problem_id": "rd46",
+   "phrase": "wind turbine",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd46::generator",
+   "problem_id": "rd46",
+   "phrase": "generator",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd46::transformer",
+   "problem_id": "rd46",
+   "phrase": "transformer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd46::voltage",
+   "problem_id": "rd46",
+   "phrase": "voltage",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd46::cable",
+   "problem_id": "rd46",
+   "phrase": "cable",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd46::power",
+   "problem_id": "rd46",
+   "phrase": "power",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd46::substation",
+   "problem_id": "rd46",
+   "phrase": "substation",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd46::circuit breaker",
+   "problem_id": "rd46",
+   "phrase": "circuit breaker",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd47::boiler",
+   "problem_id": "rd47",
+   "phrase": "boiler",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd47::pump",
+   "problem_id": "rd47",
+   "phrase": "pump",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd47::hot water",
+   "problem_id": "rd47",
+   "phrase": "hot water",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd47::risers",
+   "problem_id": "rd47",
+   "phrase": "risers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd47::radiators",
+   "problem_id": "rd47",
+   "phrase": "radiators",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd47::room thermostat",
+   "problem_id": "rd47",
+   "phrase": "room thermostat",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd47::insulation",
+   "problem_id": "rd47",
+   "phrase": "insulation",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd47::walls",
+   "problem_id": "rd47",
+   "phrase": "walls",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd48::reactor",
+   "problem_id": "rd48",
+   "phrase": "reactor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd48::feed",
+   "problem_id": "rd48",
+   "phrase": "feed",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd48::product",
+   "problem_id": "rd48",
+   "phrase": "product",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd48::heat exchanger",
+   "problem_id": "rd48",
+   "phrase": "heat exchanger",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd48::separator",
+   "problem_id": "rd48",
+   "phrase": "separator",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd48::waste",
+   "problem_id": "rd48",
+   "phrase": "waste",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd48::level controller",
+   "problem_id": "rd48",
+   "phrase": "level controller",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd49::warehouse",
+   "problem_id": "rd49",
+   "phrase": "warehouse",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd49::pallets",
+   "problem_id": "rd49",
+   "phrase": "pallets",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd49::suppliers",
+   "problem_id": "rd49",
+   "phrase": "suppliers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd49::forklift",
+   "problem_id": "rd49",
+   "phrase": "forklift",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd49::racks",
+   "problem_id": "rd49",
+   "phrase": "racks",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd49::packing line",
+   "problem_id": "rd49",
+   "phrase": "packing line",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd49::courier",
+   "problem_id": "rd49",
+   "phrase": "courier",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rd49::inventory system",
+   "problem_id": "rd49",
+   "phrase": "inventory system",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm01::coffee grinder",
+   "problem_id": "rm01",
+   "phrase": "coffee grinder",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm01::espresso machine",
+   "problem_id": "rm01",
+   "phrase": "espresso machine",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm01::barista",
+   "problem_id": "rm01",
+   "phrase": "barista",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm01::drip tray",
+   "problem_id": "rm01",
+   "phrase": "drip tray",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm02::gutter",
+   "problem_id": "rm02",
+   "phrase": "gutter",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm02::downspout",
+   "problem_id": "rm02",
+   "phrase": "downspout",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm02::rain barrel",
+   "problem_id": "rm02",
+   "phrase": "rain barrel",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm02::garden hose",
+   "problem_id": "rm02",
+   "phrase": "garden hose",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm02::flower beds",
+   "problem_id": "rm02",
+   "phrase": "flower beds",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm03::solar panel",
+   "problem_id": "rm03",
+   "phrase": "solar panel",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm03::battery pack",
+   "problem_id": "rm03",
+   "phrase": "battery pack",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm03::inverter",
+   "problem_id": "rm03",
+   "phrase": "inverter",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm03::smart meter",
+   "problem_id": "rm03",
+   "phrase": "smart meter",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm04::lift queue",
+   "problem_id": "rm04",
+   "phrase": "lift queue",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm04::ticket scanner",
+   "problem_id": "rm04",
+   "phrase": "ticket scanner",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm04::lift operator",
+   "problem_id": "rm04",
+   "phrase": "lift operator",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm04::stop button",
+   "problem_id": "rm04",
+   "phrase": "stop button",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm05::fan",
+   "problem_id": "rm05",
+   "phrase": "fan",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm05::humidity probe",
+   "problem_id": "rm05",
+   "phrase": "humidity probe",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm05::grow computer",
+   "problem_id": "rm05",
+   "phrase": "grow computer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm05::roof flap",
+   "problem_id": "rm05",
+   "phrase": "roof flap",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm05::air",
+   "problem_id": "rm05",
+   "phrase": "air",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm06::meadow",
+   "problem_id": "rm06",
+   "phrase": "meadow",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm06::nectar",
+   "problem_id": "rm06",
+   "phrase": "nectar",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm06::wax cells",
+   "problem_id": "rm06",
+   "phrase": "wax cells",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm06::queen",
+   "problem_id": "rm06",
+   "phrase": "queen",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm07::commuters",
+   "problem_id": "rm07",
+   "phrase": "commuters",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm07::depot",
+   "problem_id": "rm07",
+   "phrase": "depot",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm07::plaza",
+   "problem_id": "rm07",
+   "phrase": "plaza",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm07::dispatcher",
+   "problem_id": "rm07",
+   "phrase": "dispatcher",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm07::traffic lights",
+   "problem_id": "rm07",
+   "phrase": "traffic lights",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm08::waiting area",
+   "problem_id": "rm08",
+   "phrase": "waiting area",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm08::nurses",
+   "problem_id": "rm08",
+   "phrase": "nurses",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm08::exit door",
+   "problem_id": "rm08",
+   "phrase": "exit door",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm09::washing machine",
+   "problem_id": "rm09",
+   "phrase": "washing machine",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm09::inlet",
+   "problem_id": "rm09",
+   "phrase": "inlet",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm09::drum motor",
+   "problem_id": "rm09",
+   "phrase": "drum motor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm09::float",
+   "problem_id": "rm09",
+   "phrase": "float",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm09::drain hose",
+   "problem_id": "rm09",
+   "phrase": "drain hose",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm09::sewer",
+   "problem_id": "rm09",
+   "phrase": "sewer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm10::savers",
+   "problem_id": "rm10",
+   "phrase": "savers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm10::credit union",
+   "problem_id": "rm10",
+   "phrase": "credit union",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm10::borrowers",
+   "problem_id": "rm10",
+   "phrase": "borrowers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm10::central bank",
+   "problem_id": "rm10",
+   "phrase": "central bank",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm11::pedal",
+   "problem_id": "rm11",
+   "phrase": "pedal",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm11::chain",
+   "problem_id": "rm11",
+   "phrase": "chain",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm11::brake pads",
+   "problem_id": "rm11",
+   "phrase": "brake pads",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm11::friction",
+   "problem_id": "rm11",
+   "phrase": "friction",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm11::heat",
+   "problem_id": "rm11",
+   "phrase": "heat",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm12::irrigation pump",
+   "problem_id": "rm12",
+   "phrase": "irrigation pump",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm12::farm pond",
+   "problem_id": "rm12",
+   "phrase": "farm pond",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm12::drip lines",
+   "problem_id": "rm12",
+   "phrase": "drip lines",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm12::trees",
+   "problem_id": "rm12",
+   "phrase": "trees",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm12::tensiometer",
+   "problem_id": "rm12",
+   "phrase": "tensiometer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm12::timer",
+   "problem_id": "rm12",
+   "phrase": "timer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm13::shoppers",
+   "problem_id": "rm13",
+   "phrase": "shoppers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm13::checkout line",
+   "problem_id": "rm13",
+   "phrase": "checkout line",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm13::cashier",
+   "problem_id": "rm13",
+   "phrase": "cashier",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm13::stockroom",
+   "problem_id": "rm13",
+   "phrase": "stockroom",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm13::shelves",
+   "problem_id": "rm13",
+   "phrase": "shelves",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm14::oven",
+   "problem_id": "rm14",
+   "phrase": "oven",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm14::thermocouple",
+   "problem_id": "rm14",
+   "phrase": "thermocouple",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm14::gas burner",
+   "problem_id": "rm14",
+   "phrase": "gas burner",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm14::temperature",
+   "problem_id": "rm14",
+   "phrase": "temperature",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm15::off-ramp",
+   "problem_id": "rm15",
+   "phrase": "off-ramp",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm15::roundabout",
+   "problem_id": "rm15",
+   "phrase": "roundabout",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm15::toll booth",
+   "problem_id": "rm15",
+   "phrase": "toll booth",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm15::traffic officer",
+   "problem_id": "rm15",
+   "phrase": "traffic officer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm15::parking garage",
+   "problem_id": "rm15",
+   "phrase": "parking garage",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm16::members",
+   "problem_id": "rm16",
+   "phrase": "members",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm16::sorting cart",
+   "problem_id": "rm16",
+   "phrase": "sorting cart",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm16::librarian",
+   "problem_id": "rm16",
+   "phrase": "librarian",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm16::books",
+   "problem_id": "rm16",
+   "phrase": "books",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm17::turbine blades",
+   "problem_id": "rm17",
+   "phrase": "turbine blades",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm17::generator",
+   "problem_id": "rm17",
+   "phrase": "generator",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm17::grid",
+   "problem_id": "rm17",
+   "phrase": "grid",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm17::pitch motor",
+   "problem_id": "rm17",
+   "phrase": "pitch motor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm17::wind vane",
+   "problem_id": "rm17",
+   "phrase": "wind vane",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm18::filter",
+   "problem_id": "rm18",
+   "phrase": "filter",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm18::sponge",
+   "problem_id": "rm18",
+   "phrase": "sponge",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm18::heater",
+   "problem_id": "rm18",
+   "phrase": "heater",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm18::thermostat",
+   "problem_id": "rm18",
+   "phrase": "thermostat",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm18::air stone",
+   "problem_id": "rm18",
+   "phrase": "air stone",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm19::callers",
+   "problem_id": "rm19",
+   "phrase": "callers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm19::phone queue",
+   "problem_id": "rm19",
+   "phrase": "phone queue",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm19::agents",
+   "problem_id": "rm19",
+   "phrase": "agents",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm19::supervisor",
+   "problem_id": "rm19",
+   "phrase": "supervisor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm19::dashboard",
+   "problem_id": "rm19",
+   "phrase": "dashboard",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm20::compressor",
+   "problem_id": "rm20",
+   "phrase": "compressor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm20::coolant",
+   "problem_id": "rm20",
+   "phrase": "coolant",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm20::coils",
+   "problem_id": "rm20",
+   "phrase": "coils",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm20::door seal",
+   "problem_id": "rm20",
+   "phrase": "door seal",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm20::thermistor",
+   "problem_id": "rm20",
+   "phrase": "thermistor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm21::field",
+   "problem_id": "rm21",
+   "phrase": "field",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm21::harvester",
+   "problem_id": "rm21",
+   "phrase": "harvester",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm21::grain truck",
+   "problem_id": "rm21",
+   "phrase": "grain truck",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm21::silo",
+   "problem_id": "rm21",
+   "phrase": "silo",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm21::mill",
+   "problem_id": "rm21",
+   "phrase": "mill",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm21::flour",
+   "problem_id": "rm21",
+   "phrase": "flour",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm22::runners",
+   "problem_id": "rm22",
+   "phrase": "runners",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm22::water station",
+   "problem_id": "rm22",
+   "phrase": "water station",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm22::volunteer",
+   "problem_id": "rm22",
+   "phrase": "volunteer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm22::cups",
+   "problem_id": "rm22",
+   "phrase": "cups",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm22::spigot",
+   "problem_id": "rm22",
+   "phrase": "spigot",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm23::charger",
+   "problem_id": "rm23",
+   "phrase": "charger",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm23::fuse",
+   "problem_id": "rm23",
+   "phrase": "fuse",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm23::handset battery",
+   "problem_id": "rm23",
+   "phrase": "handset battery",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm24::mail server",
+   "problem_id": "rm24",
+   "phrase": "mail server",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm24::inboxes",
+   "problem_id": "rm24",
+   "phrase": "inboxes",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm24::spam filter",
+   "problem_id": "rm24",
+   "phrase": "spam filter",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm24::administrator",
+   "problem_id": "rm24",
+   "phrase": "administrator",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm24::backup disk",
+   "problem_id": "rm24",
+   "phrase": "backup disk",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm25::potter",
+   "problem_id": "rm25",
+   "phrase": "potter",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm25::wheel",
+   "problem_id": "rm25",
+   "phrase": "wheel",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm25::kiln",
+   "problem_id": "rm25",
+   "phrase": "kiln",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm25::infrared thermometer",
+   "problem_id": "rm25",
+   "phrase": "infrared thermometer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm25::burner",
+   "problem_id": "rm25",
+   "phrase": "burner",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm26::gate",
+   "problem_id": "rm26",
+   "phrase": "gate",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm26::card reader",
+   "problem_id": "rm26",
+   "phrase": "card reader",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm26::stairs",
+   "problem_id": "rm26",
+   "phrase": "stairs",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm26::train",
+   "problem_id": "rm26",
+   "phrase": "train",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm27::well",
+   "problem_id": "rm27",
+   "phrase": "well",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm27::buckets",
+   "problem_id": "rm27",
+   "phrase": "buckets",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm27::hand pump",
+   "problem_id": "rm27",
+   "phrase": "hand pump",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm27::trough",
+   "problem_id": "rm27",
+   "phrase": "trough",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm27::goats",
+   "problem_id": "rm27",
+   "phrase": "goats",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm28::drone",
+   "problem_id": "rm28",
+   "phrase": "drone",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm28::warehouse",
+   "problem_id": "rm28",
+   "phrase": "warehouse",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm28::customers",
+   "problem_id": "rm28",
+   "phrase": "customers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm28::pilot",
+   "problem_id": "rm28",
+   "phrase": "pilot",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm28::rotors",
+   "problem_id": "rm28",
+   "phrase": "rotors",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm28::barometer",
+   "problem_id": "rm28",
+   "phrase": "barometer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm29::blender",
+   "problem_id": "rm29",
+   "phrase": "blender",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm29::lid",
+   "problem_id": "rm29",
+   "phrase": "lid",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm29::blade assembly",
+   "problem_id": "rm29",
+   "phrase": "blade assembly",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm29::dial",
+   "problem_id": "rm29",
+   "phrase": "dial",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm30::turnstiles",
+   "problem_id": "rm30",
+   "phrase": "turnstiles",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm30::concourse",
+   "problem_id": "rm30",
+   "phrase": "concourse",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm30::fans",
+   "problem_id": "rm30",
+   "phrase": "fans",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm30::vendors",
+   "problem_id": "rm30",
+   "phrase": "vendors",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm30::ushers",
+   "problem_id": "rm30",
+   "phrase": "ushers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm30::exit tunnels",
+   "problem_id": "rm30",
+   "phrase": "exit tunnels",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm31::robots",
+   "problem_id": "rm31",
+   "phrase": "robots",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm31::assembly line",
+   "problem_id": "rm31",
+   "phrase": "assembly line",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm31::vision camera",
+   "problem_id": "rm31",
+   "phrase": "vision camera",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm31::plant manager",
+   "problem_id": "rm31",
+   "phrase": "plant manager",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm31::scrap bin",
+   "problem_id": "rm31",
+   "phrase": "scrap bin",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm32::sprinkler",
+   "problem_id": "rm32",
+   "phrase": "sprinkler",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm32::rain sensor",
+   "problem_id": "rm32",
+   "phrase": "rain sensor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm32::timer",
+   "problem_id": "rm32",
+   "phrase": "timer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm32::hose bib",
+   "problem_id": "rm32",
+   "phrase": "hose bib",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm32::soil",
+   "problem_id": "rm32",
+   "phrase": "soil",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm33::cows",
+   "problem_id": "rm33",
+   "phrase": "cows",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm33::dairy",
+   "problem_id": "rm33",
+   "phrase": "dairy",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm33::cooling vat",
+   "problem_id": "rm33",
+   "phrase": "cooling vat",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm33::tanker truck",
+   "problem_id": "rm33",
+   "phrase": "tanker truck",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm33::technician",
+   "problem_id": "rm33",
+   "phrase": "technician",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm34::content network",
+   "problem_id": "rm34",
+   "phrase": "content network",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm34::viewers",
+   "problem_id": "rm34",
+   "phrase": "viewers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm34::cache server",
+   "problem_id": "rm34",
+   "phrase": "cache server",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm34::recommendation engine",
+   "problem_id": "rm34",
+   "phrase": "recommendation engine",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm35::campfire",
+   "problem_id": "rm35",
+   "phrase": "campfire",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm35::woodpile",
+   "problem_id": "rm35",
+   "phrase": "woodpile",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm35::campers",
+   "problem_id": "rm35",
+   "phrase": "campers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm35::windbreak",
+   "problem_id": "rm35",
+   "phrase": "windbreak",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm35::fire pit",
+   "problem_id": "rm35",
+   "phrase": "fire pit",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm36::elevator",
+   "problem_id": "rm36",
+   "phrase": "elevator",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm36::weight sensor",
+   "problem_id": "rm36",
+   "phrase": "weight sensor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm36::controller",
+   "problem_id": "rm36",
+   "phrase": "controller",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm36::motor",
+   "problem_id": "rm36",
+   "phrase": "motor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm36::cable",
+   "problem_id": "rm36",
+   "phrase": "cable",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm37::trunk",
+   "problem_id": "rm37",
+   "phrase": "trunk",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm37::roots",
+   "problem_id": "rm37",
+   "phrase": "roots",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm37::leaves",
+   "problem_id": "rm37",
+   "phrase": "leaves",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm37::moisture",
+   "problem_id": "rm37",
+   "phrase": "moisture",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm38::households",
+   "problem_id": "rm38",
+   "phrase": "households",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm38::sorting machine",
+   "problem_id": "rm38",
+   "phrase": "sorting machine",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm38::conveyor",
+   "problem_id": "rm38",
+   "phrase": "conveyor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm38::compactor",
+   "problem_id": "rm38",
+   "phrase": "compactor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm38::buyer",
+   "problem_id": "rm38",
+   "phrase": "buyer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm39::pump",
+   "problem_id": "rm39",
+   "phrase": "pump",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm39::sand filter",
+   "problem_id": "rm39",
+   "phrase": "sand filter",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm39::chlorine feeder",
+   "problem_id": "rm39",
+   "phrase": "chlorine feeder",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm39::test kit",
+   "problem_id": "rm39",
+   "phrase": "test kit",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm39::skimmer",
+   "problem_id": "rm39",
+   "phrase": "skimmer",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm40::order spike",
+   "problem_id": "rm40",
+   "phrase": "order spike",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm40::grill cook",
+   "problem_id": "rm40",
+   "phrase": "grill cook",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm40::propane tank",
+   "problem_id": "rm40",
+   "phrase": "propane tank",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm40::stove",
+   "problem_id": "rm40",
+   "phrase": "stove",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm41::toddlers",
+   "problem_id": "rm41",
+   "phrase": "toddlers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm41::bowl",
+   "problem_id": "rm41",
+   "phrase": "bowl",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm41::teacher",
+   "problem_id": "rm41",
+   "phrase": "teacher",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm41::pantry",
+   "problem_id": "rm41",
+   "phrase": "pantry",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm42::detector",
+   "problem_id": "rm42",
+   "phrase": "detector",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm42::alarm horn",
+   "problem_id": "rm42",
+   "phrase": "alarm horn",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm42::sprinkler head",
+   "problem_id": "rm42",
+   "phrase": "sprinkler head",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm42::fire panel",
+   "problem_id": "rm42",
+   "phrase": "fire panel",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm42::caretaker",
+   "problem_id": "rm42",
+   "phrase": "caretaker",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm43::mail carriers",
+   "problem_id": "rm43",
+   "phrase": "mail carriers",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm43::post office",
+   "problem_id": "rm43",
+   "phrase": "post office",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm43::sorting frame",
+   "problem_id": "rm43",
+   "phrase": "sorting frame",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm43::mailboxes",
+   "problem_id": "rm43",
+   "phrase": "mailboxes",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm43::residents",
+   "problem_id": "rm43",
+   "phrase": "residents",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm44::belt",
+   "problem_id": "rm44",
+   "phrase": "belt",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm44::motor",
+   "problem_id": "rm44",
+   "phrase": "motor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm44::safety clip",
+   "problem_id": "rm44",
+   "phrase": "safety clip",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm44::handrail sensor",
+   "problem_id": "rm44",
+   "phrase": "handrail sensor",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm44::runner",
+   "problem_id": "rm44",
+   "phrase": "runner",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm45::creek",
+   "problem_id": "rm45",
+   "phrase": "creek",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm45::levee",
+   "problem_id": "rm45",
+   "phrase": "levee",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm45::culvert",
+   "problem_id": "rm45",
+   "phrase": "culvert",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm45::retention basin",
+   "problem_id": "rm45",
+   "phrase": "retention basin",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm45::gauge station",
+   "problem_id": "rm45",
+   "phrase": "gauge station",
+   "reviewer_role": null,
+   "comment": ""
+  },
+  {
+   "item_id": "rm45::town council",
+   "problem_id": "rm45",
+   "phrase": "town council",
+   "reviewer_role": null,
+   "comment": ""
+  }
+ ]
+}

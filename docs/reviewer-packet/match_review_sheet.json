@@ -1,0 +1,2310 @@
+{
+ "sheet_type": "match",
+ "source_file": "data/benchmark_problems/match_probe_dev.json",
+ "instructions": "For each row grade how well the candidate system is a structural analog of the problem: 2 strong, 1 partial, 0 not an analog. Follow docs/labelling-guide.md. Do not run the matcher.",
+ "allowed_grades": [
+  0,
+  1,
+  2
+ ],
+ "items": [
+  {
+   "item_id": "mp_cafe_line",
+   "title": "Morning coffee line",
+   "text": "One barista makes every drink. At the morning rush customers arrive faster than she can serve them, the line grows out the door, and some people give up and leave.",
+   "query_domain": "logistics"
+  },
+  {
+   "item_id": "mp_fridge",
+   "title": "Refrigerator compressor",
+   "text": "A refrigerator compressor switches on when a sensor reads above the set temperature and switches off once it has cooled below it. Opening the door lets warm air in and the compressor runs longer.",
+   "query_domain": "energy_systems"
+  },
+  {
+   "item_id": "mp_household_savings",
+   "title": "Household savings",
+   "text": "A family's savings grow with income and shrink with spending. When savings are low the family cuts spending, and when they are high they spend more freely, so savings stay near a comfortable level.",
+   "query_domain": "economics"
+  },
+  {
+   "item_id": "mp_rumour",
+   "title": "Rumour in a school",
+   "text": "A rumour starts with a few students. Each student who has heard it tells classmates who have not, and students lose interest after a few days and stop telling it.",
+   "query_domain": "computer_science"
+  },
+  {
+   "item_id": "mp_grill_station",
+   "title": "Restaurant grill station",
+   "text": "Orders pass from the waiters to a single grill station and then to the pass. The grill is the slowest step, so tickets pile up in front of it while the other stations stand idle.",
+   "query_domain": "economics"
+  },
+  {
+   "item_id": "mp_bathtub",
+   "title": "Bathtub with open drain",
+   "text": "A bath fills from the tap while water leaves through the drain. The deeper the water, the faster it drains, so the level settles where inflow equals outflow.",
+   "query_domain": "mechanical_engineering"
+  },
+  {
+   "item_id": "mp_freelancer",
+   "title": "Freelancer boom and bust",
+   "text": "When a freelancer is busy she has no time to look for new clients. A few weeks later the work finishes and the pipeline is empty, so she prospects hard, and weeks after that she is overloaded again.",
+   "query_domain": "economics"
+  },
+  {
+   "item_id": "mp_yeast_jar",
+   "title": "Yeast in a jar",
+   "text": "A yeast culture doubles every hour at first, then slows as the jar runs low on sugar and fills with waste, and finally levels off at a fixed size.",
+   "query_domain": "chemistry"
+  },
+  {
+   "item_id": "mp_pantry_rice",
+   "title": "Pantry restock",
+   "text": "A family orders more rice when the pantry drops to two bags. Delivery takes three days and a bag lasts about five days, and an extra bag is kept in case delivery is late.",
+   "query_domain": "economics"
+  },
+  {
+   "item_id": "mp_gutter",
+   "title": "House gutter overflow",
+   "text": "During a storm the roof gutter fills with rainwater. A slot in the gutter edge lets the extra water spill over once the gutter is nearly full, which protects the downpipe.",
+   "query_domain": "architecture"
+  },
+  {
+   "item_id": "mp_emergency_room",
+   "title": "Emergency room beds",
+   "text": "Patients arrive at an emergency room at random. Three doctors treat them. When every bed is full, ambulances wait outside and later arrivals wait longer.",
+   "query_domain": "biology"
+  },
+  {
+   "item_id": "mp_house_wall",
+   "title": "Heat leaking from a house",
+   "text": "Heat leaks from the warm house through the wall to the cold air outside. A thicker layer of insulation slows the leak, and the wall stores some heat.",
+   "query_domain": "architecture"
+  },
+  {
+   "item_id": "mp_corridor_crowd",
+   "title": "Crowd in a corridor",
+   "text": "In a narrow corridor one pedestrian slows down, the person behind brakes harder, and a stop-and-go wave moves backward through the crowd even though nobody is blocked.",
+   "query_domain": "architecture"
+  },
+  {
+   "item_id": "mp_pasture",
+   "title": "Shared pasture",
+   "text": "Farmers share one pasture. Each farmer gains alone from adding another cow, but the grass is grazed bare for everyone, and all herds shrink in the end.",
+   "query_domain": "biology"
+  },
+  {
+   "item_id": "mp_retry_storm",
+   "title": "Retry storm",
+   "text": "A web service starts failing under load. Clients retry immediately, which adds more load, which causes more failures and more retries until the service collapses.",
+   "query_domain": "computer_science"
+  },
+  {
+   "item_id": "mp_club_door",
+   "title": "Club door count",
+   "text": "A club lets guests in only while it has spare room. The door staff watch a counter of people inside and admit one person for each person who leaves.",
+   "query_domain": "architecture"
+  },
+  {
+   "item_id": "mp_pressure_cooker",
+   "title": "Pressure cooker valve",
+   "text": "Steam builds up in a pressure cooker as it heats. A weighted valve lifts and lets steam out when the pressure passes a set limit, and drops back when it falls.",
+   "query_domain": "chemistry"
+  },
+  {
+   "item_id": "mp_cruise_control",
+   "title": "Car cruise control",
+   "text": "The car measures its speed, compares it with the set speed, and adds or cuts throttle. On a hill the speed drops until the controller opens the throttle further.",
+   "query_domain": "transportation"
+  },
+  {
+   "item_id": "mp_bakery_orders",
+   "title": "Bakery chain orders",
+   "text": "Small changes in customer orders at the shops lead to larger orders from the regional depot and much larger swings in orders to the central bakery.",
+   "query_domain": "economics"
+  },
+  {
+   "item_id": "mp_sprinkler",
+   "title": "Garden sprinkler",
+   "text": "A soil moisture probe tells a controller to open the sprinkler valve when the soil is dry and to close it when the soil is wet.",
+   "query_domain": "ecology"
+  },
+  {
+   "item_id": "mp_town_reservoir",
+   "title": "Town reservoir",
+   "text": "A town reservoir is fed by a river and drained by households. When the level falls below a mark the council restricts water use, and lifts the limit when the level recovers.",
+   "query_domain": "economics"
+  },
+  {
+   "item_id": "mp_shop_regulars",
+   "title": "Shop regulars and prices",
+   "text": "Regular customers drift away when prices rise past a point, and do not come back until prices fall well below that point, so the shop's custom flips between two states.",
+   "query_domain": "economics"
+  },
+  {
+   "item_id": "mp_metronomes",
+   "title": "Metronomes on a board",
+   "text": "Two metronomes stand on a loose board that can roll. Starting out of step, they slowly fall into step because the board carries a little motion from one to the other.",
+   "query_domain": "mechanical_engineering"
+  },
+  {
+   "item_id": "mp_card_debt",
+   "title": "Credit card debt",
+   "text": "An unpaid card balance accrues interest, which raises the balance, which accrues more interest, so the debt grows faster the larger it gets.",
+   "query_domain": "economics"
+  }
+ ],
+ "reviewer_name": "",
+ "review_date": "",
+ "rows": [
+  {
+   "item_id": "mp_cafe_line::math_saddle_node_switch",
+   "query_id": "mp_cafe_line",
+   "system_id": "math_saddle_node_switch",
+   "system_name": "Saddle-node bifurcation with hysteresis",
+   "system_domain": "mathematics",
+   "system_summary": "Slowly changing a parameter moves a stable equilibrium until it collides with an unstable one and vanishes, so the state jumps to a distant branch and does not return at the same parameter value.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cafe_line::math_mm1_queue",
+   "query_id": "mp_cafe_line",
+   "system_id": "math_mm1_queue",
+   "system_name": "M/M/1 queue",
+   "system_domain": "mathematics",
+   "system_summary": "Customers arrive at random at rate lambda and one server works at rate mu; the queue is stable only if lambda is below mu and the mean wait grows sharply as utilisation approaches one.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cafe_line::me_hydraulic_accumulator",
+   "query_id": "mp_cafe_line",
+   "system_id": "me_hydraulic_accumulator",
+   "system_name": "Hydraulic accumulator",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A gas-charged chamber stores pressurised fluid when pump flow exceeds demand and releases it when demand peaks, smoothing pressure and flow in a hydraulic line.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cafe_line::eco_nitrogen_cycle",
+   "query_id": "mp_cafe_line",
+   "system_id": "eco_nitrogen_cycle",
+   "system_name": "Terrestrial nitrogen cycle",
+   "system_domain": "ecology",
+   "system_summary": "Atmospheric nitrogen is fixed to ammonium, taken up by plants, returned by decomposers, and lost by denitrification.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cafe_line::trans_toll_plaza_queue",
+   "query_id": "mp_cafe_line",
+   "system_id": "trans_toll_plaza_queue",
+   "system_name": "Toll plaza lane queue",
+   "system_domain": "transportation",
+   "system_summary": "Vehicles split across toll lanes with fixed service times; a lane that runs out of capacity accumulates a queue that spills back onto the highway.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cafe_line::trans_airport_runway",
+   "query_id": "mp_cafe_line",
+   "system_id": "trans_airport_runway",
+   "system_name": "Airport runway arrival queue",
+   "system_domain": "transportation",
+   "system_summary": "Arriving aircraft form a holding queue served by a runway with finite service rate under controller sequencing.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cafe_line::me_pressure_relief_valve",
+   "query_id": "mp_cafe_line",
+   "system_id": "me_pressure_relief_valve",
+   "system_name": "Spring-loaded pressure relief valve",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A spring holds the valve shut until vessel pressure exceeds the set pressure, then the valve vents fluid to relieve pressure.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cafe_line::chem_buffer_solution",
+   "query_id": "mp_cafe_line",
+   "system_id": "chem_buffer_solution",
+   "system_name": "Acid-base buffer solution",
+   "system_domain": "chemistry",
+   "system_summary": "A weak acid and its conjugate base absorb added acid or base, keeping pH nearly constant until their capacity is exhausted.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cafe_line::trans_signal_cycle_queue",
+   "query_id": "mp_cafe_line",
+   "system_id": "trans_signal_cycle_queue",
+   "system_name": "Signalised intersection queue",
+   "system_domain": "transportation",
+   "system_summary": "Vehicles queue during red and discharge at saturation flow during green, so the queue builds and clears each cycle and grows without bound if arrivals exceed capacity per cycle.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cafe_line::math_linear_program",
+   "query_id": "mp_cafe_line",
+   "system_id": "math_linear_program",
+   "system_name": "Linear program for resource allocation",
+   "system_domain": "mathematics",
+   "system_summary": "A finite resource is split among competing activities to maximise a linear objective subject to linear constraints.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_fridge::cs_cpu_scheduler",
+   "query_id": "mp_fridge",
+   "system_id": "cs_cpu_scheduler",
+   "system_name": "Operating system CPU scheduler",
+   "system_domain": "computer_science",
+   "system_summary": "Processes wait in a ready queue; the scheduler dispatches them to the CPU in time slices and returns preempted ones to the queue.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_fridge::log_eoq_cycle_stock",
+   "query_id": "mp_fridge",
+   "system_id": "log_eoq_cycle_stock",
+   "system_name": "Economic order quantity cycle stock",
+   "system_domain": "logistics",
+   "system_summary": "Inventory is drawn down by steady demand and refilled in batches; larger batches mean fewer orders but higher holding cost, and total cost is lowest at an intermediate batch size.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_fridge::bio_thermoregulation",
+   "query_id": "mp_fridge",
+   "system_id": "bio_thermoregulation",
+   "system_name": "Human core temperature regulation",
+   "system_domain": "biology",
+   "system_summary": "Hypothalamic thermoreceptors compare core temperature with a set point and drive sweating and skin blood flow to dump heat to the environment.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_fridge::log_hub_and_spoke",
+   "query_id": "mp_fridge",
+   "system_id": "log_hub_and_spoke",
+   "system_name": "Hub-and-spoke distribution network",
+   "system_domain": "logistics",
+   "system_summary": "Shipments from many origins are consolidated at a hub and redistributed to destinations, trading longer paths for fewer links.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_fridge::math_pid_control",
+   "query_id": "mp_fridge",
+   "system_id": "math_pid_control",
+   "system_name": "PID feedback control law",
+   "system_domain": "mathematics",
+   "system_summary": "A controller combines proportional, integral and derivative terms of the error between set point and measurement to drive a plant.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_fridge::trans_bus_bunching",
+   "query_id": "mp_fridge",
+   "system_id": "trans_bus_bunching",
+   "system_name": "Bus bunching instability",
+   "system_domain": "transportation",
+   "system_summary": "A late bus meets more waiting passengers, dwells longer and falls further behind, while the following bus catches up.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_fridge::econ_automatic_stabilizers",
+   "query_id": "mp_fridge",
+   "system_id": "econ_automatic_stabilizers",
+   "system_name": "Automatic fiscal stabilizers",
+   "system_domain": "economics",
+   "system_summary": "Progressive taxes and unemployment benefits absorb income swings without new policy decisions, damping the business cycle.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_fridge::me_room_thermostat",
+   "query_id": "mp_fridge",
+   "system_id": "me_room_thermostat",
+   "system_name": "Room heating with on/off thermostat",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A thermostat reads room temperature and switches the heater off when above the set point; heat leaks to the outdoors.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_fridge::trans_toll_plaza_queue",
+   "query_id": "mp_fridge",
+   "system_id": "trans_toll_plaza_queue",
+   "system_name": "Toll plaza lane queue",
+   "system_domain": "transportation",
+   "system_summary": "Vehicles split across toll lanes with fixed service times; a lane that runs out of capacity accumulates a queue that spills back onto the highway.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_household_savings::energy_battery_soc",
+   "query_id": "mp_household_savings",
+   "system_id": "energy_battery_soc",
+   "system_name": "Battery state-of-charge limits",
+   "system_domain": "energy_systems",
+   "system_summary": "A battery stores charge between a lower and an upper state-of-charge limit; a management system stops charging at the top and discharging at the bottom to protect the cells.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_household_savings::me_float_valve_cistern",
+   "query_id": "mp_household_savings",
+   "system_id": "me_float_valve_cistern",
+   "system_name": "Float valve tank level control",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A float rises with water level and closes the inlet valve, holding the tank level without electronics.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_household_savings::bio_calcium_homeostasis",
+   "query_id": "mp_household_savings",
+   "system_id": "bio_calcium_homeostasis",
+   "system_name": "Plasma calcium homeostasis",
+   "system_domain": "biology",
+   "system_summary": "Parathyroid cells sense low plasma calcium and release parathyroid hormone, which raises calcium by acting on bone and kidney; high calcium suppresses the release.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_household_savings::energy_microgrid_battery",
+   "query_id": "mp_household_savings",
+   "system_id": "energy_microgrid_battery",
+   "system_name": "PV and battery microgrid",
+   "system_domain": "energy_systems",
+   "system_summary": "Solar output varies; a battery absorbs surplus and covers deficits for the load under an energy management controller.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_household_savings::bio_glucose_homeostasis",
+   "query_id": "mp_household_savings",
+   "system_id": "bio_glucose_homeostasis",
+   "system_name": "Blood glucose homeostasis",
+   "system_domain": "biology",
+   "system_summary": "Beta cells sense blood glucose and release insulin, which drives liver and muscle uptake into glycogen stores; stores release glucose back when low.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_household_savings::cs_exponential_backoff",
+   "query_id": "mp_household_savings",
+   "system_id": "cs_exponential_backoff",
+   "system_name": "Retry with exponential backoff",
+   "system_domain": "computer_science",
+   "system_summary": "A client that fails to get a response waits a delay that doubles after each failure, which lowers the offered load on a congested resource until it recovers.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_household_savings::chem_michaelis_menten",
+   "query_id": "mp_household_savings",
+   "system_id": "chem_michaelis_menten",
+   "system_name": "Michaelis-Menten enzyme kinetics",
+   "system_domain": "chemistry",
+   "system_summary": "Substrate binds enzyme to form a complex that releases product and free enzyme; the rate saturates when all enzyme is bound.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_household_savings::trans_toll_plaza_queue",
+   "query_id": "mp_household_savings",
+   "system_id": "trans_toll_plaza_queue",
+   "system_name": "Toll plaza lane queue",
+   "system_domain": "transportation",
+   "system_summary": "Vehicles split across toll lanes with fixed service times; a lane that runs out of capacity accumulates a queue that spills back onto the highway.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_household_savings::energy_heat_pump_cycle",
+   "query_id": "mp_household_savings",
+   "system_id": "energy_heat_pump_cycle",
+   "system_name": "Vapour-compression heat pump cycle",
+   "system_domain": "energy_systems",
+   "system_summary": "Refrigerant absorbs heat in the evaporator, is compressed, rejects heat in the condenser, and returns through an expansion valve.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_household_savings::math_max_flow_network",
+   "query_id": "mp_household_savings",
+   "system_id": "math_max_flow_network",
+   "system_name": "Maximum flow network (Ford-Fulkerson)",
+   "system_domain": "mathematics",
+   "system_summary": "Flow is pushed from a source to a sink through capacitated arcs; the maximum flow equals the minimum cut capacity.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_rumour::chem_autocatalysis",
+   "query_id": "mp_rumour",
+   "system_id": "chem_autocatalysis",
+   "system_name": "Autocatalytic reaction",
+   "system_domain": "chemistry",
+   "system_summary": "A product catalyses its own formation, so the rate starts slowly, accelerates as product accumulates and then slows when the reactant is used up, giving a sigmoidal concentration curve.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_rumour::trans_rail_block_signalling",
+   "query_id": "mp_rumour",
+   "system_id": "trans_rail_block_signalling",
+   "system_name": "Railway fixed block signalling",
+   "system_domain": "transportation",
+   "system_summary": "Track circuits detect trains in blocks; interlocking sets signals so a following train cannot enter an occupied block.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_rumour::math_graph_diffusion",
+   "query_id": "mp_rumour",
+   "system_id": "math_graph_diffusion",
+   "system_name": "Diffusion of a quantity on a graph",
+   "system_domain": "mathematics",
+   "system_summary": "Each node passes a share of its value to its neighbours at each step, so differences across edges shrink and values converge toward a common level on a connected graph.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_rumour::log_reorder_point_inventory",
+   "query_id": "mp_rumour",
+   "system_id": "log_reorder_point_inventory",
+   "system_name": "Reorder point inventory control",
+   "system_domain": "logistics",
+   "system_summary": "Stock is monitored; when it falls below a reorder point an order enters a lead-time pipeline from the supplier, so low stock raises orders.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_rumour::eco_trophic_cascade",
+   "query_id": "mp_rumour",
+   "system_id": "eco_trophic_cascade",
+   "system_name": "Kelp-urchin-otter trophic cascade",
+   "system_domain": "ecology",
+   "system_summary": "Killer whales eat sea otters, otters control urchins, urchins graze kelp; removing a top predator cascades down the chain.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_rumour::eco_lake_eutrophication",
+   "query_id": "mp_rumour",
+   "system_id": "eco_lake_eutrophication",
+   "system_name": "Shallow lake regime shift",
+   "system_domain": "ecology",
+   "system_summary": "Nutrient load feeds algae, which cloud the water and suppress plants that would otherwise hold algae down, creating alternative stable states.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_rumour::eco_wildlife_disease_sir",
+   "query_id": "mp_rumour",
+   "system_id": "eco_wildlife_disease_sir",
+   "system_name": "Wildlife disease transmission",
+   "system_domain": "ecology",
+   "system_summary": "A pathogen spreads in a host population by contact; infection depletes susceptible hosts, and disease can persist or die out depending on host density relative to a threshold.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_rumour::math_sir_epidemic",
+   "query_id": "mp_rumour",
+   "system_id": "math_sir_epidemic",
+   "system_name": "SIR epidemic compartment model",
+   "system_domain": "mathematics",
+   "system_summary": "Susceptible individuals become infected at a rate proportional to contacts with infectives, and infectives recover into an immune class, so infection rises, peaks when susceptibles are depleted and then declines.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_rumour::chem_le_chatelier",
+   "query_id": "mp_rumour",
+   "system_id": "chem_le_chatelier",
+   "system_name": "Le Chatelier equilibrium shift",
+   "system_domain": "chemistry",
+   "system_summary": "When a reaction at equilibrium is disturbed by adding or removing a species, the composition shifts to partly oppose the disturbance until a new equilibrium is reached.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_grill_station::math_mm1_queue",
+   "query_id": "mp_grill_station",
+   "system_id": "math_mm1_queue",
+   "system_name": "M/M/1 queue",
+   "system_domain": "mathematics",
+   "system_summary": "Customers arrive at random at rate lambda and one server works at rate mu; the queue is stable only if lambda is below mu and the mean wait grows sharply as utilisation approaches one.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_grill_station::log_supply_chain_bullwhip",
+   "query_id": "mp_grill_station",
+   "system_id": "log_supply_chain_bullwhip",
+   "system_name": "Multi-echelon supply chain (bullwhip)",
+   "system_domain": "logistics",
+   "system_summary": "Demand variation is amplified moving upstream as each echelon orders on forecasts with lead times.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_grill_station::math_sir_epidemic",
+   "query_id": "mp_grill_station",
+   "system_id": "math_sir_epidemic",
+   "system_name": "SIR epidemic compartment model",
+   "system_domain": "mathematics",
+   "system_summary": "Susceptible individuals become infected at a rate proportional to contacts with infectives, and infectives recover into an immune class, so infection rises, peaks when susceptibles are depleted and then declines.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_grill_station::trans_highway_bottleneck",
+   "query_id": "mp_grill_station",
+   "system_id": "trans_highway_bottleneck",
+   "system_name": "Highway bottleneck with queue and shockwave",
+   "system_domain": "transportation",
+   "system_summary": "Demand exceeds capacity at a bottleneck, a queue builds upstream and spills back, reducing upstream discharge.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_grill_station::me_room_thermostat",
+   "query_id": "mp_grill_station",
+   "system_id": "me_room_thermostat",
+   "system_name": "Room heating with on/off thermostat",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A thermostat reads room temperature and switches the heater off when above the set point; heat leaks to the outdoors.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_grill_station::math_max_flow_network",
+   "query_id": "mp_grill_station",
+   "system_id": "math_max_flow_network",
+   "system_name": "Maximum flow network (Ford-Fulkerson)",
+   "system_domain": "mathematics",
+   "system_summary": "Flow is pushed from a source to a sink through capacitated arcs; the maximum flow equals the minimum cut capacity.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_grill_station::phys_coupled_pendulum_sync",
+   "query_id": "mp_grill_station",
+   "system_id": "phys_coupled_pendulum_sync",
+   "system_name": "Synchronisation of coupled pendulum clocks",
+   "system_domain": "physics",
+   "system_summary": "Two pendulum clocks on a shared support exchange small amounts of energy through the support, which pulls their swings into a common phase.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_grill_station::bio_thermoregulation",
+   "query_id": "mp_grill_station",
+   "system_id": "bio_thermoregulation",
+   "system_name": "Human core temperature regulation",
+   "system_domain": "biology",
+   "system_summary": "Hypothalamic thermoreceptors compare core temperature with a set point and drive sweating and skin blood flow to dump heat to the environment.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_grill_station::eco_nitrogen_cycle",
+   "query_id": "mp_grill_station",
+   "system_id": "eco_nitrogen_cycle",
+   "system_name": "Terrestrial nitrogen cycle",
+   "system_domain": "ecology",
+   "system_summary": "Atmospheric nitrogen is fixed to ammonium, taken up by plants, returned by decomposers, and lost by denitrification.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bathtub::energy_thermal_storage_tank",
+   "query_id": "mp_bathtub",
+   "system_id": "energy_thermal_storage_tank",
+   "system_name": "Hot water thermal storage tank",
+   "system_domain": "energy_systems",
+   "system_summary": "A tank stores heat when supply exceeds demand and releases it later, damping supply and demand mismatch.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bathtub::phys_thermal_wall",
+   "query_id": "mp_bathtub",
+   "system_id": "phys_thermal_wall",
+   "system_name": "Heat conduction through an insulated wall",
+   "system_domain": "physics",
+   "system_summary": "Heat flows from a hot side through wall layers to a cold side; the wall stores heat in its thermal mass and insulation limits the flow.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bathtub::math_logistic_growth",
+   "query_id": "mp_bathtub",
+   "system_id": "math_logistic_growth",
+   "system_name": "Logistic growth with carrying capacity",
+   "system_domain": "mathematics",
+   "system_summary": "Growth is proportional to the population but crowding reduces the growth rate, leading to a stable plateau (or oscillation and chaos in the discrete map at high growth rates).",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bathtub::phys_rc_charging",
+   "query_id": "mp_bathtub",
+   "system_id": "phys_rc_charging",
+   "system_name": "Capacitor charging through a resistor",
+   "system_domain": "physics",
+   "system_summary": "A voltage source charges a capacitor through a resistor; the charging current falls as the capacitor voltage approaches the source voltage, giving an exponential approach.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bathtub::econ_banking_contagion",
+   "query_id": "mp_bathtub",
+   "system_id": "econ_banking_contagion",
+   "system_name": "Interbank contagion network",
+   "system_domain": "economics",
+   "system_summary": "A shock hits one bank; losses pass along interbank exposures and failures cascade when capital buffers run out.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bathtub::eco_fishery_harvest",
+   "query_id": "mp_bathtub",
+   "system_id": "eco_fishery_harvest",
+   "system_name": "Harvested fishery with surplus production",
+   "system_domain": "ecology",
+   "system_summary": "A fish stock grows logistically and is removed by fishing; yield is highest at an intermediate stock size and harvest above the maximum sustainable level drives the stock down.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bathtub::energy_rankine_cycle",
+   "query_id": "mp_bathtub",
+   "system_id": "energy_rankine_cycle",
+   "system_name": "Steam Rankine power cycle",
+   "system_domain": "energy_systems",
+   "system_summary": "A pump raises water pressure, a boiler adds heat to make steam, a turbine extracts work as the steam expands and a condenser rejects heat so the water returns to the pump.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bathtub::eco_carbon_box_model",
+   "query_id": "mp_bathtub",
+   "system_id": "eco_carbon_box_model",
+   "system_name": "Carbon cycle box model",
+   "system_domain": "ecology",
+   "system_summary": "Carbon moves between atmosphere, land biota and ocean reservoirs by uptake and release fluxes, so a pulse into one reservoir is redistributed among the others over time.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bathtub::cs_tcp_congestion",
+   "query_id": "mp_bathtub",
+   "system_id": "cs_tcp_congestion",
+   "system_name": "TCP congestion control",
+   "system_domain": "computer_science",
+   "system_summary": "A sender increases its window until packet loss or delay at a bottleneck queue signals congestion, then cuts it back (AIMD).",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_freelancer::phys_thermal_wall",
+   "query_id": "mp_freelancer",
+   "system_id": "phys_thermal_wall",
+   "system_name": "Heat conduction through an insulated wall",
+   "system_domain": "physics",
+   "system_summary": "Heat flows from a hot side through wall layers to a cold side; the wall stores heat in its thermal mass and insulation limits the flow.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_freelancer::chem_oregonator",
+   "query_id": "mp_freelancer",
+   "system_id": "chem_oregonator",
+   "system_name": "Belousov-Zhabotinsky oscillator (Oregonator)",
+   "system_domain": "chemistry",
+   "system_summary": "An autocatalytic intermediate grows, then triggers a catalyst-mediated delayed inhibitor that suppresses it, yielding sustained chemical oscillation.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_freelancer::trans_rail_block_signalling",
+   "query_id": "mp_freelancer",
+   "system_id": "trans_rail_block_signalling",
+   "system_name": "Railway fixed block signalling",
+   "system_domain": "transportation",
+   "system_summary": "Track circuits detect trains in blocks; interlocking sets signals so a following train cannot enter an occupied block.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_freelancer::arch_building_egress",
+   "query_id": "mp_freelancer",
+   "system_id": "arch_building_egress",
+   "system_name": "Building egress flow",
+   "system_domain": "architecture",
+   "system_summary": "Occupants leave rooms into corridors, queue at stairs, and exit; stair width is typically the bottleneck.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_freelancer::chem_autocatalysis",
+   "query_id": "mp_freelancer",
+   "system_id": "chem_autocatalysis",
+   "system_name": "Autocatalytic reaction",
+   "system_domain": "chemistry",
+   "system_summary": "A product catalyses its own formation, so the rate starts slowly, accelerates as product accumulates and then slows when the reactant is used up, giving a sigmoidal concentration curve.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_freelancer::eco_competitive_exclusion",
+   "query_id": "mp_freelancer",
+   "system_id": "eco_competitive_exclusion",
+   "system_name": "Competitive exclusion of two species",
+   "system_domain": "ecology",
+   "system_summary": "Two species use the same limiting resource; each reduces the growth of the other, and unless self limitation exceeds competition one species drives the other out.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_freelancer::math_van_der_pol",
+   "query_id": "mp_freelancer",
+   "system_id": "math_van_der_pol",
+   "system_name": "Van der Pol relaxation oscillator",
+   "system_domain": "mathematics",
+   "system_summary": "Negative damping at small amplitude and positive damping at large amplitude push the state onto a stable limit cycle regardless of the starting point.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_freelancer::eco_predator_prey",
+   "query_id": "mp_freelancer",
+   "system_id": "eco_predator_prey",
+   "system_name": "Lotka-Volterra predator-prey system",
+   "system_domain": "ecology",
+   "system_summary": "Prey grow and are eaten by predators; predator numbers rise with prey then fall from starvation, producing coupled oscillation.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_freelancer::chem_series_reaction",
+   "query_id": "mp_freelancer",
+   "system_id": "chem_series_reaction",
+   "system_name": "Consecutive reactions A to B to C",
+   "system_domain": "chemistry",
+   "system_summary": "Reactant A converts into an intermediate B that converts into product C; B rises, passes a maximum and falls, so the best time to stop depends on the two rate constants.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_yeast_jar::math_pid_control",
+   "query_id": "mp_yeast_jar",
+   "system_id": "math_pid_control",
+   "system_name": "PID feedback control law",
+   "system_domain": "mathematics",
+   "system_summary": "A controller combines proportional, integral and derivative terms of the error between set point and measurement to drive a plant.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_yeast_jar::math_logistic_growth",
+   "query_id": "mp_yeast_jar",
+   "system_id": "math_logistic_growth",
+   "system_name": "Logistic growth with carrying capacity",
+   "system_domain": "mathematics",
+   "system_summary": "Growth is proportional to the population but crowding reduces the growth rate, leading to a stable plateau (or oscillation and chaos in the discrete map at high growth rates).",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_yeast_jar::trans_bus_bunching",
+   "query_id": "mp_yeast_jar",
+   "system_id": "trans_bus_bunching",
+   "system_name": "Bus bunching instability",
+   "system_domain": "transportation",
+   "system_summary": "A late bus meets more waiting passengers, dwells longer and falls further behind, while the following bus catches up.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_yeast_jar::math_sir_epidemic",
+   "query_id": "mp_yeast_jar",
+   "system_id": "math_sir_epidemic",
+   "system_name": "SIR epidemic compartment model",
+   "system_domain": "mathematics",
+   "system_summary": "Susceptible individuals become infected at a rate proportional to contacts with infectives, and infectives recover into an immune class, so infection rises, peaks when susceptibles are depleted and then declines.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_yeast_jar::arch_foundation_load_spread",
+   "query_id": "mp_yeast_jar",
+   "system_id": "arch_foundation_load_spread",
+   "system_name": "Foundation load spreading into soil",
+   "system_domain": "architecture",
+   "system_summary": "Column loads pass into a footing that spreads them over a larger soil area, so soil bearing stress stays below the soil capacity and settlement stays small.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_yeast_jar::bio_circulation_baroreflex",
+   "query_id": "mp_yeast_jar",
+   "system_id": "bio_circulation_baroreflex",
+   "system_name": "Blood circulation with baroreceptor reflex",
+   "system_domain": "biology",
+   "system_summary": "The heart pumps blood through arteries, arterioles and tissues to veins; baroreceptors report arterial pressure to the brainstem, which lowers heart drive when pressure rises.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_yeast_jar::cs_cpu_scheduler",
+   "query_id": "mp_yeast_jar",
+   "system_id": "cs_cpu_scheduler",
+   "system_name": "Operating system CPU scheduler",
+   "system_domain": "computer_science",
+   "system_summary": "Processes wait in a ready queue; the scheduler dispatches them to the CPU in time slices and returns preempted ones to the queue.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_yeast_jar::econ_solow_accumulation",
+   "query_id": "mp_yeast_jar",
+   "system_id": "econ_solow_accumulation",
+   "system_name": "Solow capital accumulation",
+   "system_domain": "economics",
+   "system_summary": "Saving adds to the capital stock while depreciation removes it; with diminishing returns the capital stock converges to a steady state where investment equals depreciation.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pantry_rice::log_reorder_point_inventory",
+   "query_id": "mp_pantry_rice",
+   "system_id": "log_reorder_point_inventory",
+   "system_name": "Reorder point inventory control",
+   "system_domain": "logistics",
+   "system_summary": "Stock is monitored; when it falls below a reorder point an order enters a lead-time pipeline from the supplier, so low stock raises orders.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pantry_rice::cs_bounded_buffer",
+   "query_id": "mp_pantry_rice",
+   "system_id": "cs_bounded_buffer",
+   "system_name": "Bounded producer-consumer buffer",
+   "system_domain": "computer_science",
+   "system_summary": "Producers add items to a fixed-size buffer and consumers remove them; a full buffer blocks producers and an empty buffer blocks consumers, which couples their rates.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pantry_rice::math_linear_program",
+   "query_id": "mp_pantry_rice",
+   "system_id": "math_linear_program",
+   "system_name": "Linear program for resource allocation",
+   "system_domain": "mathematics",
+   "system_summary": "A finite resource is split among competing activities to maximise a linear objective subject to linear constraints.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pantry_rice::chem_distillation_column",
+   "query_id": "mp_pantry_rice",
+   "system_id": "chem_distillation_column",
+   "system_name": "Distillation column with reflux",
+   "system_domain": "chemistry",
+   "system_summary": "A reboiler vaporises feed; vapour rises through trays, is condensed at the top, and part of the condensate returns as reflux to sharpen separation.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pantry_rice::log_safety_stock",
+   "query_id": "mp_pantry_rice",
+   "system_id": "log_safety_stock",
+   "system_name": "Safety stock buffer",
+   "system_domain": "logistics",
+   "system_summary": "Extra inventory absorbs demand and lead time variability so that service level holds.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pantry_rice::cs_cache_hierarchy",
+   "query_id": "mp_pantry_rice",
+   "system_id": "cs_cache_hierarchy",
+   "system_name": "Memory cache hierarchy",
+   "system_domain": "computer_science",
+   "system_summary": "Small fast caches hold recently used data between the CPU and large slow memory, cutting average access time.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pantry_rice::energy_thermal_storage_tank",
+   "query_id": "mp_pantry_rice",
+   "system_id": "energy_thermal_storage_tank",
+   "system_name": "Hot water thermal storage tank",
+   "system_domain": "energy_systems",
+   "system_summary": "A tank stores heat when supply exceeds demand and releases it later, damping supply and demand mismatch.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pantry_rice::chem_michaelis_menten",
+   "query_id": "mp_pantry_rice",
+   "system_id": "chem_michaelis_menten",
+   "system_name": "Michaelis-Menten enzyme kinetics",
+   "system_domain": "chemistry",
+   "system_summary": "Substrate binds enzyme to form a complex that releases product and free enzyme; the rate saturates when all enzyme is bound.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pantry_rice::bio_circulation_baroreflex",
+   "query_id": "mp_pantry_rice",
+   "system_id": "bio_circulation_baroreflex",
+   "system_name": "Blood circulation with baroreceptor reflex",
+   "system_domain": "biology",
+   "system_summary": "The heart pumps blood through arteries, arterioles and tissues to veins; baroreceptors report arterial pressure to the brainstem, which lowers heart drive when pressure rises.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_gutter::phys_counterflow_heat_exchanger",
+   "query_id": "mp_gutter",
+   "system_id": "phys_counterflow_heat_exchanger",
+   "system_name": "Counterflow heat exchanger",
+   "system_domain": "physics",
+   "system_summary": "Hot and cold fluids flow in opposite directions on either side of a wall, so heat moves across the wall along the whole length and the cold stream can leave hotter than the hot stream's outlet.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_gutter::cs_circuit_breaker",
+   "query_id": "mp_gutter",
+   "system_id": "cs_circuit_breaker",
+   "system_name": "Circuit breaker pattern for services",
+   "system_domain": "computer_science",
+   "system_summary": "A breaker watches calls to a failing service and stops forwarding requests so the caller does not pile up on timeouts.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_gutter::me_tuned_mass_absorber",
+   "query_id": "mp_gutter",
+   "system_id": "me_tuned_mass_absorber",
+   "system_name": "Tuned vibration absorber",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A small mass on a spring is attached to a vibrating machine and tuned to the disturbance frequency, so it moves and absorbs the energy that would otherwise shake the main mass.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_gutter::me_pressure_relief_valve",
+   "query_id": "mp_gutter",
+   "system_id": "me_pressure_relief_valve",
+   "system_name": "Spring-loaded pressure relief valve",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A spring holds the valve shut until vessel pressure exceeds the set pressure, then the valve vents fluid to relieve pressure.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_gutter::eco_fishery_harvest",
+   "query_id": "mp_gutter",
+   "system_id": "eco_fishery_harvest",
+   "system_name": "Harvested fishery with surplus production",
+   "system_domain": "ecology",
+   "system_summary": "A fish stock grows logistically and is removed by fishing; yield is highest at an intermediate stock size and harvest above the maximum sustainable level drives the stock down.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_gutter::phys_coupled_pendulum_sync",
+   "query_id": "mp_gutter",
+   "system_id": "phys_coupled_pendulum_sync",
+   "system_name": "Synchronisation of coupled pendulum clocks",
+   "system_domain": "physics",
+   "system_summary": "Two pendulum clocks on a shared support exchange small amounts of energy through the support, which pulls their swings into a common phase.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_gutter::chem_buffer_solution",
+   "query_id": "mp_gutter",
+   "system_id": "chem_buffer_solution",
+   "system_name": "Acid-base buffer solution",
+   "system_domain": "chemistry",
+   "system_summary": "A weak acid and its conjugate base absorb added acid or base, keeping pH nearly constant until their capacity is exhausted.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_gutter::me_flywheel",
+   "query_id": "mp_gutter",
+   "system_id": "me_flywheel",
+   "system_name": "Flywheel energy buffer",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A flywheel stores rotational energy between an intermittent drive and a load and smooths speed fluctuations.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_emergency_room::phys_coupled_pendulum_sync",
+   "query_id": "mp_emergency_room",
+   "system_id": "phys_coupled_pendulum_sync",
+   "system_name": "Synchronisation of coupled pendulum clocks",
+   "system_domain": "physics",
+   "system_summary": "Two pendulum clocks on a shared support exchange small amounts of energy through the support, which pulls their swings into a common phase.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_emergency_room::chem_distillation_column",
+   "query_id": "mp_emergency_room",
+   "system_id": "chem_distillation_column",
+   "system_name": "Distillation column with reflux",
+   "system_domain": "chemistry",
+   "system_summary": "A reboiler vaporises feed; vapour rises through trays, is condensed at the top, and part of the condensate returns as reflux to sharpen separation.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_emergency_room::log_eoq_cycle_stock",
+   "query_id": "mp_emergency_room",
+   "system_id": "log_eoq_cycle_stock",
+   "system_name": "Economic order quantity cycle stock",
+   "system_domain": "logistics",
+   "system_summary": "Inventory is drawn down by steady demand and refilled in batches; larger batches mean fewer orders but higher holding cost, and total cost is lowest at an intermediate batch size.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_emergency_room::eco_competitive_exclusion",
+   "query_id": "mp_emergency_room",
+   "system_id": "eco_competitive_exclusion",
+   "system_name": "Competitive exclusion of two species",
+   "system_domain": "ecology",
+   "system_summary": "Two species use the same limiting resource; each reduces the growth of the other, and unless self limitation exceeds competition one species drives the other out.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_emergency_room::math_mm1_queue",
+   "query_id": "mp_emergency_room",
+   "system_id": "math_mm1_queue",
+   "system_name": "M/M/1 queue",
+   "system_domain": "mathematics",
+   "system_summary": "Customers arrive at random at rate lambda and one server works at rate mu; the queue is stable only if lambda is below mu and the mean wait grows sharply as utilisation approaches one.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_emergency_room::log_cross_docking",
+   "query_id": "mp_emergency_room",
+   "system_id": "log_cross_docking",
+   "system_name": "Cross-docking terminal",
+   "system_domain": "logistics",
+   "system_summary": "Inbound shipments are unloaded, sorted and loaded onto outbound trucks with little or no storage, so the terminal works as a transfer point whose buffer is small.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_emergency_room::trans_airport_runway",
+   "query_id": "mp_emergency_room",
+   "system_id": "trans_airport_runway",
+   "system_name": "Airport runway arrival queue",
+   "system_domain": "transportation",
+   "system_summary": "Arriving aircraft form a holding queue served by a runway with finite service rate under controller sequencing.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_emergency_room::math_pid_control",
+   "query_id": "mp_emergency_room",
+   "system_id": "math_pid_control",
+   "system_name": "PID feedback control law",
+   "system_domain": "mathematics",
+   "system_summary": "A controller combines proportional, integral and derivative terms of the error between set point and measurement to drive a plant.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_emergency_room::trans_toll_plaza_queue",
+   "query_id": "mp_emergency_room",
+   "system_id": "trans_toll_plaza_queue",
+   "system_name": "Toll plaza lane queue",
+   "system_domain": "transportation",
+   "system_summary": "Vehicles split across toll lanes with fixed service times; a lane that runs out of capacity accumulates a queue that spills back onto the highway.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_house_wall::cs_circuit_breaker",
+   "query_id": "mp_house_wall",
+   "system_id": "cs_circuit_breaker",
+   "system_name": "Circuit breaker pattern for services",
+   "system_domain": "computer_science",
+   "system_summary": "A breaker watches calls to a failing service and stops forwarding requests so the caller does not pile up on timeouts.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_house_wall::eco_competitive_exclusion",
+   "query_id": "mp_house_wall",
+   "system_id": "eco_competitive_exclusion",
+   "system_name": "Competitive exclusion of two species",
+   "system_domain": "ecology",
+   "system_summary": "Two species use the same limiting resource; each reduces the growth of the other, and unless self limitation exceeds competition one species drives the other out.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_house_wall::eco_plant_pollinator",
+   "query_id": "mp_house_wall",
+   "system_id": "eco_plant_pollinator",
+   "system_name": "Plant-pollinator mutualism",
+   "system_domain": "ecology",
+   "system_summary": "Plants offer nectar, pollinators feed on it and in return raise plant reproduction, forming a reinforcing loop.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_house_wall::phys_thermal_wall",
+   "query_id": "mp_house_wall",
+   "system_id": "phys_thermal_wall",
+   "system_name": "Heat conduction through an insulated wall",
+   "system_domain": "physics",
+   "system_summary": "Heat flows from a hot side through wall layers to a cold side; the wall stores heat in its thermal mass and insulation limits the flow.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_house_wall::chem_series_reaction",
+   "query_id": "mp_house_wall",
+   "system_id": "chem_series_reaction",
+   "system_name": "Consecutive reactions A to B to C",
+   "system_domain": "chemistry",
+   "system_summary": "Reactant A converts into an intermediate B that converts into product C; B rises, passes a maximum and falls, so the best time to stop depends on the two rate constants.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_house_wall::phys_rc_charging",
+   "query_id": "mp_house_wall",
+   "system_id": "phys_rc_charging",
+   "system_name": "Capacitor charging through a resistor",
+   "system_domain": "physics",
+   "system_summary": "A voltage source charges a capacitor through a resistor; the charging current falls as the capacitor voltage approaches the source voltage, giving an exponential approach.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_house_wall::phys_resistor_network",
+   "query_id": "mp_house_wall",
+   "system_id": "phys_resistor_network",
+   "system_name": "Parallel resistor network (Kirchhoff laws)",
+   "system_domain": "physics",
+   "system_summary": "Current from a source splits at a node into parallel resistors in inverse proportion to resistance and recombines before returning to ground.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_house_wall::chem_michaelis_menten",
+   "query_id": "mp_house_wall",
+   "system_id": "chem_michaelis_menten",
+   "system_name": "Michaelis-Menten enzyme kinetics",
+   "system_domain": "chemistry",
+   "system_summary": "Substrate binds enzyme to form a complex that releases product and free enzyme; the rate saturates when all enzyme is bound.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_house_wall::eco_lake_eutrophication",
+   "query_id": "mp_house_wall",
+   "system_id": "eco_lake_eutrophication",
+   "system_name": "Shallow lake regime shift",
+   "system_domain": "ecology",
+   "system_summary": "Nutrient load feeds algae, which cloud the water and suppress plants that would otherwise hold algae down, creating alternative stable states.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_corridor_crowd::bio_glucose_homeostasis",
+   "query_id": "mp_corridor_crowd",
+   "system_id": "bio_glucose_homeostasis",
+   "system_name": "Blood glucose homeostasis",
+   "system_domain": "biology",
+   "system_summary": "Beta cells sense blood glucose and release insulin, which drives liver and muscle uptake into glycogen stores; stores release glucose back when low.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_corridor_crowd::trans_highway_bottleneck",
+   "query_id": "mp_corridor_crowd",
+   "system_id": "trans_highway_bottleneck",
+   "system_name": "Highway bottleneck with queue and shockwave",
+   "system_domain": "transportation",
+   "system_summary": "Demand exceeds capacity at a bottleneck, a queue builds upstream and spills back, reducing upstream discharge.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_corridor_crowd::energy_heat_pump_cycle",
+   "query_id": "mp_corridor_crowd",
+   "system_id": "energy_heat_pump_cycle",
+   "system_name": "Vapour-compression heat pump cycle",
+   "system_domain": "energy_systems",
+   "system_summary": "Refrigerant absorbs heat in the evaporator, is compressed, rejects heat in the condenser, and returns through an expansion valve.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_corridor_crowd::math_markov_chain",
+   "query_id": "mp_corridor_crowd",
+   "system_id": "math_markov_chain",
+   "system_name": "Finite Markov chain to stationary distribution",
+   "system_domain": "mathematics",
+   "system_summary": "Probability mass moves among states by a transition matrix and converges to a stationary distribution when the chain is irreducible and aperiodic.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_corridor_crowd::trans_nagel_jam",
+   "query_id": "mp_corridor_crowd",
+   "system_id": "trans_nagel_jam",
+   "system_name": "Stop-and-go jam formation in freeway traffic",
+   "system_domain": "transportation",
+   "system_summary": "Each driver accelerates toward a free speed but brakes when the gap ahead is short, and random slowdowns can grow into a backward-moving jam above a critical density.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_corridor_crowd::trans_bus_bunching",
+   "query_id": "mp_corridor_crowd",
+   "system_id": "trans_bus_bunching",
+   "system_name": "Bus bunching instability",
+   "system_domain": "transportation",
+   "system_summary": "A late bus meets more waiting passengers, dwells longer and falls further behind, while the following bus catches up.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_corridor_crowd::bio_coagulation_cascade",
+   "query_id": "mp_corridor_crowd",
+   "system_id": "bio_coagulation_cascade",
+   "system_name": "Blood coagulation cascade",
+   "system_domain": "biology",
+   "system_summary": "Tissue injury activates a clotting factor that activates the next factor in sequence, amplifying a small trigger into a clot, while thrombin feeds back to speed its own production.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_corridor_crowd::math_graph_diffusion",
+   "query_id": "mp_corridor_crowd",
+   "system_id": "math_graph_diffusion",
+   "system_name": "Diffusion of a quantity on a graph",
+   "system_domain": "mathematics",
+   "system_summary": "Each node passes a share of its value to its neighbours at each step, so differences across edges shrink and values converge toward a common level on a connected graph.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_corridor_crowd::trans_toll_plaza_queue",
+   "query_id": "mp_corridor_crowd",
+   "system_id": "trans_toll_plaza_queue",
+   "system_name": "Toll plaza lane queue",
+   "system_domain": "transportation",
+   "system_summary": "Vehicles split across toll lanes with fixed service times; a lane that runs out of capacity accumulates a queue that spills back onto the highway.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pasture::eco_fishery_harvest",
+   "query_id": "mp_pasture",
+   "system_id": "eco_fishery_harvest",
+   "system_name": "Harvested fishery with surplus production",
+   "system_domain": "ecology",
+   "system_summary": "A fish stock grows logistically and is removed by fishing; yield is highest at an intermediate stock size and harvest above the maximum sustainable level drives the stock down.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pasture::eco_nitrogen_cycle",
+   "query_id": "mp_pasture",
+   "system_id": "eco_nitrogen_cycle",
+   "system_name": "Terrestrial nitrogen cycle",
+   "system_domain": "ecology",
+   "system_summary": "Atmospheric nitrogen is fixed to ammonium, taken up by plants, returned by decomposers, and lost by denitrification.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pasture::energy_grid_frequency_control",
+   "query_id": "mp_pasture",
+   "system_id": "energy_grid_frequency_control",
+   "system_name": "Power grid frequency control",
+   "system_domain": "energy_systems",
+   "system_summary": "Generation raises frequency, load lowers it; rotating inertia buffers changes while governors reduce generation drive as frequency rises.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pasture::econ_commons_depletion",
+   "query_id": "mp_pasture",
+   "system_id": "econ_commons_depletion",
+   "system_name": "Tragedy of the commons",
+   "system_domain": "economics",
+   "system_summary": "Users each extract from a shared renewable stock; the stock regenerates logistically and overuse collapses it.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pasture::phys_clock_escapement",
+   "query_id": "mp_pasture",
+   "system_id": "phys_clock_escapement",
+   "system_name": "Pendulum clock escapement",
+   "system_domain": "physics",
+   "system_summary": "A weight or spring drives a gear train; the escapement releases it in small impulses timed by the pendulum, which also sustains the pendulum swing against friction.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pasture::energy_pumped_hydro",
+   "query_id": "mp_pasture",
+   "system_id": "energy_pumped_hydro",
+   "system_name": "Pumped hydro storage",
+   "system_domain": "energy_systems",
+   "system_summary": "Surplus power pumps water uphill; later the water runs down through a turbine to supply the grid.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pasture::math_graph_diffusion",
+   "query_id": "mp_pasture",
+   "system_id": "math_graph_diffusion",
+   "system_name": "Diffusion of a quantity on a graph",
+   "system_domain": "mathematics",
+   "system_summary": "Each node passes a share of its value to its neighbours at each step, so differences across edges shrink and values converge toward a common level on a connected graph.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pasture::eco_lake_eutrophication",
+   "query_id": "mp_pasture",
+   "system_id": "eco_lake_eutrophication",
+   "system_name": "Shallow lake regime shift",
+   "system_domain": "ecology",
+   "system_summary": "Nutrient load feeds algae, which cloud the water and suppress plants that would otherwise hold algae down, creating alternative stable states.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pasture::phys_rlc_circuit",
+   "query_id": "mp_pasture",
+   "system_id": "phys_rlc_circuit",
+   "system_name": "Series RLC circuit",
+   "system_domain": "physics",
+   "system_summary": "A voltage source drives an inductor and capacitor in series with a resistor; the capacitor opposes the inductor current and the resistor dissipates energy.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_retry_storm::energy_reactor_reactivity",
+   "query_id": "mp_retry_storm",
+   "system_id": "energy_reactor_reactivity",
+   "system_name": "Nuclear reactor power and reactivity feedback",
+   "system_domain": "energy_systems",
+   "system_summary": "Fission multiplies neutrons (reinforcing), fuel heating lowers reactivity (Doppler feedback), and control rods absorb neutrons.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_retry_storm::chem_buffer_solution",
+   "query_id": "mp_retry_storm",
+   "system_id": "chem_buffer_solution",
+   "system_name": "Acid-base buffer solution",
+   "system_domain": "chemistry",
+   "system_summary": "A weak acid and its conjugate base absorb added acid or base, keeping pH nearly constant until their capacity is exhausted.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_retry_storm::trans_nagel_jam",
+   "query_id": "mp_retry_storm",
+   "system_id": "trans_nagel_jam",
+   "system_name": "Stop-and-go jam formation in freeway traffic",
+   "system_domain": "transportation",
+   "system_summary": "Each driver accelerates toward a free speed but brakes when the gap ahead is short, and random slowdowns can grow into a backward-moving jam above a critical density.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_retry_storm::math_van_der_pol",
+   "query_id": "mp_retry_storm",
+   "system_id": "math_van_der_pol",
+   "system_name": "Van der Pol relaxation oscillator",
+   "system_domain": "mathematics",
+   "system_summary": "Negative damping at small amplitude and positive damping at large amplitude push the state onto a stable limit cycle regardless of the starting point.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_retry_storm::econ_taylor_rule",
+   "query_id": "mp_retry_storm",
+   "system_id": "econ_taylor_rule",
+   "system_name": "Central bank interest rate rule",
+   "system_domain": "economics",
+   "system_summary": "A central bank observes inflation and output, sets a policy rate by a rule, and the rate cools demand which lowers inflation.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_retry_storm::phys_opamp_negative_feedback",
+   "query_id": "mp_retry_storm",
+   "system_id": "phys_opamp_negative_feedback",
+   "system_name": "Op-amp negative feedback amplifier",
+   "system_domain": "physics",
+   "system_summary": "A high-gain amplifier output is fed back to its inverting input through a resistor network, so the closed-loop gain is set by the network and the input error is driven near zero.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_retry_storm::chem_autocatalysis",
+   "query_id": "mp_retry_storm",
+   "system_id": "chem_autocatalysis",
+   "system_name": "Autocatalytic reaction",
+   "system_domain": "chemistry",
+   "system_summary": "A product catalyses its own formation, so the rate starts slowly, accelerates as product accumulates and then slows when the reactant is used up, giving a sigmoidal concentration curve.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_retry_storm::bio_glucose_homeostasis",
+   "query_id": "mp_retry_storm",
+   "system_id": "bio_glucose_homeostasis",
+   "system_name": "Blood glucose homeostasis",
+   "system_domain": "biology",
+   "system_summary": "Beta cells sense blood glucose and release insulin, which drives liver and muscle uptake into glycogen stores; stores release glucose back when low.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_retry_storm::me_tuned_mass_absorber",
+   "query_id": "mp_retry_storm",
+   "system_id": "me_tuned_mass_absorber",
+   "system_name": "Tuned vibration absorber",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A small mass on a spring is attached to a vibrating machine and tuned to the disturbance frequency, so it moves and absorbs the energy that would otherwise shake the main mass.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_club_door::eco_carbon_box_model",
+   "query_id": "mp_club_door",
+   "system_id": "eco_carbon_box_model",
+   "system_name": "Carbon cycle box model",
+   "system_domain": "ecology",
+   "system_summary": "Carbon moves between atmosphere, land biota and ocean reservoirs by uptake and release fluxes, so a pulse into one reservoir is redistributed among the others over time.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_club_door::cs_bounded_buffer",
+   "query_id": "mp_club_door",
+   "system_id": "cs_bounded_buffer",
+   "system_name": "Bounded producer-consumer buffer",
+   "system_domain": "computer_science",
+   "system_summary": "Producers add items to a fixed-size buffer and consumers remove them; a full buffer blocks producers and an empty buffer blocks consumers, which couples their rates.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_club_door::chem_le_chatelier",
+   "query_id": "mp_club_door",
+   "system_id": "chem_le_chatelier",
+   "system_name": "Le Chatelier equilibrium shift",
+   "system_domain": "chemistry",
+   "system_summary": "When a reaction at equilibrium is disturbed by adding or removing a species, the composition shifts to partly oppose the disturbance until a new equilibrium is reached.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_club_door::cs_token_bucket",
+   "query_id": "mp_club_door",
+   "system_id": "cs_token_bucket",
+   "system_name": "Token bucket rate limiter",
+   "system_domain": "computer_science",
+   "system_summary": "Tokens accumulate at a fixed rate up to a bucket size; each request consumes a token and requests without tokens are delayed or dropped.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_club_door::energy_pumped_hydro",
+   "query_id": "mp_club_door",
+   "system_id": "energy_pumped_hydro",
+   "system_name": "Pumped hydro storage",
+   "system_domain": "energy_systems",
+   "system_summary": "Surplus power pumps water uphill; later the water runs down through a turbine to supply the grid.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_club_door::log_conwip",
+   "query_id": "mp_club_door",
+   "system_id": "log_conwip",
+   "system_name": "CONWIP work-in-process cap",
+   "system_domain": "logistics",
+   "system_summary": "A fixed number of cards circulates through a production line; a new job is released only when a finished job returns a card, so total work in process stays constant.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_club_door::energy_battery_soc",
+   "query_id": "mp_club_door",
+   "system_id": "energy_battery_soc",
+   "system_name": "Battery state-of-charge limits",
+   "system_domain": "energy_systems",
+   "system_summary": "A battery stores charge between a lower and an upper state-of-charge limit; a management system stops charging at the top and discharging at the bottom to protect the cells.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_club_door::econ_solow_accumulation",
+   "query_id": "mp_club_door",
+   "system_id": "econ_solow_accumulation",
+   "system_name": "Solow capital accumulation",
+   "system_domain": "economics",
+   "system_summary": "Saving adds to the capital stock while depreciation removes it; with diminishing returns the capital stock converges to a steady state where investment equals depreciation.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_club_door::me_hydraulic_press",
+   "query_id": "mp_club_door",
+   "system_id": "me_hydraulic_press",
+   "system_name": "Hydraulic press with relief valve",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A pump pressurises fluid that pushes a ram against the load; a relief valve returns fluid to a reservoir when pressure exceeds a limit.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pressure_cooker::me_pressure_relief_valve",
+   "query_id": "mp_pressure_cooker",
+   "system_id": "me_pressure_relief_valve",
+   "system_name": "Spring-loaded pressure relief valve",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A spring holds the valve shut until vessel pressure exceeds the set pressure, then the valve vents fluid to relieve pressure.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pressure_cooker::cs_circuit_breaker",
+   "query_id": "mp_pressure_cooker",
+   "system_id": "cs_circuit_breaker",
+   "system_name": "Circuit breaker pattern for services",
+   "system_domain": "computer_science",
+   "system_summary": "A breaker watches calls to a failing service and stops forwarding requests so the caller does not pile up on timeouts.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pressure_cooker::trans_bus_bunching",
+   "query_id": "mp_pressure_cooker",
+   "system_id": "trans_bus_bunching",
+   "system_name": "Bus bunching instability",
+   "system_domain": "transportation",
+   "system_summary": "A late bus meets more waiting passengers, dwells longer and falls further behind, while the following bus catches up.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pressure_cooker::me_hydraulic_press",
+   "query_id": "mp_pressure_cooker",
+   "system_id": "me_hydraulic_press",
+   "system_name": "Hydraulic press with relief valve",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A pump pressurises fluid that pushes a ram against the load; a relief valve returns fluid to a reservoir when pressure exceeds a limit.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pressure_cooker::eco_nitrogen_cycle",
+   "query_id": "mp_pressure_cooker",
+   "system_id": "eco_nitrogen_cycle",
+   "system_name": "Terrestrial nitrogen cycle",
+   "system_domain": "ecology",
+   "system_summary": "Atmospheric nitrogen is fixed to ammonium, taken up by plants, returned by decomposers, and lost by denitrification.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pressure_cooker::cs_cache_hierarchy",
+   "query_id": "mp_pressure_cooker",
+   "system_id": "cs_cache_hierarchy",
+   "system_name": "Memory cache hierarchy",
+   "system_domain": "computer_science",
+   "system_summary": "Small fast caches hold recently used data between the CPU and large slow memory, cutting average access time.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pressure_cooker::trans_ramp_metering",
+   "query_id": "mp_pressure_cooker",
+   "system_id": "trans_ramp_metering",
+   "system_name": "Freeway on-ramp metering feedback",
+   "system_domain": "transportation",
+   "system_summary": "A detector measures mainline occupancy; a controller holds ramp vehicles with a signal when occupancy is high, keeping the mainline near capacity.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pressure_cooker::arch_daylight_shading_control",
+   "query_id": "mp_pressure_cooker",
+   "system_id": "arch_daylight_shading_control",
+   "system_name": "Daylight-responsive shading control",
+   "system_domain": "architecture",
+   "system_summary": "A light sensor measures interior illuminance and a controller moves blinds so that daylight is used while glare and solar heat gain stay below limits.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_pressure_cooker::math_logistic_growth",
+   "query_id": "mp_pressure_cooker",
+   "system_id": "math_logistic_growth",
+   "system_name": "Logistic growth with carrying capacity",
+   "system_domain": "mathematics",
+   "system_summary": "Growth is proportional to the population but crowding reduces the growth rate, leading to a stable plateau (or oscillation and chaos in the discrete map at high growth rates).",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cruise_control::me_centrifugal_governor",
+   "query_id": "mp_cruise_control",
+   "system_id": "me_centrifugal_governor",
+   "system_name": "Centrifugal (Watt) governor",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "Flyballs rise with engine speed and, through linkage, close the throttle, which slows the engine.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cruise_control::math_pid_control",
+   "query_id": "mp_cruise_control",
+   "system_id": "math_pid_control",
+   "system_name": "PID feedback control law",
+   "system_domain": "mathematics",
+   "system_summary": "A controller combines proportional, integral and derivative terms of the error between set point and measurement to drive a plant.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cruise_control::chem_series_reaction",
+   "query_id": "mp_cruise_control",
+   "system_id": "chem_series_reaction",
+   "system_name": "Consecutive reactions A to B to C",
+   "system_domain": "chemistry",
+   "system_summary": "Reactant A converts into an intermediate B that converts into product C; B rises, passes a maximum and falls, so the best time to stop depends on the two rate constants.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cruise_control::bio_circulation_baroreflex",
+   "query_id": "mp_cruise_control",
+   "system_id": "bio_circulation_baroreflex",
+   "system_name": "Blood circulation with baroreceptor reflex",
+   "system_domain": "biology",
+   "system_summary": "The heart pumps blood through arteries, arterioles and tissues to veins; baroreceptors report arterial pressure to the brainstem, which lowers heart drive when pressure rises.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cruise_control::math_sir_epidemic",
+   "query_id": "mp_cruise_control",
+   "system_id": "math_sir_epidemic",
+   "system_name": "SIR epidemic compartment model",
+   "system_domain": "mathematics",
+   "system_summary": "Susceptible individuals become infected at a rate proportional to contacts with infectives, and infectives recover into an immune class, so infection rises, peaks when susceptibles are depleted and then declines.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cruise_control::phys_decay_chain",
+   "query_id": "mp_cruise_control",
+   "system_id": "phys_decay_chain",
+   "system_name": "Radioactive decay chain",
+   "system_domain": "physics",
+   "system_summary": "A parent nuclide decays into a daughter that itself decays; the daughter population rises, peaks and falls, and approaches transient or secular equilibrium when the parent is long lived.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cruise_control::bio_thermoregulation",
+   "query_id": "mp_cruise_control",
+   "system_id": "bio_thermoregulation",
+   "system_name": "Human core temperature regulation",
+   "system_domain": "biology",
+   "system_summary": "Hypothalamic thermoreceptors compare core temperature with a set point and drive sweating and skin blood flow to dump heat to the environment.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cruise_control::energy_microgrid_battery",
+   "query_id": "mp_cruise_control",
+   "system_id": "energy_microgrid_battery",
+   "system_name": "PV and battery microgrid",
+   "system_domain": "energy_systems",
+   "system_summary": "Solar output varies; a battery absorbs surplus and covers deficits for the load under an energy management controller.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cruise_control::log_transshipment_network",
+   "query_id": "mp_cruise_control",
+   "system_id": "log_transshipment_network",
+   "system_name": "Minimum-cost transshipment network",
+   "system_domain": "logistics",
+   "system_summary": "Goods move from supply nodes through intermediate nodes to demand nodes along arcs with capacities and costs, and flow is conserved at every intermediate node.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_cruise_control::me_room_thermostat",
+   "query_id": "mp_cruise_control",
+   "system_id": "me_room_thermostat",
+   "system_name": "Room heating with on/off thermostat",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A thermostat reads room temperature and switches the heater off when above the set point; heat leaks to the outdoors.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bakery_orders::trans_toll_plaza_queue",
+   "query_id": "mp_bakery_orders",
+   "system_id": "trans_toll_plaza_queue",
+   "system_name": "Toll plaza lane queue",
+   "system_domain": "transportation",
+   "system_summary": "Vehicles split across toll lanes with fixed service times; a lane that runs out of capacity accumulates a queue that spills back onto the highway.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bakery_orders::trans_littles_law",
+   "query_id": "mp_bakery_orders",
+   "system_id": "trans_littles_law",
+   "system_name": "Little's law for a transit station",
+   "system_domain": "transportation",
+   "system_summary": "In a stable system the average number waiting equals arrival rate times average time spent, so a station that holds more people for longer needs more space.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bakery_orders::math_van_der_pol",
+   "query_id": "mp_bakery_orders",
+   "system_id": "math_van_der_pol",
+   "system_name": "Van der Pol relaxation oscillator",
+   "system_domain": "mathematics",
+   "system_summary": "Negative damping at small amplitude and positive damping at large amplitude push the state onto a stable limit cycle regardless of the starting point.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bakery_orders::energy_thermal_storage_tank",
+   "query_id": "mp_bakery_orders",
+   "system_id": "energy_thermal_storage_tank",
+   "system_name": "Hot water thermal storage tank",
+   "system_domain": "energy_systems",
+   "system_summary": "A tank stores heat when supply exceeds demand and releases it later, damping supply and demand mismatch.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bakery_orders::log_supply_chain_bullwhip",
+   "query_id": "mp_bakery_orders",
+   "system_id": "log_supply_chain_bullwhip",
+   "system_name": "Multi-echelon supply chain (bullwhip)",
+   "system_domain": "logistics",
+   "system_summary": "Demand variation is amplified moving upstream as each echelon orders on forecasts with lead times.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bakery_orders::trans_bus_bunching",
+   "query_id": "mp_bakery_orders",
+   "system_id": "trans_bus_bunching",
+   "system_name": "Bus bunching instability",
+   "system_domain": "transportation",
+   "system_summary": "A late bus meets more waiting passengers, dwells longer and falls further behind, while the following bus catches up.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bakery_orders::energy_heat_pump_cycle",
+   "query_id": "mp_bakery_orders",
+   "system_id": "energy_heat_pump_cycle",
+   "system_name": "Vapour-compression heat pump cycle",
+   "system_domain": "energy_systems",
+   "system_summary": "Refrigerant absorbs heat in the evaporator, is compressed, rejects heat in the condenser, and returns through an expansion valve.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_bakery_orders::log_hub_and_spoke",
+   "query_id": "mp_bakery_orders",
+   "system_id": "log_hub_and_spoke",
+   "system_name": "Hub-and-spoke distribution network",
+   "system_domain": "logistics",
+   "system_summary": "Shipments from many origins are consolidated at a hub and redistributed to destinations, trading longer paths for fewer links.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_sprinkler::cs_exponential_backoff",
+   "query_id": "mp_sprinkler",
+   "system_id": "cs_exponential_backoff",
+   "system_name": "Retry with exponential backoff",
+   "system_domain": "computer_science",
+   "system_summary": "A client that fails to get a response waits a delay that doubles after each failure, which lowers the offered load on a congested resource until it recovers.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_sprinkler::chem_series_reaction",
+   "query_id": "mp_sprinkler",
+   "system_id": "chem_series_reaction",
+   "system_name": "Consecutive reactions A to B to C",
+   "system_domain": "chemistry",
+   "system_summary": "Reactant A converts into an intermediate B that converts into product C; B rises, passes a maximum and falls, so the best time to stop depends on the two rate constants.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_sprinkler::bio_end_product_inhibition",
+   "query_id": "mp_sprinkler",
+   "system_id": "bio_end_product_inhibition",
+   "system_name": "Feedback inhibition of a biosynthetic pathway",
+   "system_domain": "biology",
+   "system_summary": "The end product of a pathway binds the first enzyme allosterically and slows its own production.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_sprinkler::me_float_valve_cistern",
+   "query_id": "mp_sprinkler",
+   "system_id": "me_float_valve_cistern",
+   "system_name": "Float valve tank level control",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A float rises with water level and closes the inlet valve, holding the tank level without electronics.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_sprinkler::energy_reactor_reactivity",
+   "query_id": "mp_sprinkler",
+   "system_id": "energy_reactor_reactivity",
+   "system_name": "Nuclear reactor power and reactivity feedback",
+   "system_domain": "energy_systems",
+   "system_summary": "Fission multiplies neutrons (reinforcing), fuel heating lowers reactivity (Doppler feedback), and control rods absorb neutrons.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_sprinkler::me_room_thermostat",
+   "query_id": "mp_sprinkler",
+   "system_id": "me_room_thermostat",
+   "system_name": "Room heating with on/off thermostat",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A thermostat reads room temperature and switches the heater off when above the set point; heat leaks to the outdoors.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_sprinkler::bio_thermoregulation",
+   "query_id": "mp_sprinkler",
+   "system_id": "bio_thermoregulation",
+   "system_name": "Human core temperature regulation",
+   "system_domain": "biology",
+   "system_summary": "Hypothalamic thermoreceptors compare core temperature with a set point and drive sweating and skin blood flow to dump heat to the environment.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_sprinkler::math_van_der_pol",
+   "query_id": "mp_sprinkler",
+   "system_id": "math_van_der_pol",
+   "system_name": "Van der Pol relaxation oscillator",
+   "system_domain": "mathematics",
+   "system_summary": "Negative damping at small amplitude and positive damping at large amplitude push the state onto a stable limit cycle regardless of the starting point.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_sprinkler::me_hydraulic_accumulator",
+   "query_id": "mp_sprinkler",
+   "system_id": "me_hydraulic_accumulator",
+   "system_name": "Hydraulic accumulator",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A gas-charged chamber stores pressurised fluid when pump flow exceeds demand and releases it when demand peaks, smoothing pressure and flow in a hydraulic line.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_town_reservoir::eco_competitive_exclusion",
+   "query_id": "mp_town_reservoir",
+   "system_id": "eco_competitive_exclusion",
+   "system_name": "Competitive exclusion of two species",
+   "system_domain": "ecology",
+   "system_summary": "Two species use the same limiting resource; each reduces the growth of the other, and unless self limitation exceeds competition one species drives the other out.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_town_reservoir::bio_glucose_homeostasis",
+   "query_id": "mp_town_reservoir",
+   "system_id": "bio_glucose_homeostasis",
+   "system_name": "Blood glucose homeostasis",
+   "system_domain": "biology",
+   "system_summary": "Beta cells sense blood glucose and release insulin, which drives liver and muscle uptake into glycogen stores; stores release glucose back when low.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_town_reservoir::energy_rankine_cycle",
+   "query_id": "mp_town_reservoir",
+   "system_id": "energy_rankine_cycle",
+   "system_name": "Steam Rankine power cycle",
+   "system_domain": "energy_systems",
+   "system_summary": "A pump raises water pressure, a boiler adds heat to make steam, a turbine extracts work as the steam expands and a condenser rejects heat so the water returns to the pump.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_town_reservoir::me_float_valve_cistern",
+   "query_id": "mp_town_reservoir",
+   "system_id": "me_float_valve_cistern",
+   "system_name": "Float valve tank level control",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A float rises with water level and closes the inlet valve, holding the tank level without electronics.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_town_reservoir::trans_bus_bunching",
+   "query_id": "mp_town_reservoir",
+   "system_id": "trans_bus_bunching",
+   "system_name": "Bus bunching instability",
+   "system_domain": "transportation",
+   "system_summary": "A late bus meets more waiting passengers, dwells longer and falls further behind, while the following bus catches up.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_town_reservoir::chem_le_chatelier",
+   "query_id": "mp_town_reservoir",
+   "system_id": "chem_le_chatelier",
+   "system_name": "Le Chatelier equilibrium shift",
+   "system_domain": "chemistry",
+   "system_summary": "When a reaction at equilibrium is disturbed by adding or removing a species, the composition shifts to partly oppose the disturbance until a new equilibrium is reached.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_town_reservoir::arch_truss_load_path",
+   "query_id": "mp_town_reservoir",
+   "system_id": "arch_truss_load_path",
+   "system_name": "Roof truss load path",
+   "system_domain": "architecture",
+   "system_summary": "Roof load enters at joints, travels through chords and web members in tension or compression, and exits to supports.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_town_reservoir::math_markov_chain",
+   "query_id": "mp_town_reservoir",
+   "system_id": "math_markov_chain",
+   "system_name": "Finite Markov chain to stationary distribution",
+   "system_domain": "mathematics",
+   "system_summary": "Probability mass moves among states by a transition matrix and converges to a stationary distribution when the chain is irreducible and aperiodic.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_town_reservoir::energy_battery_soc",
+   "query_id": "mp_town_reservoir",
+   "system_id": "energy_battery_soc",
+   "system_name": "Battery state-of-charge limits",
+   "system_domain": "energy_systems",
+   "system_summary": "A battery stores charge between a lower and an upper state-of-charge limit; a management system stops charging at the top and discharging at the bottom to protect the cells.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_shop_regulars::me_room_thermostat",
+   "query_id": "mp_shop_regulars",
+   "system_id": "me_room_thermostat",
+   "system_name": "Room heating with on/off thermostat",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "A thermostat reads room temperature and switches the heater off when above the set point; heat leaks to the outdoors.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_shop_regulars::arch_vav_zone_control",
+   "query_id": "mp_shop_regulars",
+   "system_id": "arch_vav_zone_control",
+   "system_name": "Variable air volume zone control",
+   "system_domain": "architecture",
+   "system_summary": "A zone thermostat compares room air temperature with its set point and a damper changes supply air flow from a shared duct, so each zone is held near set point.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_shop_regulars::eco_nitrogen_cycle",
+   "query_id": "mp_shop_regulars",
+   "system_id": "eco_nitrogen_cycle",
+   "system_name": "Terrestrial nitrogen cycle",
+   "system_domain": "ecology",
+   "system_summary": "Atmospheric nitrogen is fixed to ammonium, taken up by plants, returned by decomposers, and lost by denitrification.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_shop_regulars::eco_lake_eutrophication",
+   "query_id": "mp_shop_regulars",
+   "system_id": "eco_lake_eutrophication",
+   "system_name": "Shallow lake regime shift",
+   "system_domain": "ecology",
+   "system_summary": "Nutrient load feeds algae, which cloud the water and suppress plants that would otherwise hold algae down, creating alternative stable states.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_shop_regulars::me_rolling_mill_agc",
+   "query_id": "mp_shop_regulars",
+   "system_id": "me_rolling_mill_agc",
+   "system_name": "Strip rolling mill with automatic gauge control",
+   "system_domain": "mechanical_engineering",
+   "system_summary": "Work rolls reduce strip thickness; a gauge measures exit thickness and the controller adjusts the screwdown to hold the target, against mill stretch and friction.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_shop_regulars::energy_rankine_cycle",
+   "query_id": "mp_shop_regulars",
+   "system_id": "energy_rankine_cycle",
+   "system_name": "Steam Rankine power cycle",
+   "system_domain": "energy_systems",
+   "system_summary": "A pump raises water pressure, a boiler adds heat to make steam, a turbine extracts work as the steam expands and a condenser rejects heat so the water returns to the pump.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_shop_regulars::arch_smoke_control_compartment",
+   "query_id": "mp_shop_regulars",
+   "system_id": "arch_smoke_control_compartment",
+   "system_name": "Smoke control by compartmentation and exhaust",
+   "system_domain": "architecture",
+   "system_summary": "Fire-rated walls hold smoke in one compartment while a smoke exhaust fan removes it, keeping a clear layer for escape on the other side of the barrier.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_shop_regulars::math_saddle_node_switch",
+   "query_id": "mp_shop_regulars",
+   "system_id": "math_saddle_node_switch",
+   "system_name": "Saddle-node bifurcation with hysteresis",
+   "system_domain": "mathematics",
+   "system_summary": "Slowly changing a parameter moves a stable equilibrium until it collides with an unstable one and vanishes, so the state jumps to a distant branch and does not return at the same parameter value.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_shop_regulars::energy_heat_pump_cycle",
+   "query_id": "mp_shop_regulars",
+   "system_id": "energy_heat_pump_cycle",
+   "system_name": "Vapour-compression heat pump cycle",
+   "system_domain": "energy_systems",
+   "system_summary": "Refrigerant absorbs heat in the evaporator, is compressed, rejects heat in the condenser, and returns through an expansion valve.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_metronomes::chem_le_chatelier",
+   "query_id": "mp_metronomes",
+   "system_id": "chem_le_chatelier",
+   "system_name": "Le Chatelier equilibrium shift",
+   "system_domain": "chemistry",
+   "system_summary": "When a reaction at equilibrium is disturbed by adding or removing a species, the composition shifts to partly oppose the disturbance until a new equilibrium is reached.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_metronomes::eco_carbon_box_model",
+   "query_id": "mp_metronomes",
+   "system_id": "eco_carbon_box_model",
+   "system_name": "Carbon cycle box model",
+   "system_domain": "ecology",
+   "system_summary": "Carbon moves between atmosphere, land biota and ocean reservoirs by uptake and release fluxes, so a pulse into one reservoir is redistributed among the others over time.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_metronomes::math_van_der_pol",
+   "query_id": "mp_metronomes",
+   "system_id": "math_van_der_pol",
+   "system_name": "Van der Pol relaxation oscillator",
+   "system_domain": "mathematics",
+   "system_summary": "Negative damping at small amplitude and positive damping at large amplitude push the state onto a stable limit cycle regardless of the starting point.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_metronomes::trans_signal_cycle_queue",
+   "query_id": "mp_metronomes",
+   "system_id": "trans_signal_cycle_queue",
+   "system_name": "Signalised intersection queue",
+   "system_domain": "transportation",
+   "system_summary": "Vehicles queue during red and discharge at saturation flow during green, so the queue builds and clears each cycle and grows without bound if arrivals exceed capacity per cycle.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_metronomes::chem_michaelis_menten",
+   "query_id": "mp_metronomes",
+   "system_id": "chem_michaelis_menten",
+   "system_name": "Michaelis-Menten enzyme kinetics",
+   "system_domain": "chemistry",
+   "system_summary": "Substrate binds enzyme to form a complex that releases product and free enzyme; the rate saturates when all enzyme is bound.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_metronomes::phys_coupled_pendulum_sync",
+   "query_id": "mp_metronomes",
+   "system_id": "phys_coupled_pendulum_sync",
+   "system_name": "Synchronisation of coupled pendulum clocks",
+   "system_domain": "physics",
+   "system_summary": "Two pendulum clocks on a shared support exchange small amounts of energy through the support, which pulls their swings into a common phase.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_metronomes::log_eoq_cycle_stock",
+   "query_id": "mp_metronomes",
+   "system_id": "log_eoq_cycle_stock",
+   "system_name": "Economic order quantity cycle stock",
+   "system_domain": "logistics",
+   "system_summary": "Inventory is drawn down by steady demand and refilled in batches; larger batches mean fewer orders but higher holding cost, and total cost is lowest at an intermediate batch size.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_metronomes::cs_bounded_buffer",
+   "query_id": "mp_metronomes",
+   "system_id": "cs_bounded_buffer",
+   "system_name": "Bounded producer-consumer buffer",
+   "system_domain": "computer_science",
+   "system_summary": "Producers add items to a fixed-size buffer and consumers remove them; a full buffer blocks producers and an empty buffer blocks consumers, which couples their rates.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_card_debt::chem_autocatalysis",
+   "query_id": "mp_card_debt",
+   "system_id": "chem_autocatalysis",
+   "system_name": "Autocatalytic reaction",
+   "system_domain": "chemistry",
+   "system_summary": "A product catalyses its own formation, so the rate starts slowly, accelerates as product accumulates and then slows when the reactant is used up, giving a sigmoidal concentration curve.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_card_debt::eco_fishery_harvest",
+   "query_id": "mp_card_debt",
+   "system_id": "eco_fishery_harvest",
+   "system_name": "Harvested fishery with surplus production",
+   "system_domain": "ecology",
+   "system_summary": "A fish stock grows logistically and is removed by fishing; yield is highest at an intermediate stock size and harvest above the maximum sustainable level drives the stock down.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_card_debt::eco_island_biogeography",
+   "query_id": "mp_card_debt",
+   "system_id": "eco_island_biogeography",
+   "system_name": "Island biogeography equilibrium",
+   "system_domain": "ecology",
+   "system_summary": "Immigration of new species falls and extinction of present species rises as an island fills, so species number settles where the two rates are equal.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_card_debt::math_saddle_node_switch",
+   "query_id": "mp_card_debt",
+   "system_id": "math_saddle_node_switch",
+   "system_name": "Saddle-node bifurcation with hysteresis",
+   "system_domain": "mathematics",
+   "system_summary": "Slowly changing a parameter moves a stable equilibrium until it collides with an unstable one and vanishes, so the state jumps to a distant branch and does not return at the same parameter value.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_card_debt::chem_cstr_thermal_runaway",
+   "query_id": "mp_card_debt",
+   "system_id": "chem_cstr_thermal_runaway",
+   "system_name": "Exothermic CSTR with cooling",
+   "system_domain": "chemistry",
+   "system_summary": "In a stirred reactor the exothermic reaction heats the contents, which speeds the reaction (Arrhenius); cooling removes heat and can prevent thermal runaway.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_card_debt::bio_calcium_homeostasis",
+   "query_id": "mp_card_debt",
+   "system_id": "bio_calcium_homeostasis",
+   "system_name": "Plasma calcium homeostasis",
+   "system_domain": "biology",
+   "system_summary": "Parathyroid cells sense low plasma calcium and release parathyroid hormone, which raises calcium by acting on bone and kidney; high calcium suppresses the release.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_card_debt::energy_reactor_reactivity",
+   "query_id": "mp_card_debt",
+   "system_id": "energy_reactor_reactivity",
+   "system_name": "Nuclear reactor power and reactivity feedback",
+   "system_domain": "energy_systems",
+   "system_summary": "Fission multiplies neutrons (reinforcing), fuel heating lowers reactivity (Doppler feedback), and control rods absorb neutrons.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_card_debt::arch_building_egress",
+   "query_id": "mp_card_debt",
+   "system_id": "arch_building_egress",
+   "system_name": "Building egress flow",
+   "system_domain": "architecture",
+   "system_summary": "Occupants leave rooms into corridors, queue at stairs, and exit; stair width is typically the bottleneck.",
+   "reviewer_grade": null,
+   "comment": ""
+  },
+  {
+   "item_id": "mp_card_debt::phys_mass_spring_damper",
+   "query_id": "mp_card_debt",
+   "system_id": "phys_mass_spring_damper",
+   "system_name": "Mass-spring-damper oscillator",
+   "system_domain": "physics",
+   "system_summary": "A mass driven by a force is pulled back by a spring and slowed by a damper that turns kinetic energy into heat.",
+   "reviewer_grade": null,
+   "comment": ""
+  }
+ ]
+}

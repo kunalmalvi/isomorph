@@ -14,6 +14,10 @@ Numbers from `python3 scripts/bench_all.py --check` and `python3 scripts/evaluat
 
 The match probe floors in `metric_floors.json` were raised to 0.333 / 0.5 / 0.457. The validation probe did not improve, so the dev gain has not been shown to generalise. A held-out aggregate regression prompted scoping the rules to sparse graphs. `make test`, `make check`, `python3 scripts/validate_seed_data.py` and `python3 -m compileall backend` pass.
 
+## Independent label review packet (impact round 3, FEAT-003)
+
+**Independent review has not happened.** No label in any file has been checked by a person other than the author, and the numbers in this file are still author-labelled development results. What exists is the tooling to run a review: `scripts/build_reviewer_packet.py` (blank sheets in `docs/reviewer-packet/`), `scripts/ingest_reviews.py` (agreement and metric rerun) and `backend/tests/intelligence/test_reviewer_packet.py`. The ingest ran only on synthetic sheets made inside the tests (copied author labels with deliberate flips), so no agreement or kappa value for real labels exists. Usage is in `docs/label-review-template.md`.
+
 ## Final benchmark summary (impact follow-up: validation, everyday prose, strength labels)
 
 Every number below was copied from the output of `python3 scripts/bench_all.py`, `python3 scripts/evaluate_strength.py` and `python3 scripts/evaluate_validation.py` run on the final code. "Start" is the state at commit ea35130, before this follow-up. All sets were written by the author or by an AI of the same family as the tuner. None has had an independent review.
