@@ -46,7 +46,7 @@ These figures are optimistic. The held-out sets were used earlier as a go/no-go 
 
 ### Match strength labels
 
-`python3 scripts/evaluate_strength.py` (top match correct or not, aggregate counts). Dev data, thresholds fitted to it so rates are optimistic: `strong` 7 of 11 (tuning candidates; no probe top match was strong), `moderate` 0 of 9, `weak` 2 of 25. Validation probe, not tuned on: `strong` 0 of 0, `moderate` 1 of 4, `weak` 1 of 18. The labels are weakly validated: `strong` was also given to 4 of the 14 wrong tuning candidates, and nothing shows that `strong` is reliable on everyday prose. The roller demo's best match (37.7, 1 of 6 relationships preserved) now reads `weak`.
+`python3 scripts/evaluate_strength.py` (top match correct or not, aggregate counts). Dev data, thresholds fitted to it so rates are optimistic: `strong` 7 of 11 (tuning candidates; no probe top match was strong), `moderate` 0 of 9, `weak` 2 of 25. Validation probe (aggregate was visible during development, no rule was chosen from it): `strong` 0 of 0, `moderate` 0 of 3, `weak` 2 of 19. The labels are weakly validated: `strong` was also given to 4 of the 14 wrong tuning candidates, and nothing shows that `strong` is reliable on everyday prose. The roller demo's best match (37.7, 1 of 6 relationships preserved) now reads `weak`.
 
 ### Tests
 

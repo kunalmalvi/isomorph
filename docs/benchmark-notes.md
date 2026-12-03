@@ -252,8 +252,8 @@ Honest reading:
 | Label | Probe top match | Tuning candidates | Validation probe (report only) |
 |---|---|---|---|
 | strong | 0 of 0 | 7 of 11 | 0 of 0 |
-| moderate | 0 of 7 | 0 of 2 | 1 of 4 |
-| weak | 2 of 17 | 0 of 8 | 1 of 18 |
+| moderate | 0 of 7 | 0 of 2 | 0 of 3 |
+| weak | 2 of 17 | 0 of 8 | 2 of 19 |
 
 Change: a match whose mapping preserves some but under 30 percent of the problem's relationships is now `weak` (rule `MIN_RELATION_SHARE`). Seven development matches fell in that band and none was correct. This moves the roller demo's best match (1 of 6 preserved, score 37.7) from `moderate` to `weak`, and the home page featured panel uses the same rule. The strong cut did not change.
 

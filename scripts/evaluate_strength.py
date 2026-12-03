@@ -24,7 +24,7 @@ if __name__ == "__main__":
         print(part)
         for lab, d in labels.items():
             print(_line(lab, d))
-    print("validation_probe (aggregate, report only, not tuned on)")
+    print("validation_probe (aggregate, report only, no rule chosen from it)")
     for lab, d in validation_aggregate().items():
         print(_line(lab, d))
     print(NOTE)

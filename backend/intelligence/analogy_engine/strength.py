@@ -23,8 +23,9 @@ tuning pairs (7 positives, 14 lookalike or rewired negatives, scored against eac
 - Weak: the only correct probe top matches (2 of 24) are weak, so weak is a lead and not a rejection.
 STRONG_SCORE is 60 because the tuning positives score 65 to 83 and the roller demo's best cross-domain match scores
 about 38. The thresholds are judgement calls fitted to samples this small; they are not validated against independent
-labels. The frozen validation probe is only reported, as aggregate counts, and was not tuned on: its top matches were
-0 strong, 4 moderate (1 correct) and 18 weak (1 correct) of 22 with a match.
+labels. The frozen validation probe is only reported, as aggregate counts. No rule was chosen from it, though its
+aggregate was visible during development. Its top matches were 0 strong, 3 moderate (0 correct) and 19 weak
+(2 correct) of 22 with a match (`python3 scripts/evaluate_strength.py`).
 """
 from __future__ import annotations
 

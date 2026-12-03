@@ -17,7 +17,7 @@ Top matches:
 1. Little's law for a transit station (transportation): score 37.3087, match strength weak
 2. Saddle-node bifurcation with hysteresis (mathematics): score 31.1154, match strength weak
 3. Harvested fishery with surplus production (ecology): score 29.9195, match strength weak
-Match strength labels are computation heuristics with thresholds fitted to small development samples and not independently validated. On those samples no `moderate` top match was correct and the only correct probe matches were `weak`. The frozen validation probe has 1 of 4 `moderate` top matches correct and 1 of 18 `weak`, with 0 `strong` (precision per label: `python3 scripts/evaluate_strength.py`, [benchmark notes](docs/benchmark-notes.md)).
+Match strength labels are computation heuristics with thresholds fitted to small development samples and not independently validated. On all of these samples no `moderate` top match was correct and the only correct matches were `weak`. The frozen validation probe has 0 of 3 `moderate` top matches correct and 2 of 19 `weak`, with 0 `strong` (precision per label: `python3 scripts/evaluate_strength.py`, [benchmark notes](docs/benchmark-notes.md)).
 These results are hypotheses from structural analogy, not findings. Nothing here is proven.
 ```
 
