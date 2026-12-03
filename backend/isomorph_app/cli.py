@@ -23,7 +23,8 @@ from . import __version__
 from .config import AppConfig, DEFAULT_PORT, is_loopback, load_config
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-DEMO_PROBLEM = os.path.join(ROOT, "data", "demo", "roller_problem.json")
+from knowledge_base.loader import DEFAULT_DATA_DIR  # noqa: E402
+DEMO_PROBLEM = os.path.join(DEFAULT_DATA_DIR, "demo", "roller_problem.json")
 
 
 def _out(msg: str = "") -> None:
@@ -136,8 +137,8 @@ def cmd_serve(args) -> int:
     from knowledge_base.loader import data_dir
     kb_dir = os.path.join(data_dir(), "seed_knowledge")
     if not os.path.isdir(kb_dir):
-        _err(f"error: knowledge data not found at {kb_dir}. A wheel install does not include data/. "
-             "Run from a checkout, use an editable install (pip install -e .), or set ISOMORPH_DATA_DIR.")
+        _err(f"error: knowledge data not found at {kb_dir}. The data ships inside the wheel, so this install looks broken. "
+             "Reinstall, run from a checkout, or set ISOMORPH_DATA_DIR.")
         return 2
     if server_running(cfg):
         _err(f"error: another ISOMORPH server is already using {cfg.home}; use a different --home or stop it")
@@ -223,7 +224,7 @@ def run_doctor(cfg: AppConfig) -> List[tuple]:
     except Exception as e:
         from knowledge_base.loader import data_dir
         add("knowledge base", "fail", f"cannot load seed data from {data_dir()}: {type(e).__name__}: {e}. "
-            "A wheel install has no data/; run from a checkout, use pip install -e ., or set ISOMORPH_DATA_DIR")
+            "reinstall, run from a checkout, or set ISOMORPH_DATA_DIR")
     # UI and port
     from .server import STATIC_DEFAULT
     static = cfg.static_dir or STATIC_DEFAULT

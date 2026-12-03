@@ -17,7 +17,7 @@ import os
 from typing import Dict, Iterable, List, Optional, Protocol, Tuple
 
 log = logging.getLogger(__name__)
-DEFAULT_DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data")
+from knowledge_base.loader import DEFAULT_DATA_DIR  # noqa: E402
 SOURCE_TYPES = {"textbook": "book", "paper": "paper", "standard": "standard", "dataset": "dataset"}
 
 

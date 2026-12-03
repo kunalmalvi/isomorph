@@ -154,7 +154,7 @@ def test_serve_lock_lifecycle_and_missing_data_message(tmp_path):
     assert p.returncode == 2 and "knowledge data not found" in p.stderr and "ISOMORPH_DATA_DIR" in p.stderr
     d = subprocess.run([sys.executable, "-m", "isomorph_app", "doctor"], cwd=BACKEND, env=env,
                        capture_output=True, text=True, timeout=60)
-    assert d.returncode != 0 and "wheel install has no data/" in (d.stdout + d.stderr)
+    assert d.returncode != 0 and "ISOMORPH_DATA_DIR" in (d.stdout + d.stderr)
 
 
 def test_real_server_process_holds_and_releases_lock(tmp_path):

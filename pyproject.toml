@@ -8,12 +8,32 @@ version = "0.4.0"
 description = "Cross-domain structural reasoning: find analogous systems in other domains and generate testable hypotheses. Zero runtime dependencies."
 readme = "README.md"
 license = { text = "MIT" }
+authors = [{ name = "Isomorph contributors" }]
+keywords = ["analogy", "structural reasoning", "cross-domain", "systems thinking", "hypothesis generation", "knowledge graph"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Environment :: Console",
+  "Intended Audience :: Science/Research",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.9",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
 requires-python = ">=3.9"
 dependencies = []
 
 [project.urls]
 Homepage = "https://github.com/kunalmalvi/isomorph"
 Issues = "https://github.com/kunalmalvi/isomorph/issues"
+Source = "https://github.com/kunalmalvi/isomorph"
+Changelog = "https://github.com/kunalmalvi/isomorph/blob/main/CHANGELOG.md"
+Documentation = "https://github.com/kunalmalvi/isomorph/blob/main/README.md"
 
 [project.scripts]
 isomorph = "isomorph_app.cli:main"

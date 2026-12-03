@@ -1,0 +1,6 @@
+include README.md LICENSE CHANGELOG.md
+recursive-include data/domains *.json
+recursive-include data/mechanisms *.json
+recursive-include data/seed_knowledge *.json
+recursive-include data/demo *.json
+include data/benchmark_problems/benchmarks.json

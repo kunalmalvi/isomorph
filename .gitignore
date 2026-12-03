@@ -8,3 +8,4 @@ node_modules/
 *.egg-info/
 build/
 .venv/
+backend/knowledge_base/_data/

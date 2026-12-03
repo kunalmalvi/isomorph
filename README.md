@@ -32,7 +32,7 @@ These results are hypotheses from structural analogy, not findings. Nothing here
 ```
 On every development sample so far no `moderate` top match was correct and the only correct matches were `weak` (per-label precision: `python3 scripts/evaluate_strength.py`).
 
-Data is stored in `~/.isomorph` (override with `ISOMORPH_HOME`). Run from a checkout: a plain `pip install .` does not ship the `data/` files (use `pip install -e .`, which `./install.sh` does, or set `ISOMORPH_DATA_DIR`). `make run`, `make test` and `make doctor` are shortcuts.
+Data is stored in `~/.isomorph` (override with `ISOMORPH_HOME`). A wheel built from this repo carries a copy of the runtime data (systems, mechanisms, domains, demo problems, `benchmarks.json`) inside the package; a checkout or `pip install -e .` (what `./install.sh` does) reads `data/` directly, and `ISOMORPH_DATA_DIR` overrides both. The frozen held-out and validation files are not shipped in the wheel or sdist. `make run`, `make test` and `make doctor` are shortcuts.
 
 ## How much to trust it
 All label sets are written by the author, who also wrote the matcher. None has an independent review. Details: [docs/trust.md](docs/trust.md). Reproduce everything with `python3 scripts/bench_all.py`, which also checks the regression floors in `data/benchmark_problems/metric_floors.json`.

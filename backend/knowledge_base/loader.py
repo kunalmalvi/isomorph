@@ -8,7 +8,11 @@ from typing import Dict, List, Optional
 
 from intelligence.schemas import System
 
-DEFAULT_DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "..", "data")
+_HERE = os.path.dirname(os.path.abspath(__file__))
+_CHECKOUT_DATA = os.path.join(_HERE, "..", "..", "data")
+_PACKAGED_DATA = os.path.join(_HERE, "_data")
+# A checkout (or editable install) uses data/ at the repo root. A wheel carries a copy in knowledge_base/_data.
+DEFAULT_DATA_DIR = _CHECKOUT_DATA if os.path.isdir(os.path.join(_CHECKOUT_DATA, "seed_knowledge")) else _PACKAGED_DATA
 
 
 def data_dir(path: Optional[str] = None) -> str:
