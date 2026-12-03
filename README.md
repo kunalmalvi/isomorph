@@ -45,57 +45,65 @@ All label sets are written by the author, who also wrote the matcher. None has a
 | Role dev set role accuracy | 0.59 (was 0.55 on the 49-problem part before the two role sets were merged, and 0.33 before the role work) | 94 problems, 545 roles | author | none | `python3 scripts/evaluate_perception_dev.py` |
 | Entity dev set strict recall | 0.79 | 42 problems, 276 entities | author | none | `python3 scripts/evaluate_perception_dev.py` |
 | Tuning pairs MRR | 0.9286 | 7 pairs | author | none | `python3 scripts/evaluate_benchmarks.py` |
-| Validation probe (frozen, report only, no rule chosen from it; its aggregate was visible during development) | hit@1 0.130, hit@3 0.304, MRR 0.26; 1 of 23 returns no match | 23 everyday problems | an AI of the same family as the tuner | none | `python3 scripts/evaluate_validation.py` |
+| Validation probe (frozen, report only, no rule chosen from it; its aggregate was visible during development) | hit@1 0.174, hit@3 0.304, MRR 0.282; 1 of 23 returns no match | 23 everyday problems | an AI of the same family as the tuner | none | `python3 scripts/evaluate_validation.py` |
 
 Limits that matter most: the held-out numbers are not independent, and the held-out perception aggregates were used as a go/no-go gate while choosing role rules, so they are no longer a clean estimate. Everyday prose still matches weakly: every probe returns candidates, but the labelled analog is in the top 3 for only 6 of 24. The validation probe is small (23 problems, so one problem is 4 percentage points of hit@1) and its author is the same AI family as the tuner. Match strength labels (`weak`, `moderate`, `strong`) are computation heuristics with weakly validated thresholds: on the tuning pairs `strong` was also given to 4 of the 14 wrong candidates, and no probe or validation top match read `strong`. About 1 in 5 assigned roles is wrong, knowledge-base citations are unverified, and the roller demo's best match scores about 38 out of 100 and reads `weak`. Always check the extracted structure in the Progress tab. Full list: [docs/limits.md](docs/limits.md) and [docs/limits-and-details.md](docs/limits-and-details.md). Before and after numbers: [docs/verification-status.md](docs/verification-status.md#final-benchmark-summary-impact-follow-up-validation-everyday-prose-strength-labels) and [docs/benchmark-notes.md](docs/benchmark-notes.md).
 
 ## Worked examples
-Five examples ship with the app, each with a fitted model and tests:
+Six examples ship with the app, each with a fitted model and tests:
+- **Checkout queue retry storm:** database connection pool saturation under timeout retries. Tests whether admission load shedding preserves goodput and bounds p95 latency, using a discrete-event M/M/c/K queue with retry amplification.
 - **Coffee cooling:** a hot mug on the desk. Tests whether a wider, shallower vessel (an added heat-loss path) brings the coffee to a drinkable 60 degrees within 10 minutes, using Newton's law of cooling. Everyone has watched coffee cool, so it is the easiest to follow.
 - **Office heating:** a thermostat problem. Tests adding feedback or a disturbance sensor in a control model.
 - **Milk buffer:** smoothing daily deliveries. Tests whether extra tank capacity reduces overflow and shortfall.
 - **Water network:** tests whether a redundant pipe route helps.
 - **Strip rolling:** reducing metal strip thickness. The most specialist example and the engine's end-to-end scenario.
 
-Run them all offline with `python3 scripts/run_examples.py`. Results: [docs/worked-examples-report.md](docs/worked-examples-report.md). The parameter values of the first four are illustrative inputs, not measurements. The strip rolling parameters are recalled and unverified.
+Run them all offline with `python3 scripts/run_examples.py`. Results: [docs/worked-examples-report.md](docs/worked-examples-report.md). The parameter values of the first five are illustrative inputs, not measurements. The strip rolling parameters are recalled and unverified.
 
 ## Screenshots
-Taken before the match strength badge was added.
+Regenerated from live headless Chrome runs via `scripts/ui_smoke.mjs`.
 
-| Home | Matches |
+| Home & Instant Lab | 3D Structural DNA Atlas |
 |---|---|
-| ![Home page](docs/images/ui-home.jpg) | ![Matches tab](docs/images/ui-run-matches.jpg) |
-| **Validation** | **Knowledge library** |
+| ![Home page](docs/images/ui-home.jpg) | ![3D Structural DNA Atlas](docs/images/ui-atlas.jpg) |
+| **Matches & Structural Transplant** | **Validation & What-If Trajectory** |
+| ![Matches tab](docs/images/ui-run-matches.jpg) | ![What-If Sandbox and Trajectory](docs/images/ui-whatif-trajectory.jpg) |
+| **Network Validation** | **Knowledge library (111 systems)** |
 | ![Validation tab](docs/images/ui-run-validation.jpg) | ![Knowledge library](docs/images/ui-knowledge.jpg) |
 
 ## Testing
 ```bash
-cd backend && python3 -m pytest tests -q -rs    # 631 passed, 3 skipped, about 3 minutes
+cd backend && python3 -m pytest tests -q -rs    # 662 passed, 3 skipped (optional FastAPI/SQLAlchemy/Alembic)
+node backend/tests/platform/ui_helpers.test.mjs  # 27 pure UI/geometry tests + 80 WCAG AA contrast pairs
 python3 scripts/validate_seed_data.py
-python3 scripts/bench_all.py --check            # all benchmarks against their regression floors
+python3 scripts/bench_all.py --check            # all 25 benchmarks against their regression floors
+python3 scripts/build_demo_page.py --check      # deterministic check for docs/demo live Pyodide artifacts
 python3 scripts/evaluate_benchmarks.py          # retrieval metrics
 ```
-The 3 skipped tests need FastAPI, SQLAlchemy and Alembic (`pip install -r backend/requirements-dev.txt`). The bundled UI is smoke-tested with `node scripts/ui_smoke.mjs` (needs `playwright-core` and Chromium).
+The 3 skipped tests need FastAPI, SQLAlchemy and Alembic (`pip install -r backend/requirements-dev.txt`). The bundled UI is smoke-tested in headless Chromium with `node scripts/ui_smoke.mjs` (needs `playwright-core` and Chrome/Chromium).
 
 ## Project layout
 | Path | Contents |
 |---|---|
-| `backend/intelligence`, `backend/experiments`, `backend/knowledge_base` | Standard-library engine, simulations, knowledge loader |
-| `backend/isomorph_app` | Zero-dependency server, CLI and bundled web UI |
+| `backend/intelligence`, `backend/experiments`, `backend/knowledge_base` | Standard-library engine, 7 fitted simulations, trajectories, What-If runner, knowledge loader |
+| `backend/isomorph_app` | Zero-dependency server, CLI, Jacobi 3D PCA Atlas, stdio MCP server (`isomorph mcp`), bundled web UI |
 | `backend/api`, `backend/services`, `backend/database` | Optional FastAPI + SQLAlchemy stack |
 | `backend/ai_providers` | Local provider and OpenAI, Gemini, Anthropic adapters |
-| `frontend/` | Optional Next.js app (never built in the authoring environment) |
-| `data/` | Domains, 111 seed systems, benchmarks, demo inputs |
-| `docs/` | Architecture, API contracts, deployment, verification status, benchmark notes |
-| `scripts/` | Demo, examples, evaluators, seed-data builders |
+| `frontend/` | Legacy optional Next.js prototype (the production UI runs from `backend/isomorph_app/static`) |
+| `data/` | Domains, 111 seed systems, benchmarks, 6 demo inputs |
+| `docs/` | Architecture, API contracts, interactive live Pyodide WebAssembly portal (`docs/demo`), verification status |
+| `.kiro/` | Kiro 2026 specs (`10` features), v1 hooks, steering rules, `@isomorph` MCP config, specialized agents |
+| `scripts/` | Demo builders, examples runner, evaluators, headless Chrome smoke runner |
 
 ## Optional features
 - **Learning from corrections.** Role corrections can extend a word list, guarded by a gate that rejects any change that lowers the frozen benchmark metrics. No improvement from it is claimed. See `python3 ./isomorph learn --help` and [docs/limits-and-details.md](docs/limits-and-details.md).
-- **AI-assisted perception (off by default, not measured).** Set `AI_PROVIDER` (`openai`, `gemini` or `anthropic`) and its key, then add `--ai-perception`. It has never been run against a real provider. `python3 ./isomorph eval-perception` measures it against the deterministic baseline.
+- **AI-assisted perception (off by default, not measured against live external APIs here).** Set `AI_PROVIDER` (`openai`, `gemini` or `anthropic`) and its key, or choose the provider in New Discovery; external extractions are labelled `ai_hypothesis`. `python3 ./isomorph eval-perception` measures it against the deterministic baseline.
+- **Kiro MCP integration.** Run `python3 ./isomorph mcp` (configured in `.kiro/settings/mcp.json`) to connect Kiro or any MCP client to `analyze_problem`, `search_analogs`, `get_system_dna`, `simulate_model`, and `list_models`.
+- **Interactive browser demo (GitHub Pages).** Built deterministically by `scripts/build_demo_page.py` into `docs/demo/` with pre-rendered worked examples, 3D PCA Atlas, and an in-browser Pyodide WebAssembly runtime (`docs/demo/isomorph_engine.zip`).
 - **Full stack with Docker, PostgreSQL and Next.js.** For multi-user deployment. Never run by the author. See [docs/deployment.md](docs/deployment.md).
 
 ## Status
-Verified: the zero-dependency app, engine, CLI, knowledge base and the five model families (test suite above). The bundled UI was checked in headless Chromium by `scripts/ui_smoke.mjs` in an earlier phase. The match strength badge added since then has not been seen in a browser (no Chromium here, `ui_smoke.mjs` not run, screenshots in `docs/images` not regenerated); only the Node unit tests ran. The `ui-smoke` workflow (`.github/workflows/ui-smoke.yml`) will check the UI, including the strength badge, in headless Chromium, but it has not run: the UI and the screenshots are NOT browser-verified until a run succeeds. Not verified: the FastAPI/Next.js/Docker stack (including the `strength` fields on the match routes), the frontend build and tests, `install.sh`, and every citation in the knowledge base. Full account: [docs/verification-status.md](docs/verification-status.md).
+Verified in this environment: the zero-dependency app, engine, CLI, stdio MCP server, Jacobi 3D PCA Atlas, What-If simulation API, 111-system curated knowledge base, all 7 fitted simulation model families (`662 passed, 3 skipped` in pytest), 27 JS unit tests and 80 WCAG AA contrast pairs (`ui_helpers.test.mjs`), 25 benchmark regression gates (`bench_all.py --check`), deterministic GitHub Pages Pyodide bundle build (`build_demo_page.py --check`), and headless Chrome UI smoke suite (`ui_smoke.mjs` with updated screenshots in `docs/images/`). Not verified: running against live external OpenAI/Gemini/Anthropic API keys, the optional FastAPI/SQLAlchemy/Docker stack, `install.sh`, Kiro desktop IDE binary hook execution, and independent citation auditing across the 111 seed entries. Full account: [docs/verification-status.md](docs/verification-status.md).
 
 ## Contributing
 See [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) and [CHANGELOG.md](CHANGELOG.md).

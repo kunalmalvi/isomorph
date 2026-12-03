@@ -21,6 +21,7 @@ from experiments import run_experiment, CODE_VERSION, MODEL_DISCLAIMER
 from experiments.models import requirements_text
 from experiments.runners import LIMITATIONS
 from experiments.sensitivity import monte_carlo
+from experiments.trajectories import trajectory_for
 from ..schemas import Hypothesis, Validation
 
 ROBUST_FRACTION = 0.9  # 'supported' needs the proposed arm to win in at least this share of sampled parameter sets
@@ -168,5 +169,8 @@ def validate(h: Hypothesis, seeds: Sequence[int] = tuple(range(20)), min_win_rat
         evidence["model"] = model
     if sens is not None:
         evidence["sensitivity"] = sens
+    traj = trajectory_for(spec, seeds[0] if seeds else 0)
+    if traj is not None:
+        evidence["trajectory"] = traj
     method = f"fitted model: {model['name']} ({kind})" if model else f"seeded simulation: {kind}"
     return Validation(h.id, outcome, join_unique(caveats), method, evidence)

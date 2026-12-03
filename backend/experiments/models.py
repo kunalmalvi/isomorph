@@ -7,11 +7,13 @@ parameter names, units, values and categorical choices, never at the problem wor
 is run and the result says which model and which parameters would be needed. Nothing is filled in with defaults.
 
 Families and the transformation concept types they can test:
-    strip_rolling      close_feedback_loop, add_sensing, distribute_load
-    flow_network       distribute_load (add a redundant path or link that the network table marks as proposed)
-    buffer_store       add_buffer (the present store versus the store with the added capacity)
-    feedback_control   close_feedback_loop (open loop versus PI), add_sensing (open loop versus disturbance feedforward)
-    newton_cooling     add_dissipation_path (the present heat loss versus the present loss plus an added loss path)
+    strip_rolling          close_feedback_loop, add_sensing, distribute_load
+    flow_network           distribute_load (add a redundant path or link that the network table marks as proposed)
+    buffer_store           add_buffer (the present store versus the store with the added capacity)
+    feedback_control       close_feedback_loop (open loop versus PI), add_sensing (open loop versus disturbance feedforward)
+    newton_cooling         add_dissipation_path (the present heat loss versus the present loss plus an added loss path)
+    queue_service          add_overload_protection (admission shedding), distribute_load (parallel servers)
+    resource_allocation    allocate_resources (equal split versus marginal-value allocation)
 
 Parameter input format (run input `parameters`, `investigate(parameters=...)`):
     {"records": [ParameterRecord dicts], "categorical": {"material": ["copper", "silver"]},
@@ -502,7 +504,115 @@ def _newton_cooling() -> ModelFamily:
     )
 
 
-FAMILIES: Tuple[ModelFamily, ...] = (_strip_rolling(), _flow_network(), _buffer_store(), _feedback_control(), _newton_cooling())
+# ------------------------------------------------------------------ queue service
+_QS_BASE = ("arrival_rate", "service_rate", "servers", "queue_capacity", "retry_probability", "timeout_threshold")
+
+
+def _check_queue_service(plan: Plan, recs: Dict[str, ParameterRecord]) -> List[str]:
+    bad = []
+    ru = recs["arrival_rate"].unit.strip()
+    if recs["service_rate"].unit.strip() != ru:
+        bad.append(f"service_rate has unit '{recs['service_rate'].unit}', expected {ru} (same rate unit as arrival_rate)")
+    if recs["arrival_rate"].low <= 0 or recs["service_rate"].low <= 0:
+        bad.append("arrival_rate and service_rate must stay positive over their ranges")
+    if "shed_threshold" in recs and recs["shed_threshold"].high > recs["queue_capacity"].low:
+        bad.append("shed_threshold must not exceed queue_capacity over their ranges")
+    return bad
+
+
+def _queue_service() -> ModelFamily:
+    r_hint = "requests per time unit, e.g. req/s (same unit for arrival_rate and service_rate)"
+    specs = (
+        ParamSpec("arrival_rate", "External arrival rate into the service", r_hint, "req/s", 0.0, False),
+        ParamSpec("service_rate", "Completion rate per server/worker/connection", r_hint, "req/s", 0.0, False),
+        ParamSpec("servers", "Number of parallel servers or pool connections", "count", "servers", 1.0, True, 64.0, True,
+                  unit_required=False, fixed=True, integer=True),
+        ParamSpec("queue_capacity", "Maximum in-system slots (serving + waiting)", "requests", "requests", 1.0, True, 5000.0, True,
+                  unit_required=False, fixed=True, integer=True),
+        ParamSpec("retry_probability", "Share of timed-out or rejected attempts that retry (0 to 0.95)", "fraction (0 to 0.95)",
+                  "-", 0.0, True, 0.95, True, unit_required=False),
+        ParamSpec("timeout_threshold", "Response time limit above which clients time out", "time unit, e.g. s", "s", 0.0, False),
+        ParamSpec("shed_threshold", "Admission cap for load shedding (for overload protection)", "requests", "requests", 1.0, True,
+                  5000.0, True, unit_required=False, fixed=True, integer=True),
+        ParamSpec("added_servers", "Extra parallel servers added by scaling (for distribute_load)", "count", "servers", 1.0, True,
+                  64.0, True, unit_required=False, fixed=True, integer=True),
+        ParamSpec("max_p95_latency", "Target upper limit for p95 latency (optional)", "time unit, e.g. s", "s", 0.0, False,
+                  unit_required=False),
+    )
+    all_keys = _QS_BASE + ("shed_threshold", "added_servers", "max_p95_latency")
+    return ModelFamily(
+        id="queue_service",
+        name="Queueing service with timeout retries and load shedding (M/M/c/K)",
+        description=("Discrete-event M/M/c/K queue with timeout-driven retry amplification (up to 3 retries). "
+                     "Overload protection caps admitted work at shed_threshold so accepted requests finish inside timeout "
+                     "instead of stalling the pool; fast-fail rejects retry at 0.15x retry_probability with backoff."),
+        param_map={n: (n, 1.0) for n in all_keys},
+        units={}, variable_aliases={}, categorical={},
+        plans={
+            "add_overload_protection": Plan(
+                "add_overload_protection", "queue_service", "p95_latency", "lower", _QS_BASE + ("shed_threshold",),
+                {"arm": "baseline", "mode": "shed"}, {"arm": "proposed", "mode": "shed"},
+                ("Baseline: unbounded queue up to queue_capacity where timeouts trigger retry storms. Proposed: admission "
+                 "cap at shed_threshold sheds excess early to protect goodput and tail latency.",),
+                mc_samples=60, criteria=(("p95_latency", "<=", "max_p95_latency"),),
+                optional=("max_p95_latency",), arm_labels=("unbounded queue (retry storm)", "admission shedding cap")),
+            "distribute_load": Plan(
+                "distribute_load", "queue_service", "p95_latency", "lower", _QS_BASE + ("added_servers",),
+                {"arm": "baseline", "mode": "scale"}, {"arm": "proposed", "mode": "scale"},
+                ("Baseline: current parallel servers. Proposed: current servers plus added_servers.",),
+                mc_samples=60, criteria=(("p95_latency", "<=", "max_p95_latency"),),
+                optional=("max_p95_latency",), arm_labels=("present server pool", "expanded server pool")),
+        },
+        limitations=("Poisson arrivals, exponential service times and fixed 3-retry / 0.15x fast-fail backoff rules. "
+                     "Real traffic bursts and heterogeneous endpoints behave differently."),
+        specs=specs, check=_check_queue_service,
+    )
+
+
+# ------------------------------------------------------------------ resource allocation
+_RA_NEEDS = ("budget", "num_uses", "top_marginal_gain", "decay_ratio", "saturation_scale")
+
+
+def _resource_allocation() -> ModelFamily:
+    specs = (
+        ParamSpec("budget", "Total allocatable budget or capacity", "currency or resource unit, e.g. USD", "USD", 0.0, False),
+        ParamSpec("num_uses", "Number of competing uses or channels (2 to 20)", "count", "uses", 2.0, True, 20.0, True,
+                  unit_required=False, fixed=True, integer=True),
+        ParamSpec("top_marginal_gain", "Asymptotic benefit of the highest-return use", "utility unit, e.g. points", "points", 0.0, False),
+        ParamSpec("decay_ratio", "Geometric decay across ranked uses (0.1 to 0.95)", "ratio (0.1 to 0.95)", "-", 0.1, True, 0.95, True,
+                  unit_required=False),
+        ParamSpec("saturation_scale", "Half-saturation budget scale per use (same unit as budget)", "same unit as budget, e.g. USD",
+                  "USD", 0.0, False),
+        ParamSpec("min_utility", "Minimum target total utility (optional)", "utility unit", "points", 0.0, False, unit_required=False),
+    )
+
+    def check_ra(plan: Plan, recs: Dict[str, ParameterRecord]) -> List[str]:
+        if recs["saturation_scale"].unit.strip() != recs["budget"].unit.strip():
+            return [f"saturation_scale has unit '{recs['saturation_scale'].unit}', expected {recs['budget'].unit}"]
+        return []
+
+    return ModelFamily(
+        id="resource_allocation",
+        name="Marginal resource allocation with diminishing returns",
+        description=("Concave utility U_i(x) = g_i (1 - exp(-x / s_i)) across N uses with decaying effectiveness. "
+                     "Compares equal budget split against greedy marginal-utility allocation."),
+        param_map={n: (n, 1.0) for n in _RA_NEEDS + ("min_utility",)},
+        units={}, variable_aliases={}, categorical={},
+        plans={
+            "allocate_resources": Plan(
+                "allocate_resources", "resource_allocation_fitted", "total_utility", "higher", _RA_NEEDS,
+                {"arm": "baseline"}, {"arm": "proposed"},
+                ("Baseline: equal split across every competing use. Proposed: greedy marginal-value allocation.",),
+                deterministic=True, mc_samples=120, criteria=(("total_utility", ">=", "min_utility"),),
+                optional=("min_utility",), arm_labels=("equal split", "marginal allocation")),
+        },
+        limitations=("Independent exponential saturation curves per use; assumes no cross-channel synergies or indivisible minimums."),
+        specs=specs, check=check_ra,
+    )
+
+
+FAMILIES: Tuple[ModelFamily, ...] = (_strip_rolling(), _flow_network(), _buffer_store(), _feedback_control(),
+                                     _newton_cooling(), _queue_service(), _resource_allocation())
 SPECS: Dict[str, Tuple[ModelFamily, ParamSpec]] = {}
 for _fam in FAMILIES:
     for _s in _fam.specs:

@@ -1,15 +1,17 @@
 {
-  "name": "broken-imports",
-  "version": "1.0.0",
-  "description": "Run `python3 -m compileall -q backend scripts` and check that no module imports from a layer it must not depend on (engine must not import api or database)",
-  "when": {
-    "type": "fileEdited",
-    "patterns": [
-      "backend/**/*.py"
-    ]
-  },
-  "then": {
-    "type": "askAgent",
-    "prompt": "Run `python3 -m compileall -q backend scripts` and check that no module imports from a layer it must not depend on (engine must not import api or database)."
-  }
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "broken-imports",
+      "description": "Compile all Python files and verify inward dependency layering",
+      "enabled": true,
+      "trigger": "PostFileSave",
+      "matcher": "^backend/.*\\.py$",
+      "action": {
+        "type": "command",
+        "command": "python -m compileall -q backend scripts"
+      },
+      "timeout": 30
+    }
+  ]
 }

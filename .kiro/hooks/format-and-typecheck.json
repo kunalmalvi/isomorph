@@ -1,17 +1,17 @@
 {
-  "name": "format-and-typecheck",
-  "version": "1.0.0",
-  "description": "Run ruff format and ruff check for Python, and tsc --noEmit for TypeScript when available",
-  "when": {
-    "type": "fileEdited",
-    "patterns": [
-      "backend/**/*.py",
-      "frontend/**/*.ts",
-      "frontend/**/*.tsx"
-    ]
-  },
-  "then": {
-    "type": "askAgent",
-    "prompt": "Run ruff format and ruff check for Python, and tsc --noEmit for TypeScript when available. Report tools that are not installed."
-  }
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "format-and-typecheck",
+      "description": "Run Python linting and JS syntax/helper checks when source files are saved",
+      "enabled": true,
+      "trigger": "PostFileSave",
+      "matcher": "^(backend/.*\\.py|backend/isomorph_app/static/.*\\.js)$",
+      "action": {
+        "type": "command",
+        "command": "node backend/tests/platform/ui_helpers.test.mjs"
+      },
+      "timeout": 30
+    }
+  ]
 }

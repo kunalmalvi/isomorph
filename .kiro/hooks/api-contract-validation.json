@@ -1,16 +1,16 @@
 {
-  "name": "api-contract-validation",
-  "version": "1.0.0",
-  "description": "Compare routers under backend/api with docs/api-contracts",
-  "when": {
-    "type": "fileEdited",
-    "patterns": [
-      "backend/api/**/*.py",
-      "docs/api-contracts.md"
-    ]
-  },
-  "then": {
-    "type": "askAgent",
-    "prompt": "Compare routers under backend/api with docs/api-contracts.md. Report endpoints present in one and missing in the other."
-  }
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "api-contract-validation",
+      "description": "Compare backend API routers with docs/api-contracts.md when either changes",
+      "enabled": true,
+      "trigger": "PostFileSave",
+      "matcher": "(backend/(api|isomorph_app/server\\.py).*|docs/api-contracts\\.md)$",
+      "action": {
+        "type": "agent",
+        "prompt": "Compare routes in backend/api and backend/isomorph_app/server.py against docs/api-contracts.md. Report any endpoint or payload mismatch."
+      }
+    }
+  ]
 }

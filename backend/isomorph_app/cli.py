@@ -168,7 +168,10 @@ def cmd_serve(args) -> int:
     _out("press Ctrl+C to stop")
     _write_lock(cfg, server.port)
     stop = threading.Event()
-    for sig in (signal.SIGINT, signal.SIGTERM):
+    sigs = [signal.SIGINT, signal.SIGTERM]
+    if hasattr(signal, "SIGBREAK"):
+        sigs.append(signal.SIGBREAK)
+    for sig in sigs:
         signal.signal(sig, lambda *_: stop.set())
     serve_in_thread(server)
     if not args.no_browser and not cfg.token:
@@ -692,6 +695,11 @@ def build_parser() -> argparse.ArgumentParser:
     lr.add_argument("--to", help="version id (default: the parent of the active version)")
     ln.set_defaults(fn=cmd_learn)
 
+    def _cmd_mcp(_args) -> int:
+        from .mcp_server import run_stdio_server
+        return run_stdio_server()
+
+    sub.add_parser("mcp", help="run the stdio Model Context Protocol (MCP) server").set_defaults(fn=_cmd_mcp)
     sub.add_parser("version", help="print the version").set_defaults(fn=cmd_version)
     return p
 

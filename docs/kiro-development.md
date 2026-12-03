@@ -3,7 +3,7 @@
 The project was planned and built through Kiro style specs, steering files, hooks and delegated agents.
 
 ## Specs (`.kiro/specs`)
-Ten specs, each with `requirements.md`, `design.md` and `tasks.md`: product requirements, structural DNA engine, cross-domain discovery, mapping and transformation, hypothesis and validation, database and knowledge architecture, backend API contracts, frontend design system, and testing and deployment. The work was split into four features: planning docs and Kiro files, the stdlib engine, the service layer, and the frontend with deployment files.
+Ten specs, each with `requirements.md`, `design.md` and `tasks.md`: product requirements, structural DNA engine, cross-domain discovery, mapping and transformation, hypothesis and validation, database and knowledge architecture, backend API contracts, frontend design system, testing and deployment, and `interactive-lab-and-mcp` (covering the `queue_service` and `resource_allocation` models, trajectories, Jacobi 3D PCA Atlas, What-If sandbox, Structural Transplant view, and stdio MCP server).
 
 ## Steering (`.kiro/steering`)
 Always-on rules: product vision (hypotheses not proofs, provenance on every claim), architecture layering (the engine never imports the API or database layers), coding conventions, data integrity (no seed row without a source) and testing requirements (never claim verification that did not run).
@@ -18,7 +18,11 @@ Always-on rules: product vision (hypotheses not proofs, provenance on every clai
 | migration-check | Model changes need a reversible migration and a docs entry |
 | docs-update | Keep docs aligned with behavior |
 
-Hook JSON schema: the files in `.kiro/hooks` use `name`, `version`, `description`, `when` and `then` keys. This shape is a guess from memory of Kiro's hook format. It was not validated against Kiro itself, so field names or event types may need adjusting when imported.
+Hook JSON schema: the six files in `.kiro/hooks` use the Kiro `"version": "v1"` wrapper with `"hooks": [{id, name, version, enabled, trigger, action}]`. Kiro IDE is not installed in the verification shell, so hook JSON files are schema-aligned and JSON-validated rather than executed inside the Kiro desktop client.
+
+## MCP Server (`.kiro/settings/mcp.json`) and Custom Agents (`.kiro/agents`)
+- `.kiro/settings/mcp.json` registers the local `isomorph` stdio MCP server (`python -u ./isomorph mcp`, implemented cleanly in `backend/isomorph_app/mcp_server.py` with zero external packages).
+- `.kiro/agents/` defines three specialized agent profiles (`systems-architect.json`, `engine-verifier.json`, `knowledge-curator.json`) scoped to `@isomorph` tools and repo safety/integrity gates.
 
 ## Agent roles
 See [kiro-agents.md](kiro-agents.md). Each handoff recorded findings in the feature file under `.agents/tasks/task-isomorph-platform/features`.

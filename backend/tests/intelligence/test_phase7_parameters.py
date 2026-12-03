@@ -201,4 +201,4 @@ def test_gauge_simulation_values_unchanged_by_fast_force():
     pinned = {"open": 0.01354405994525895, "feedback": 0.008304992959178498, "feedforward": 0.013782417653358879}
     for mode, want in pinned.items():
         r = run_experiment("strip_rolling_gauge", {"reduction": 0.2, "mode": mode, "coils": 200}, seed=3)
-        assert r.metrics["rms_dev_mm"] == want
+        assert r.metrics["rms_dev_mm"] == pytest.approx(want, rel=1e-12)

@@ -8,6 +8,7 @@ import {
   provenanceText, PARAM_LIMITS,
   DOMAINS, domainInfo, glyphFromFingerprint, glyphGeometry, glyphText, layoutIsomorphism, boxesOverlap, placeLabels, groupShared,
   findingSegments, contrastRatio, domainNoteText, featuredHeading, decisionRows,
+  project3d, filterAtlasItems, buildTransplantPlan, layoutTransplant, layoutTrajectoryChart, extractSliderSpecs,
 } from "../../isomorph_app/static/lib.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -286,5 +287,52 @@ t("perception decisions become one readable row each", () => {
   assert.equal(rows[1].text, "merged into 'treatment works'");
   assert.equal(rows[1].rule, "head noun");
   assert.deepEqual(decisionRows(null), []);
+});
+t("phase 16 helpers: atlas 3d projection, filtering, transplant, trajectories, what-if sliders", () => {
+  assert.deepEqual(parseRoute("#/atlas"), { name: "atlas", runId: null });
+  assert.deepEqual(parseRoute("#/atlas/run_42"), { name: "atlas", runId: "run_42" });
+
+  const p0 = project3d([0, 0, 0], 0.5, 0.3, 1.0, 840, 520);
+  assert.equal(Math.round(p0.sx), 420);
+  assert.equal(Math.round(p0.sy), 260);
+  const p1 = project3d([1.5, 0.5, -0.5], 0.8, 0.4, 1.2, 840, 520);
+  assert.ok(Number.isFinite(p1.sx) && Number.isFinite(p1.sy) && p1.scale > 0);
+
+  const items = [
+    { id: "a", name: "Buffer Pool", domain: "computer_science", summary: "Retry storm queue", dynamics: ["queueing"] },
+    { id: "b", name: "Governor Valve", domain: "mechanical_engineering", summary: "Regulates pressure", dynamics: ["negative_feedback"] },
+  ];
+  assert.equal(filterAtlasItems(items, "computer_science", "").length, 1);
+  assert.equal(filterAtlasItems(items, "", "valve").length, 1);
+
+  const prob = { nodes: [{ id: "q", label: "Queue", role: "buffer" }, { id: "db", label: "Pool", role: "sink" }], edges: [{ id: "pe1", source: "q", target: "db", relation: "flows_to" }] };
+  const analog = {
+    nodes: [{ id: "buf", label: "Buffer", role: "buffer" }, { id: "proc", label: "Server", role: "sink" }, { id: "shed", label: "Admission Shedder", role: "regulator" }],
+    edges: [{ id: "ae1", source: "buf", target: "proc", relation: "flows_to" }, { id: "ae2", source: "shed", target: "buf", relation: "inhibits" }],
+  };
+  const mp = { node_pairs: [["q", "buf", 0.9], ["db", "proc", 0.85]], edge_pairs: [{ source_edge: "pe1", target_edge: "ae1", status: "preserved" }] };
+  const plan = buildTransplantPlan(prob, analog, mp);
+  assert.equal(plan.graftedNodes.length, 1);
+  assert.equal(plan.graftedNodes[0].analogId, "shed");
+  assert.equal(plan.graftedEdges.length, 1);
+  assert.equal(plan.graftedEdges[0].target, "q");
+  const tLay = layoutTransplant(prob, analog, mp);
+  assert.equal(tLay.nodes.filter((x) => x.grafted).length, 1);
+
+  const chart = layoutTrajectoryChart({ title: "T", x: [1, 2, 3], baseline: [10, 12, 15], proposed: [10, 8, 6], reference: { value: 9, label: "SLA" } });
+  assert.ok(chart.basePts.includes(",") && chart.propPts.includes(",") && chart.refY !== null);
+  assert.equal(layoutTrajectoryChart(null), null);
+
+  const modelDef = { parameters: [
+    { name: "servers", label: "Servers", integer: true, min_val: 1, min_inc: true, fixed: false, example_unit: "servers" },
+    { name: "jobs", label: "Jobs", integer: true, fixed: true },
+  ] };
+  const sliders = extractSliderSpecs(modelDef, [
+    { name: "servers", nominal: 4, low: 4, high: 4, unit: "servers" },
+    { name: "jobs", nominal: 500, low: 500, high: 500, unit: "jobs" },
+  ]);
+  assert.equal(sliders.length, 1);
+  assert.equal(sliders[0].name, "servers");
+  assert.ok(sliders[0].min >= 1 && sliders[0].max > sliders[0].min && sliders[0].step === 1);
 });
 console.log(`ui helper tests passed: ${n}`);

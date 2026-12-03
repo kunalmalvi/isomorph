@@ -287,7 +287,7 @@ svg.isograph { width: 100%; height: auto; display: block; }
 .stat.bad b { color: var(--bad); }
 .stat.warn b { color: var(--warn); }
 .stat.mute b { color: var(--muted); }
-.examples { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--sp-3); }
+.examples { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-3); }
 .excard { display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-2); text-align: left; padding: var(--sp-4); font-weight: 400; background: var(--surface);
   border: 1px solid var(--line); border-radius: var(--radius); color: var(--text); min-height: 100%; }
 .excard:hover:not(:disabled) { border-color: var(--line-strong); background: var(--surface-2); }
@@ -545,3 +545,78 @@ svg.isograph, svg.netgraph { margin-left: auto; margin-right: auto; }
 .stage { padding: 8px 12px; }
 .corr > summary { color: var(--text); font-size: var(--fs-base); }
 .corr[open] > summary { margin-bottom: var(--sp-2); }
+
+/* ---------------------------------------------------------------- command palette & sandbox */
+.cmdk-trigger { font-size: var(--fs-xs); padding: 5px 10px; border: 1px solid var(--line-strong); background: var(--surface-2); color: var(--muted); border-radius: var(--radius-s); cursor: pointer; }
+.cmdk-trigger:hover { color: var(--text); border-color: var(--paper); }
+.cmdk-backdrop { position: fixed; inset: 0; background: rgba(6, 8, 12, 0.78); display: flex; align-items: flex-start; justify-content: center; padding: 80px var(--sp-4) var(--sp-4); z-index: 60; }
+.cmdk-modal { width: 100%; max-width: 600px; background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: var(--sp-4); box-shadow: 0 24px 64px rgba(0, 0, 0, 0.55); }
+.cmdk-head { display: flex; gap: var(--sp-2); align-items: center; margin-bottom: var(--sp-3); }
+.cmdk-list { list-style: none; margin: 0; padding: 0; max-height: 340px; overflow-y: auto; display: grid; gap: 4px; }
+.cmdk-item { width: 100%; text-align: left; display: flex; justify-content: space-between; align-items: center; gap: var(--sp-2); padding: 9px 12px; border-radius: var(--radius-s); background: transparent; border: 1px solid transparent; color: var(--text); cursor: pointer; }
+.cmdk-item:hover, .cmdk-item:focus-visible { background: var(--surface-2); border-color: var(--line-strong); }
+.cmdk-kind { font-size: var(--fs-xs); color: var(--muted); font-family: var(--mono); }
+
+.sandbox-card { background: var(--surface); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: var(--sp-4); margin-top: var(--sp-4); }
+.sandbox-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--sp-3); align-items: end; margin-top: var(--sp-2); }
+.sandbox-presets { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--sp-2); }
+.preset-chip { font-size: var(--fs-xs); padding: 4px 10px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); cursor: pointer; }
+.preset-chip:hover { color: var(--text); border-color: var(--paper); }
+
+/* ---------------------------------------------------------------- interactive alignment & graft */
+.iso-bar { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: var(--sp-2); margin-bottom: var(--sp-2); }
+.iso-tabs { display: inline-flex; gap: 4px; background: var(--sunken); border: 1px solid var(--line); border-radius: var(--radius-s); padding: 2px; }
+.iso-tab { border: 0; background: transparent; color: var(--muted); padding: 4px 10px; border-radius: 6px; font-size: var(--fs-xs); cursor: pointer; }
+.iso-tab[aria-pressed="true"] { background: var(--paper); color: var(--ink); font-weight: 600; }
+.iso-status { font-size: var(--fs-xs); color: var(--muted); min-height: 18px; margin-top: 6px; }
+.isograph .iso-node { cursor: pointer; transition: opacity 120ms ease; }
+.isograph.has-focus .iso-node, .isograph.has-focus .iso-arc, .isograph.has-focus .iso-link { opacity: 0.22; }
+.isograph.has-focus .iso-node.is-hi, .isograph.has-focus .iso-arc.is-hi, .isograph.has-focus .iso-link.is-hi { opacity: 1; }
+.isograph .iso-node.is-hi rect { stroke: var(--paper); stroke-width: 2px; }
+.isograph .graft-node rect { stroke: var(--ok); stroke-dasharray: 4 2; fill: var(--surface-2); }
+.isograph .graft-node text { fill: var(--ok); }
+.isograph .graft-edge { stroke: var(--ok); stroke-width: 1.8; stroke-dasharray: 5 3; fill: none; }
+.graft-note { font-size: var(--fs-xs); color: var(--ok); margin: 4px 0 8px; }
+
+/* ---------------------------------------------------------------- 3d structural DNA atlas */
+.atlas-toolbar { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; justify-content: space-between; margin-bottom: var(--sp-3); }
+.atlas-controls { display: flex; flex-wrap: wrap; gap: var(--sp-2); align-items: center; }
+.atlas-layout { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(290px, 1fr); gap: var(--sp-4); align-items: start; }
+.atlas-stage-wrap { background: var(--sunken); border: 1px solid var(--line-strong); border-radius: var(--radius); padding: var(--sp-3); }
+.atlas-stage { width: 100%; height: auto; display: block; cursor: grab; user-select: none; touch-action: none; }
+.atlas-stage:active { cursor: grabbing; }
+.atlas-axis { stroke: var(--line-strong); stroke-width: 1.2; stroke-dasharray: 4 3; }
+.atlas-axis-lbl { fill: var(--muted); font-size: 11px; font-family: var(--mono); }
+.atlas-link { stroke: var(--paper); stroke-width: 1.4; stroke-dasharray: 5 3; stroke-opacity: 0.72; }
+.atlas-dot { cursor: pointer; transition: opacity 120ms ease; }
+.atlas-dot circle { fill: var(--dc); stroke: var(--bg); stroke-width: 1.2; }
+.atlas-dot.selected circle { stroke: var(--paper); stroke-width: 2.5; }
+.atlas-dot.dimmed { opacity: 0.14; }
+.atlas-active polygon { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.atlas-active text { fill: var(--paper); font-size: 11px; font-weight: 600; }
+.atlas-inspector { position: sticky; top: var(--sp-4); }
+.atlas-legend { display: flex; flex-wrap: wrap; gap: 6px; margin-top: var(--sp-3); }
+.atlas-dchip { display: inline-flex; align-items: center; gap: 5px; font-size: var(--fs-xs); padding: 3px 8px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--line); color: var(--muted); cursor: pointer; }
+.atlas-dchip .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--dc); display: inline-block; }
+.atlas-dchip[aria-pressed="true"] { border-color: var(--paper); color: var(--text); }
+
+/* ---------------------------------------------------------------- trajectories & what-if sandbox */
+.traj-box { background: var(--sunken); border: 1px solid var(--line); border-radius: var(--radius-s); padding: var(--sp-3); margin-top: var(--sp-3); }
+.traj-svg { width: 100%; max-width: 560px; height: auto; display: block; }
+.traj-grid { stroke: var(--line); stroke-width: 1; }
+.traj-tick { fill: var(--muted); font-size: 10px; font-family: var(--mono); }
+.traj-base { fill: none; stroke: var(--bad); stroke-width: 2; stroke-dasharray: 5 3; }
+.traj-prop { fill: none; stroke: var(--ok); stroke-width: 2.5; }
+.traj-ref { stroke: var(--warn); stroke-width: 1.3; stroke-dasharray: 3 3; }
+.traj-legend { display: flex; flex-wrap: wrap; gap: var(--sp-3); font-size: var(--fs-xs); color: var(--muted); margin-top: 6px; }
+.whatif-box { background: var(--surface-2); border: 1px solid var(--line-strong); border-radius: var(--radius-s); padding: var(--sp-3); margin-top: var(--sp-3); }
+.whatif-sliders { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: var(--sp-3); margin: var(--sp-2) 0; }
+.slider-row { display: grid; gap: 4px; }
+.slider-row label { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--muted); gap: 6px; }
+.slider-row input[type="range"] { width: 100%; accent-color: var(--paper); }
+.whatif-readout { padding: 8px 10px; border-radius: var(--radius-s); background: var(--sunken); border: 1px solid var(--line); font-family: var(--mono); font-size: var(--fs-s); }
+
+@media (max-width: 860px) {
+  .atlas-layout, .sandbox-row { grid-template-columns: 1fr; }
+  .atlas-inspector { position: static; }
+}

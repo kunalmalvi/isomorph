@@ -6,7 +6,7 @@ from .base import CompletionRequest, HttpProvider, ProviderSchemaError
 
 class GeminiProvider(HttpProvider):
     name = "gemini"
-    default_model = "gemini-1.5-flash"
+    default_model = "gemini-2.5-flash"
 
     def url(self) -> str:
         return f"https://generativelanguage.googleapis.com/v1beta/models/{self.model}:generateContent"

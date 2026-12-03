@@ -1,15 +1,15 @@
 # Hypothesis and Validation: Tasks
 
-- [ ] T1. Implement: Hypothesis with statement, prediction, falsifier, provenance
-- [ ] T2. Implement: Experiment configuration and seeded runs
-- [ ] T3. Implement: Result records with metrics and seed
-- [ ] T4. Implement: Validation record states: untested, supported, refuted, inconclusive
-- [ ] T5. Test: Seed reproducibility
-- [ ] T6. Test: Falsifier presence
-- [ ] T7. Test: Caveat labelling
-- [ ] T8. Test: Result state transitions
-- [ ] T9. Handle edge cases listed in design.md
-- [ ] T10. Update docs and record verification status
+- [x] T1. Implement: Hypothesis with statement, prediction, falsifier, provenance
+- [x] T2. Implement: Experiment configuration and seeded runs
+- [x] T3. Implement: Result records with metrics and seed
+- [x] T4. Implement: Validation record states: untested, supported, refuted, inconclusive
+- [x] T5. Test: Seed reproducibility
+- [x] T6. Test: Falsifier presence
+- [x] T7. Test: Caveat labelling
+- [x] T8. Test: Result state transitions
+- [x] T9. Handle edge cases listed in design.md
+- [x] T10. Update docs and record verification status
 
 ## Status (phase 2)
 - T1-T8 done (hypothesis_engine, validation_engine, experiments/), plus server side decisions and notes in phase 2.

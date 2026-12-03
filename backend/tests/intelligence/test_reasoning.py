@@ -93,7 +93,8 @@ def test_experiments_are_reproducible_and_record_metadata():
     assert a.metrics != c.metrics and a.config_hash != c.config_hash
     assert a.seed == 7 and a.code_version and "Simulation" in a.limitations or "simulation" in a.limitations.lower()
     for k in available_kinds():
-        assert k in {"load_distribution", "network_flow", "resource_allocation", "queueing", "feedback_regulation",
+        assert k in {"load_distribution", "network_flow", "resource_allocation", "resource_allocation_fitted",
+                     "queueing", "queue_service", "feedback_regulation",
                      "damped_oscillator", "strip_rolling_model", "strip_rolling_passes", "strip_rolling_gauge",
                      "flow_network_service", "buffer_store", "feedback_control", "newton_cooling"}
 

@@ -99,6 +99,8 @@ SYNONYMS: Dict[str, str] = {
     "depot": "warehouse", "pantry": "warehouse", "sunlight": "sun", "gasoline": "fuel", "petrol": "fuel", "diesel": "fuel",
     "electricity": "energy", "liquid": "fluid", "goods": "product", "cargo": "product",
     "parcel": "product", "viscosity": "drag",
+    "connection pool": "cache", "thread pool": "cache", "database": "cache",
+    "load balancer": "regulator", "rate limiter": "regulator", "circuit breaker": "switch", "gateway": "junction",
 }
 
 # General everyday and organisational nouns grouped by the role such a thing usually plays in a flow, stock or control
@@ -174,6 +176,11 @@ VERB_CUES: Dict[str, Tuple[str, bool]] = {
     "serve": ("flows_to", False), "earn": ("produces", False), "accrue": ("produces", False),
     "spend": ("consumes", False), "eat": ("consumes", False),
     "admit": ("controls", False), "refill": ("flows_to", False),
+    "lengthen": ("activates", False), "escalate": ("activates", False),
+    "overload": ("inhibits", False), "exhaust": ("inhibits", False), "starve": ("inhibits", False),
+    "clog": ("inhibits", False),
+    "throttle": ("constrains", False), "isolate": ("constrains", False),
+    "assess": ("observed_by", True), "queue": ("flows_to", False),
 }
 DETERMINERS = {"the", "a", "an", "each", "every", "this", "that", "its", "their", "our", "my"}
 NP_STOP = {"is", "are", "was", "were", "be", "been", "must", "should", "can", "may", "will", "would", "not", "no", "to",
@@ -344,6 +351,9 @@ CONTEXT_ROLES: Dict[str, Tuple[Optional[str], Optional[str]]] = {
     "assemble": ("transformer", "medium"), "refine": ("transformer", "medium"), "process": ("transformer", "medium"),
     "prepare": ("transformer", "medium"),
     "send": (None, "medium"), "receive": (None, "medium"), "ship": (None, "medium"), "forward": (None, "medium"),
+    "lengthen": ("actuator", None), "overload": ("load", None), "exhaust": ("load", None),
+    "assess": ("sensor", None), "throttle": ("regulator", None),
+    "isolate": ("regulator", None), "queue": ("medium", None),
 }
 # verbs whose object is the thing moved or made ('carries pollen', 'produces milk'), added next to the subject roles
 for _verb in ("produce", "generate", "create", "consume", "carry", "deliver", "transport", "supply", "hold"):
@@ -590,10 +600,17 @@ def _lexicon_modifier(tokens, j, found, head) -> bool:
     return any(x is not head and x["start_tok"] == j and x["end_tok"] == j and x["role"] is not None for x in found)
 
 
+_COMPARATIVES_BEFORE_THAN = frozenset("faster slower quicker earlier sooner longer shorter".split())
+_CLAUSE_SPLIT_WORDS = frozenset("because since although though whereas while when whenever if unless until than which".split())
+_QUEUE_VERB_PREPS = frozenset("behind at in up before on for".split())
+
+
 def _plain_word(tokens, j, taken) -> bool:
     if j < 0 or j >= len(tokens) or j in taken:
         return False
     w = tokens[j][0].lower()
+    if w in _COMPARATIVES_BEFORE_THAN and j + 1 < len(tokens) and tokens[j + 1][0].lower() == "than":
+        return False
     return not (w in NP_STOP or w in DETERMINERS or w in QUANTITIES or _verb_stem(w) is not None or w in LEXICON
                 or w.endswith(("ing", "ly", "ed")) or _plural_looking(w) or len(w) < 3)
 
@@ -682,7 +699,7 @@ def _add_unknown_nouns(tokens, found):
                     j += 1
                     continue
                 if j in taken or w in NP_STOP or w in DETERMINERS or w in QUANTITIES or _verb_stem(w) is not None \
-                        or w.endswith("ly"):
+                        or w.endswith("ly") or (w in _COMPARATIVES_BEFORE_THAN and j + 1 < len(tokens) and tokens[j + 1][0].lower() == "than"):
                     break
                 if w.endswith("ing") and not (j + 1 < len(tokens) and _plain_word(tokens, j + 1, taken)):
                     break  # an -ing form is kept only as a modifier of a following noun ('the cooling jacket')
@@ -757,8 +774,11 @@ def _add_bare_plurals(tokens, found) -> None:
         if j in taken or not _plural_looking(w) or w in NP_STOP or w in QUANTITIES or w.endswith(("ing", "ly", "ed")) \
                 or _verb_stem(w) is not None or _verb_like(w) or _participle(w):
             continue
-        opens = j == 0 and j + 1 < len(tokens) and _joined(tokens, j + 1) and (
-            _verb_like(tokens[j + 1][0]) or _verb_stem(tokens[j + 1][0], CONTEXT_ROLES) is not None)
+        after_because = j > 0 and tokens[j - 1][0].lower() in ("because", "since")
+        opens = (j == 0 and j + 1 < len(tokens) and _joined(tokens, j + 1) and (
+            _verb_like(tokens[j + 1][0]) or _verb_stem(tokens[j + 1][0], CONTEXT_ROLES) is not None)) or (
+            after_because and j + 1 < len(tokens) and _joined(tokens, j + 1) and _verb_stem(tokens[j + 1][0]) is not None
+        )
         after_verb = j > 0 and (j - 1) not in taken and not tokens[j - 1][0].lower().endswith("ing") and (_verb_stem(tokens[j - 1][0]) is not None
                                 or _verb_stem(tokens[j - 1][0], CONTEXT_ROLES) is not None) and _joined(tokens, j) \
             and (j + 1 >= len(tokens) or not _plain_word(tokens, j + 1, taken) or not _joined(tokens, j + 1))
@@ -1143,14 +1163,17 @@ def _perceive_text(text: str, title: str = "") -> PerceptionResult:
         toks = _tokenize(sent, base)
         ents = _entities_in(toks)
         real = [x for x in ents if not x.get("drop")]
-        # a lexicon noun that is also a verb cue between two entities is a verb ("feeds", "supplies")
+        # a lexicon noun that is also a verb cue between two entities is a verb ("feeds", "supplies", "requests queue behind")
         keep = []
         for e in ents:
             single = e["start_tok"] == e["end_tok"]
             nxt = toks[e["end_tok"] + 1][0].lower() if e["end_tok"] + 1 < len(toks) else ""
             object_after = any(x["start_tok"] > e["end_tok"] for x in real) or nxt in NP_STARTERS or nxt in lexical.PRONOUNS
+            prev_w = toks[e["start_tok"] - 1][0].lower() if e["start_tok"] > 0 else ""
+            bare_queue_verb = (toks[e["start_tok"]][0].lower() == "queue" and prev_w not in NP_STARTERS
+                               and nxt in _QUEUE_VERB_PREPS)
             if single and e["role"] is not None and _verb_stem(toks[e["start_tok"]][0]) is not None and any(x["end_tok"] < e["start_tok"] for x in real) \
-                    and object_after and toks[e["start_tok"]][0].lower().endswith(("s", "ed")):
+                    and object_after and (toks[e["start_tok"]][0].lower().endswith(("s", "ed")) or bare_queue_verb):
                 res.entity_decisions.append({"candidate": text[e["start"]:e["end"]], "span": [e["start"], e["end"]],
                                              "action": "dropped", "rule": "verb_use", "into": None,
                                              "reason": f"'{toks[e['start_tok']][0]}' is used as a verb between two elements"})
@@ -1219,27 +1242,45 @@ def _perceive_text(text: str, title: str = "") -> PerceptionResult:
                 else:
                     res.unknowns.append(f"role of '{key}' is unknown (word not in lexicon)")
                     res.clarification_questions.append(f"What function does '{key}' serve (supply, storage, control, sensing, load, ...)?")
-        # relation cues
+        # relation cues (clause-scoped so verbs never jump across 'because', 'when', 'while', etc.)
         cues = []
         inside = {k for e in ents if e["start_tok"] < e["end_tok"] for k in range(e["start_tok"], e["end_tok"] + 1)}
         for i, t in enumerate(toks):
             stem = _verb_stem(t[0])
             if stem is not None and i not in inside:  # 'control' in 'the control room' is part of a name
                 cues.append((i, stem))
+        splits = [k for k, t in enumerate(toks) if t[0].lower() in _CLAUSE_SPLIT_WORDS]
+        for k, t in enumerate(toks):
+            if k > 0 and t[3] and any(ci < k for ci, _ in cues) and any(ci >= k for ci, _ in cues):
+                splits.append(k)
+        splits = sorted(set(splits))
         used_cue = _change_edges(g, toks, ents, sent)
         for n_cue, (ci, stem) in enumerate(cues):
-            seg_end = cues[n_cue + 1][0] if n_cue + 1 < len(cues) else len(toks)
+            c_start = max([0] + [sp for sp in splits if sp <= ci])
+            c_end = min([len(toks)] + [sp for sp in splits if sp > ci])
+            seg_end = min(c_end, cues[n_cue + 1][0]) if n_cue + 1 < len(cues) else c_end
             if VERB_CUES[stem] == ("flows_to", False) and _path_edges(g, toks, ents, ci, seg_end, sent):
                 used_cue = True
                 continue
-            subj = [e for e in ents if e["end_tok"] < ci]
-            obj = [e for e in ents if e["start_tok"] > ci]
+            subj = [e for e in ents if c_start <= e["end_tok"] < ci]
+            if not subj and c_start < len(toks) and toks[c_start][0].lower() == "which":
+                subj = [e for e in ents if e["end_tok"] < c_start][-1:]
+            obj = [e for e in ents if ci < e["start_tok"] < c_end]
+            rel, rev = VERB_CUES[stem]
+            if subj and not obj and c_end < len(toks) and toks[c_end][0].lower() == "because" and rel in ("inhibits", "activates"):
+                next_end = min([len(toks)] + [sp for sp in splits if sp > c_end])
+                cause_ents = [e for e in ents if c_end < e["start_tok"] < next_end]
+                if cause_ents:
+                    a, b = cause_ents[-1]["nid"], subj[-1]["nid"]
+                    if a != b and not any(e.source == a and e.target == b and e.relation == rel for e in g.edges):
+                        g.add_edge(a, b, rel, 1.0, Provenance.USER, span=sent, confidence=0.5)
+                    used_cue = True
+                continue
             if not subj or not obj:
                 continue
             s_e, o_e = subj[-1], obj[0]
             if s_e["nid"] == o_e["nid"]:
                 continue
-            rel, rev = VERB_CUES[stem]
             if stem == "reduce" and groups[s_e["gid"]]["role"] == "transformer":
                 rel = "converts"
             a, b = s_e["nid"], o_e["nid"]

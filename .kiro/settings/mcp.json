@@ -1,0 +1,21 @@
+{
+  "mcpServers": {
+    "isomorph": {
+      "command": "python",
+      "args": [
+        "-u",
+        "./isomorph",
+        "mcp"
+      ],
+      "env": {
+        "PYTHONUNBUFFERED": "1"
+      },
+      "disabled": false,
+      "autoApprove": [
+        "list_models",
+        "get_system_dna",
+        "search_analogs"
+      ]
+    }
+  }
+}

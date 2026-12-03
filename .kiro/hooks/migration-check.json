@@ -1,16 +1,16 @@
 {
-  "name": "migration-check",
-  "version": "1.0.0",
-  "description": "Check that every model change has a reversible Alembic migration and that docs/database-design",
-  "when": {
-    "type": "fileEdited",
-    "patterns": [
-      "backend/database/**/*.py",
-      "docs/database-design.md"
-    ]
-  },
-  "then": {
-    "type": "askAgent",
-    "prompt": "Check that every model change has a reversible Alembic migration and that docs/database-design.md lists the table."
-  }
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "migration-check",
+      "description": "Verify database model changes have reversible Alembic migrations and design doc entries",
+      "enabled": true,
+      "trigger": "PostFileSave",
+      "matcher": "(backend/database/.*\\.py|docs/database-design\\.md)$",
+      "action": {
+        "type": "agent",
+        "prompt": "Check that every model change has a reversible Alembic migration under backend/migrations/versions/ and that docs/database-design.md lists the table."
+      }
+    }
+  ]
 }

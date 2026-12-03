@@ -6,6 +6,7 @@ the same random numbers in the same order, so a baseline and a proposed run with
 """
 from __future__ import annotations
 
+import heapq
 import math
 import random
 from collections import deque
@@ -397,3 +398,164 @@ def _newton_cooling(params: dict, seed: int) -> Dict[str, Any]:
     return {"time_to_target": t_hit if t_hit is not None else (len(curve) - 1) * dt,
             "reached_target": 1.0 if t_hit is not None else 0.0,
             "final_temp": curve[-1], "total_rate": rate}
+
+
+# ------------------------------------------------------------------ queue service with retry amplification
+def simulate_queue_service(params: dict, seed: int, with_trace: bool = False) -> Dict[str, Any]:
+    """Discrete-event M/M/c/K queue with timeout-driven retry amplification and optional admission shedding.
+
+    Both arms use common random numbers for external arrivals, service work and per-attempt retry coin flips.
+    """
+    rng = random.Random(seed)
+    arm = params["arm"]
+    if arm not in ("baseline", "proposed"):
+        raise ValueError("arm must be baseline or proposed")
+    mode = params.get("mode", "shed")
+    lam = float(params["arrival_rate"])
+    mu = float(params["service_rate"])
+    c_base = int(round(params["servers"]))
+    c_add = int(round(params.get("added_servers", 0))) if (arm == "proposed" and mode == "scale") else 0
+    c = c_base + c_add
+    cap = int(round(params["queue_capacity"]))
+    p_retry = float(params["retry_probability"])
+    timeout = float(params["timeout_threshold"])
+    shed_cap = int(round(params["shed_threshold"])) if mode == "shed" else cap
+    limit = min(cap, shed_cap) if (arm == "proposed" and mode == "shed") else cap
+    n_jobs = int(round(params.get("jobs", 600)))
+    max_retries = 3
+    if c < 1 or cap < 1 or lam <= 0 or mu <= 0 or timeout <= 0:
+        raise ValueError("invalid queue_service parameters")
+
+    # Pre-generate common random streams so baseline and proposed see identical external demand
+    t_acc = 0.0
+    ext = []
+    retry_draws = []
+    for _ in range(n_jobs):
+        t_acc += rng.expovariate(lam)
+        ext.append((t_acc, rng.expovariate(1.0)))
+        retry_draws.append([(rng.random(), rng.random()) for _ in range(max_retries)])
+
+    events: List[Tuple[float, int, int, int, float]] = []
+    seq = 0
+    for idx, (arr, work) in enumerate(ext):
+        heapq.heappush(events, (arr, seq, idx, 0, work))
+        seq += 1
+
+    free_at = [0.0] * c
+    active_ends: List[float] = []
+    latencies: List[float] = []
+    samples_t: List[Tuple[float, float, int]] = []
+    goodput_ids = set()
+    shed_attempts = timeout_attempts = total_attempts = 0
+    busy = 0.0
+    backoff_unit = max(0.05, 0.25 * timeout)
+
+    while events:
+        t, _, jid, attempt, work_u = heapq.heappop(events)
+        total_attempts += 1
+        while active_ends and active_ends[0] <= t:
+            heapq.heappop(active_ends)
+        if len(active_ends) >= limit:
+            shed_attempts += 1
+            if attempt < max_retries:
+                u_r, u_b = retry_draws[jid][attempt]
+                eff_p = 0.15 * p_retry if (arm == "proposed" and mode == "shed") else p_retry
+                if u_r < eff_p:
+                    delay = backoff_unit * (1.0 + u_b) if (arm == "proposed" and mode == "shed") else 0.1 * timeout * (0.5 + u_b)
+                    heapq.heappush(events, (t + delay, seq, jid, attempt + 1, work_u))
+                    seq += 1
+            if with_trace:
+                samples_t.append((t, timeout, len(active_ends)))
+            continue
+        k = min(range(c), key=lambda i: (free_at[i], i))
+        start = max(t, free_at[k])
+        svc = work_u / mu
+        finish = start + svc
+        sojourn = finish - t
+        free_at[k] = finish
+        heapq.heappush(active_ends, finish)
+        busy += svc
+        latencies.append(sojourn)
+        if with_trace:
+            samples_t.append((t, sojourn, len(active_ends)))
+        if sojourn > timeout:
+            timeout_attempts += 1
+            if attempt < max_retries:
+                u_r, u_b = retry_draws[jid][attempt]
+                if u_r < p_retry:
+                    heapq.heappush(events, (t + timeout + 0.1 * timeout * (0.5 + u_b), seq, jid, attempt + 1, work_u))
+                    seq += 1
+        else:
+            goodput_ids.add(jid)
+
+    horizon = max(free_at) if free_at else 1.0
+    lat_sorted = sorted(latencies)
+    p95 = lat_sorted[int(0.95 * (len(lat_sorted) - 1))] if lat_sorted else timeout
+    mean_lat = sum(latencies) / len(latencies) if latencies else timeout
+    out: Dict[str, Any] = {
+        "p95_latency": p95,
+        "mean_latency": mean_lat,
+        "goodput_fraction": len(goodput_ids) / n_jobs,
+        "drop_fraction": shed_attempts / max(total_attempts, 1),
+        "timeout_fraction": timeout_attempts / max(len(latencies), 1),
+        "retry_amplification": total_attempts / n_jobs,
+        "utilization": min(1.0, busy / (c * horizon)) if horizon > 0 else 0.0,
+    }
+    if with_trace:
+        out["_trace"] = samples_t
+    return out
+
+
+@runner("queue_service",
+        "Discrete-event M/M/c/K queue with exponential inter-arrivals and service, timeout-driven client retries (up to 3), "
+        "and either admission load-shedding (damped fast-fail retries at 0.15x retry_probability with backoff) or added servers. "
+        "Exponential times and fixed retry rules simplify real traffic bursts and client backoff.")
+def _queue_service(params: dict, seed: int) -> Dict[str, Any]:
+    return simulate_queue_service(params, seed, with_trace=False)
+
+
+# ------------------------------------------------------------------ diminishing-returns resource allocation
+def simulate_resource_allocation(params: dict, seed: int, with_trace: bool = False) -> Dict[str, Any]:
+    """Concave utility allocation across N uses: U_i(x) = g_i * (1 - exp(-x / s_i)). Deterministic given params."""
+    arm = params["arm"]
+    if arm not in ("baseline", "proposed"):
+        raise ValueError("arm must be baseline or proposed")
+    budget = float(params["budget"])
+    n = int(round(params["num_uses"]))
+    g0 = float(params["top_marginal_gain"])
+    r = float(params["decay_ratio"])
+    s0 = float(params["saturation_scale"])
+    if n < 2 or budget <= 0 or g0 <= 0 or s0 <= 0 or not (0.05 <= r <= 0.99):
+        raise ValueError("invalid resource_allocation parameters")
+    gains = [g0 * (r ** i) for i in range(n)]
+    scales = [s0 * (1.0 + 0.15 * i) for i in range(n)]
+    util = lambda i, x: gains[i] * (1.0 - math.exp(-x / scales[i]))
+    if arm == "baseline":
+        alloc = [budget / n] * n
+    else:
+        steps = 1000
+        step = budget / steps
+        alloc = [0.0] * n
+        for _ in range(steps):
+            best_i = max(range(n), key=lambda k: (util(k, alloc[k] + step) - util(k, alloc[k]), -k))
+            alloc[best_i] += step
+    utilities = [util(i, alloc[i]) for i in range(n)]
+    total = sum(utilities)
+    max_possible = sum(gains)
+    out: Dict[str, Any] = {
+        "total_utility": total,
+        "efficiency_ratio": total / max_possible if max_possible > 0 else 0.0,
+        "top_use_share": max(alloc) / budget if budget > 0 else 0.0,
+    }
+    if with_trace:
+        out["_alloc"] = alloc
+        out["_utilities"] = utilities
+    return out
+
+
+@runner("resource_allocation_fitted",
+        "Deterministic concave diminishing-returns allocation across N competing uses: U_i(x) = g_i * (1 - exp(-x / s_i)) "
+        "with geometrically decaying gains g_i = top_marginal_gain * decay_ratio^i. Equal split versus greedy marginal "
+        "allocation. Real benefit curves may interact or have discrete steps.")
+def _resource_allocation_fitted(params: dict, seed: int) -> Dict[str, Any]:
+    return simulate_resource_allocation(params, seed, with_trace=False)

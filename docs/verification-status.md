@@ -652,3 +652,23 @@ What was and was not checked:
 - Coffee model: `tests/intelligence/test_coffee_cooling.py` compares the RK4 curve and the time to target with the exact solution `ambient + (initial - ambient) exp(-k t)`, checks monotonicity in the rate, the never-reached case, input validation, that the validation reports the trade-off, and that an arm with no added loss is not "supported". The inputs are illustrative, not measurements, and the model has not been compared with a real cooling curve.
 - The coffee example is covered by the stdlib-server API tests (`test_phase12_api.py`, including app-and-script agreement), which ran and passed in the suite above. `scripts/ui_smoke.mjs` and `app.js` were updated to list the example; the browser smoke script was not run in this session.
 - The milk example's top cross-domain match changed (Heat conduction 34.1 to Chromatography column separation 35.1) because "milk" now has a role; its fitted validation is unchanged.
+
+## Phase 16: Queue and allocation models, Jacobi 3D Atlas, What-If sandbox, MCP server, and live Pyodide portal
+### What changed
+- Fitted simulation models expanded from 5 to 7 families (`queue_service` discrete-event M/M/c/K queue with timeout retry amplification and admission shedding/scaling using CRN, plus `resource_allocation` concave diminishing-returns allocation across N uses), along with computed curve generator `backend/experiments/trajectories.py` (`trajectory_for`) and worked example `data/demo/checkout_queue_problem.json`.
+- Pure-Python Jacobi eigendecomposition PCA projection (`backend/isomorph_app/atlas.py`, `GET /api/v1/atlas`) projects all 111 curated systems and any active discovery run into shared 3D structural DNA coordinates.
+- Stateless interactive What-If API (`backend/experiments/whatif.py`, `POST /api/v1/simulate`), enriched `/api/v1/settings` provider inventory, and updated Gemini default model (`gemini-2.5-flash`).
+- Bundled UI (`backend/isomorph_app/static/`) upgraded with interactive 3D DNA Atlas (`#/atlas`), Side-by-Side Mapping and Structural Transplant (Graft) modes with hover/focus highlighting, SVG simulation trajectory curves, bounded What-If sliders, Home instant problem lab, provider selector, and `Ctrl+K` command palette while preserving zero CDNs, strict CSP, and >= 4.5:1 WCAG AA contrast.
+- Zero-dependency stdio MCP server (`backend/isomorph_app/mcp_server.py`, `./isomorph mcp`), `.kiro/settings/mcp.json`, `.kiro/hooks/*.json` (`v1` schema), `.kiro/agents/*.json`, `.kiro/specs/interactive-lab-and-mcp/`, and live Pyodide WebAssembly browser demo (`scripts/build_demo_page.py`, `docs/demo/`).
+- Windows parity fixes: `.gitattributes` LF rule for `data/benchmark_problems/*` (SHA-256 lock) and `SIGBREAK` / `CTRL_BREAK_EVENT` handling in CLI shutdown tests.
+
+### Measured
+- `cd backend && python -m pytest tests -q -rs`: 662 passed, 3 skipped (optional SQLAlchemy/FastAPI/Alembic only).
+- `node backend/tests/platform/ui_helpers.test.mjs`: 27 passed, 80 text/background pairs >= 4.5:1 (lowest 6.72:1; ink on paper 15.85:1).
+- `python scripts/bench_all.py --check`: all 25 regression floors passed (`heldout_retrieval.ndcg_at_10=0.8349`, `heldout_perception.role_accuracy=0.5481`, `detection_recall=0.9712`, `match_probe_dev.mrr=0.4574`); frozen report-only `validation_probe` improved to `hit_at_1=0.1739`, `hit_at_3=0.3043`, `mrr=0.2821`.
+- `python scripts/validate_seed_data.py`: `111` systems (`31` mechanisms), seed data OK.
+- `python scripts/build_demo_page.py --check`: `docs/demo/index.html` and `docs/demo/isomorph_engine.zip` deterministic build matches.
+- Headless Chrome (`scripts/ui_smoke.mjs`): `ui smoke passed` across desktop/tablet/mobile viewports, all 6 worked examples, Atlas 3D, Transplant toggle, Trajectory SVGs, What-If sliders, and Command Palette with zero console or CSP errors.
+
+### UNVERIFIED
+- Live external LLM provider network calls (OpenAI, Gemini, Anthropic), Kiro desktop IDE binary hook execution (verified as JSON only), Pyodide remote CDN fetch from GitHub Pages in offline environment, and optional FastAPI/SQLAlchemy/Docker deployment stack.

@@ -162,8 +162,9 @@ def test_real_server_process_holds_and_releases_lock(tmp_path):
     import signal
     home = tmp_path / "home"
     env = dict(os.environ, ISOMORPH_HOME=str(home), PYTHONUNBUFFERED="1")
+    kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if sys.platform == "win32" else {}
     p = subprocess.Popen([sys.executable, "-m", "isomorph_app", "serve", "--no-browser", "--port", "0"], cwd=BACKEND, env=env,
-                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **kw)
     try:
         assert re.search(r"http://\S+", p.stdout.readline())
         import time
@@ -179,6 +180,6 @@ def test_real_server_process_holds_and_releases_lock(tmp_path):
                            capture_output=True, text=True, timeout=30)
         assert r.returncode == 1 and "already using" in r.stderr
     finally:
-        p.send_signal(signal.SIGINT)
+        p.send_signal(signal.CTRL_BREAK_EVENT if sys.platform == "win32" else signal.SIGINT)
         p.communicate(timeout=20)
     assert not (home / cli.LOCK_NAME).exists()

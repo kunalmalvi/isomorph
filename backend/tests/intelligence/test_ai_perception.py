@@ -217,7 +217,7 @@ def test_results_record_provider_model_date_tokens_and_hashes(tmp_path):
     assert all(p["ai_output"] and p["status"] == "ok" for p in r["per_problem"])
     path = harness.write_results(r, str(tmp_path / "sub" / "r.json"))
     assert json.load(open(path)) == json.loads(json.dumps(r))
-    assert harness.default_results_path(r, "/x").startswith("/x/data/benchmark_problems/ai_perception_results/")
+    assert harness.default_results_path(r, "/x").replace("\\", "/").startswith("/x/data/benchmark_problems/ai_perception_results/")
 
 
 def test_failed_problems_are_excluded_not_invented():

@@ -230,6 +230,7 @@ export function parseRoute(hash) {
   const parts = String(hash || "").replace(/^#\/?/, "").split("/").filter(Boolean).map(decodeURIComponent);
   if (!parts.length) return { name: "home" };
   if (parts[0] === "new") return { name: "new" };
+  if (parts[0] === "atlas") return { name: "atlas", runId: parts[1] || null };
   if (parts[0] === "knowledge") return { name: "knowledge", id: parts[1] || null };
   if (parts[0] === "settings") return { name: "settings" };
   if (parts[0] === "learning") return { name: "learning" };
@@ -694,3 +695,227 @@ export const STAGE_SHORT = {
   perception: "Read", structural_extraction: "Structure", structural_dna: "DNA", cross_domain_search: "Search",
   structural_matching: "Match", mechanism_mapping: "Map", transformation: "Transfer", hypothesis_generation: "Hypothesise", validation: "Validate",
 };
+
+/** 3D Euler rotation + perspective projection for the Structural DNA Atlas. */
+export function project3d(xyz, yaw = 0.55, pitch = 0.35, zoom = 1.0, width = 840, height = 520) {
+  const [x0, y0, z0] = [Number(xyz[0]) || 0, Number(xyz[1]) || 0, Number(xyz[2]) || 0];
+  const cy = Math.cos(yaw), sy = Math.sin(yaw);
+  const cp = Math.cos(pitch), sp = Math.sin(pitch);
+  const x1 = cy * x0 + sy * z0;
+  const z1 = -sy * x0 + cy * z0;
+  const y2 = cp * y0 - sp * z1;
+  const z2 = sp * y0 + cp * z1;
+  const fov = 9.0;
+  const scale = (fov / Math.max(1.2, fov - z2)) * Math.max(0.35, zoom);
+  const pxScale = Math.min(width, height) * 0.095;
+  return {
+    sx: width * 0.5 + x1 * scale * pxScale,
+    sy: height * 0.5 - y2 * scale * pxScale,
+    z: z2,
+    scale,
+  };
+}
+
+/** Filter Atlas 3D items by domain id and free-text query. */
+export function filterAtlasItems(items, domain = "", query = "") {
+  const q = String(query || "").trim().toLowerCase();
+  const d = String(domain || "").trim();
+  return (items || []).filter((item) => {
+    if (d && item.domain !== d) return false;
+    if (!q) return true;
+    const hay = [item.name, item.domain, item.summary, ...(item.dynamics || []), ...(item.behaviours || [])].join(" ").toLowerCase();
+    return hay.includes(q);
+  });
+}
+
+/** Build a Structural Transplant plan: find unmapped analog mechanism nodes connected to mapped anchors and graft them. */
+export function buildTransplantPlan(problem, analog, mapping) {
+  const mp = mapping || {};
+  const pNodes = Object.fromEntries((problem.nodes || []).map((n) => [n.id, n]));
+  const aNodes = Object.fromEntries((analog.nodes || []).map((n) => [n.id, n]));
+  const p2a = {}, a2p = {};
+  for (const [s, t] of mp.node_pairs || []) {
+    if (pNodes[s] && aNodes[t] && !(s in p2a) && !(t in a2p)) {
+      p2a[s] = t;
+      a2p[t] = s;
+    }
+  }
+  const preservedTargets = new Set((mp.edge_pairs || []).filter((e) => e.status === "preserved").map((e) => e.target_edge));
+  const mechOrder = { controller: 0, regulator: 1, switch: 2, sensor: 3, buffer: 4, actuator: 5 };
+  const candidateAnchors = {};
+  for (const e of analog.edges || []) {
+    const sMapped = e.source in a2p, tMapped = e.target in a2p;
+    if (sMapped && !tMapped && aNodes[e.target]) {
+      (candidateAnchors[e.target] = candidateAnchors[e.target] || []).push(a2p[e.source]);
+    } else if (!sMapped && tMapped && aNodes[e.source]) {
+      (candidateAnchors[e.source] = candidateAnchors[e.source] || []).push(a2p[e.target]);
+    }
+  }
+  const graftIds = Object.keys(candidateAnchors).sort((a, b) => {
+    const ra = mechOrder[aNodes[a].role] ?? 9, rb = mechOrder[aNodes[b].role] ?? 9;
+    return ra !== rb ? ra - rb : a.localeCompare(b);
+  }).slice(0, 5);
+  const graftSet = new Set(graftIds);
+  const graftedNodes = graftIds.map((aid) => ({
+    id: "graft:" + aid,
+    analogId: aid,
+    label: aNodes[aid].label,
+    role: aNodes[aid].role,
+    anchorId: candidateAnchors[aid][0],
+    grafted: true,
+  }));
+  const graftedEdges = [];
+  for (const e of analog.edges || []) {
+    if (preservedTargets.has(e.id)) continue;
+    const sOk = (e.source in a2p) || graftSet.has(e.source);
+    const tOk = (e.target in a2p) || graftSet.has(e.target);
+    if (!sOk || !tOk) continue;
+    const isDirectAnchorBridge = (e.source in a2p) && (e.target in a2p);
+    if (!graftSet.has(e.source) && !graftSet.has(e.target) && !isDirectAnchorBridge) continue;
+    const src = (e.source in a2p) ? a2p[e.source] : ("graft:" + e.source);
+    const dst = (e.target in a2p) ? a2p[e.target] : ("graft:" + e.target);
+    if (src === dst) continue;
+    graftedEdges.push({
+      id: "graft-e:" + e.id,
+      source: src,
+      target: dst,
+      relation: e.relation || "couples_to",
+      grafted: true,
+      reanchored: isDirectAnchorBridge,
+    });
+  }
+  return { graftedNodes, graftedEdges, mappedAnchors: p2a, totalAdded: graftedNodes.length + graftedEdges.length };
+}
+
+/** Deterministic SVG geometry for Structural Transplant mode. */
+export function layoutTransplant(problem, analog, mapping, opts = {}) {
+  const width = opts.width || 660, rowH = opts.rowH || 34, pill = opts.pill || 185, pad = 16;
+  const plan = buildTransplantPlan(problem, analog, mapping);
+  const baseNodes = walkOrder(problem).map((id) => (problem.nodes || []).find((n) => n.id === id)).filter(Boolean);
+  const leftX = pad + 72, rightX = width - pad - pill - 48;
+  const rows = [];
+  const pos = {};
+  let r = 0;
+  for (const pn of baseNodes) {
+    const y = pad + r * rowH + rowH / 2;
+    rows.push({ id: pn.id, label: pn.label, role: pn.role, side: "P", x: leftX, y, w: pill, mapped: pn.id in plan.mappedAnchors, grafted: false });
+    pos[pn.id] = { x: leftX, y, w: pill, side: "P" };
+    const attached = plan.graftedNodes.filter((g) => g.anchorId === pn.id);
+    for (const gn of attached) {
+      const gy = y + attached.indexOf(gn) * rowH;
+      rows.push({ id: gn.id, label: gn.label, role: gn.role, side: "G", x: rightX, y: gy, w: pill, mapped: false, grafted: true, anchorId: gn.anchorId });
+      pos[gn.id] = { x: rightX, y: gy, w: pill, side: "G" };
+    }
+    r += Math.max(1, attached.length);
+  }
+  // Place any unattached grafted nodes cleanly on the right column
+  for (const gn of plan.graftedNodes) {
+    if (pos[gn.id]) continue;
+    const y = pad + r * rowH + rowH / 2;
+    rows.push({ id: gn.id, label: gn.label, role: gn.role, side: "G", x: rightX, y, w: pill, mapped: false, grafted: true, anchorId: gn.anchorId });
+    pos[gn.id] = { x: rightX, y, w: pill, side: "G" };
+    r += 1;
+  }
+  const height = Math.max(120, pad * 2 + r * rowH);
+  const arcs = [];
+  for (const e of problem.edges || []) {
+    const a = pos[e.source], b = pos[e.target];
+    if (!a || !b || e.source === e.target) continue;
+    const bulge = Math.min(64, 14 + Math.abs(a.y - b.y) * 0.25);
+    arcs.push({ id: e.id, source: e.source, target: e.target, relation: e.relation, grafted: false,
+      d: `M${a.x},${a.y} C${a.x - bulge},${a.y} ${b.x - bulge},${b.y} ${b.x},${b.y}` });
+  }
+  for (const e of plan.graftedEdges) {
+    const a = pos[e.source], b = pos[e.target];
+    if (!a || !b) continue;
+    if (a.side === b.side) {
+      const bulge = 28 + Math.abs(a.y - b.y) * 0.25;
+      const sx = a.side === "P" ? a.x + a.w : a.x + b.w;
+      arcs.push({ id: e.id, source: e.source, target: e.target, relation: e.relation, grafted: true,
+        d: `M${sx},${a.y} C${sx + bulge},${a.y} ${sx + bulge},${b.y} ${sx},${b.y}` });
+    } else {
+      const sx = a.side === "P" ? a.x + a.w : a.x;
+      const tx = b.side === "P" ? b.x + b.w : b.x;
+      const mx = (sx + tx) / 2;
+      arcs.push({ id: e.id, source: e.source, target: e.target, relation: e.relation, grafted: true,
+        d: `M${sx},${a.y} C${mx},${a.y} ${mx},${b.y} ${tx},${b.y}` });
+    }
+  }
+  return { width, height, nodes: rows, arcs, plan };
+}
+
+/** SVG polyline geometry for computed baseline-vs-proposed simulation trajectories. */
+export function layoutTrajectoryChart(traj, width = 560, height = 210) {
+  if (!traj || !Array.isArray(traj.x) || !traj.x.length) return null;
+  const pad = { l: 56, r: 20, t: 20, b: 34 };
+  const pw = width - pad.l - pad.r, ph = height - pad.t - pad.b;
+  const xs = traj.x.map(Number), yb = (traj.baseline || []).map(Number), yp = (traj.proposed || []).map(Number);
+  const allY = yb.concat(yp).concat(traj.reference && Number.isFinite(Number(traj.reference.value)) ? [Number(traj.reference.value)] : []).filter(Number.isFinite);
+  if (!allY.length) return null;
+  let yMin = Math.min(...allY), yMax = Math.max(...allY);
+  if (Math.abs(yMax - yMin) < 1e-9) { yMin -= 1; yMax += 1; }
+  const ySpan = yMax - yMin;
+  yMin -= ySpan * 0.08;
+  yMax += ySpan * 0.08;
+  const xMin = Math.min(...xs), xMax = Math.max(...xs);
+  const xSpan = Math.abs(xMax - xMin) < 1e-9 ? 1 : (xMax - xMin);
+  const sx = (v) => pad.l + ((v - xMin) / xSpan) * pw;
+  const sy = (v) => pad.t + ph - ((v - yMin) / (yMax - yMin)) * ph;
+  const toPts = (ys) => xs.map((xv, i) => sx(xv).toFixed(1) + "," + sy(ys[i] ?? 0).toFixed(1)).join(" ");
+  const yTicks = [0, 0.5, 1].map((t) => {
+    const val = yMin + t * (yMax - yMin);
+    return { y: sy(val), label: Math.abs(val) >= 100 ? val.toFixed(0) : Math.abs(val) >= 1 ? val.toFixed(2) : val.toFixed(3) };
+  });
+  const xTicks = [0, 0.5, 1].map((t) => {
+    const val = xMin + t * xSpan;
+    return { x: sx(val), label: Math.abs(val) >= 100 ? val.toFixed(0) : val.toFixed(1) };
+  });
+  return {
+    width, height, pad, pw, ph,
+    basePts: toPts(yb), propPts: toPts(yp),
+    refY: traj.reference && Number.isFinite(Number(traj.reference.value)) ? sy(Number(traj.reference.value)) : null,
+    refLabel: traj.reference ? traj.reference.label : "",
+    yTicks, xTicks,
+    lastB: { x: sx(xs[xs.length - 1]), y: sy(yb[yb.length - 1]), v: yb[yb.length - 1] },
+    lastP: { x: sx(xs[xs.length - 1]), y: sy(yp[yp.length - 1]), v: yp[yp.length - 1] },
+  };
+}
+
+/** Build bounded What-If slider specs from a fitted model definition and supplied records. */
+export function extractSliderSpecs(modelDef, records) {
+  if (!modelDef || !Array.isArray(records) || !records.length) return [];
+  const specs = Object.fromEntries((modelDef.parameters || []).map((p) => [p.name, p]));
+  const out = [];
+  for (const r of records) {
+    const sp = specs[r.name];
+    if (!sp || sp.fixed) continue;
+    const v = Number(r.nominal);
+    if (!Number.isFinite(v)) continue;
+    let lo = r.low < r.high ? Number(r.low) : (v > 0 ? v * 0.5 : v - 1);
+    let hi = r.low < r.high ? Number(r.high) : (v > 0 ? v * 1.6 : v + 1);
+    // Widen slightly for interactive exploration while strictly respecting hard model bounds
+    const span = Math.max(Math.abs(v) * 0.4, (hi - lo) * 1.5, sp.integer ? 2 : 0.2);
+    lo = Math.min(lo, v - span * 0.5);
+    hi = Math.max(hi, v + span * 0.5);
+    if (sp.min_val !== null && sp.min_val !== undefined) {
+      const m = Number(sp.min_val) + (sp.min_inc ? 0 : (sp.integer ? 1 : Math.max(1e-4, Math.abs(v) * 0.05 || 0.05)));
+      lo = Math.max(lo, m);
+    }
+    if (sp.max_val !== null && sp.max_val !== undefined) {
+      const m = Number(sp.max_val) - (sp.max_inc ? 0 : (sp.integer ? 1 : Math.max(1e-4, Math.abs(v) * 0.05 || 0.05)));
+      hi = Math.min(hi, m);
+    }
+    if (!(hi > lo)) hi = lo + (sp.integer ? 1 : Math.max(0.1, Math.abs(lo) * 0.25));
+    const step = sp.integer ? 1 : Number(((hi - lo) / 40).toPrecision(2));
+    out.push({
+      name: r.name, label: sp.label || r.name.replace(/_/g, " "),
+      unit: r.unit || sp.example_unit || "",
+      min: Number(lo.toFixed(4)), max: Number(hi.toFixed(4)),
+      step: sp.integer ? 1 : Math.max(1e-4, step),
+      value: sp.integer ? Math.round(v) : v,
+      integer: Boolean(sp.integer),
+      nominal: v,
+    });
+  }
+  return out.slice(0, 6);
+}

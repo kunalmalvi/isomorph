@@ -270,8 +270,10 @@ class Handler(BaseHTTPRequestHandler):
             return self._json(200, app.health())
         if path == "/settings" and method == "GET":
             s = app.settings
+            from ai_providers.factory import provider_status
             return self._json(200, {"version": __version__, "provider": s.ai_provider, "home": app.config.home,
                                     "auth_required": bool(app.config.token), "max_body_bytes": app.config.max_body_bytes,
+                                    "providers": provider_status(s),
                                     "knowledge": knowledge_summary(app.kb), "decisions": list(DECISIONS), "roles": list(ROLES)})
 
         if path == "/overview" and method == "GET":
@@ -462,6 +464,36 @@ class Handler(BaseHTTPRequestHandler):
                 app.require_run(rid)
                 app.annotations.delete(rid, hid)
                 return self._json(204)
+        if path == "/atlas" and method == "GET":
+            from intelligence.domain_engine import DomainRegistry
+            from .atlas import build_atlas, extract_run_payload
+            rid = q.get("run_id")
+            if rid is not None and (not isinstance(rid, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,64}", rid)):
+                raise ValidationFailed("invalid run_id")
+            run = app.require_run(rid) if rid else None
+            doms = DomainRegistry(app.kb.domains_doc, app.kb.systems)
+            return self._json(200, build_atlas(app.kb.systems, doms, extract_run_payload(run)))
+        if path == "/simulate" and method == "POST":
+            body = self._read_json()
+            ct = body.get("concept_type")
+            params = body.get("parameters")
+            seed = body.get("seed", 0)
+            seeds_count = body.get("seeds_count", 8)
+            if not isinstance(ct, str) or not ct.strip() or len(ct) > 80:
+                raise ValidationFailed("concept_type must be a non-empty string")
+            if not isinstance(params, dict):
+                raise ValidationFailed("parameters must be an object")
+            if isinstance(seed, bool) or not isinstance(seed, int):
+                raise ValidationFailed("seed must be an integer")
+            if isinstance(seeds_count, bool) or not isinstance(seeds_count, int):
+                raise ValidationFailed("seeds_count must be an integer")
+            from experiments.whatif import simulate_whatif
+            try:
+                res = simulate_whatif(ct.strip(), params, seed=seed, seeds_count=seeds_count,
+                                      hypothesis_id=str(body.get("hypothesis_id") or "whatif")[:64])
+            except ValueError as e:
+                raise ValidationFailed(str(e))
+            return self._json(200, res)
         raise NotFound("endpoint not found")
 
     def _events(self, run_id: str) -> None:

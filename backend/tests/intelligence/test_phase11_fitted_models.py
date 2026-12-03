@@ -76,9 +76,16 @@ def test_roller_parameters_fit_the_rolling_model_for_gauge_ideas():
     for ct in ("close_feedback_loop", "add_sensing", "distribute_load"):
         fit, req = select(ct, (), p)
         assert fit is not None and req["status"] == "fitted" and fit.family.id == "strip_rolling", ct
-    for ct in ("allocate_resources", "add_overload_protection"):
-        fit, req = select(ct, (), p)
-        assert fit is None and req["status"] == "no_fitted_model" and not req["covering_models"], ct
+    # phase 16: queue_service and resource_allocation cover overload protection and allocation, but roller records give them nothing they need
+    fit, req = select("add_overload_protection", (), p)
+    assert fit is None and [c["model"] for c in req["covering_models"]] == ["queue_service"]
+    assert "arrival_rate" in req["covering_models"][0]["missing"]
+    fit, req = select("allocate_resources", (), p)
+    assert fit is None and [c["model"] for c in req["covering_models"]] == ["resource_allocation"]
+    assert "budget" in req["covering_models"][0]["missing"]
+    # unknown or uncovered concept type has no covering model
+    fit, req = select("uncovered_custom_idea", (), p)
+    assert fit is None and req["status"] == "no_fitted_model" and not req["covering_models"]
     # phase 15: the Newton cooling model covers add_dissipation_path, but the roller records give it nothing it needs
     fit, req = select("add_dissipation_path", (), p)
     assert fit is None and [c["model"] for c in req["covering_models"]] == ["newton_cooling"]

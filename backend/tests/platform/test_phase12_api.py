@@ -34,8 +34,11 @@ def test_models_endpoint_describes_every_family(tmp_path):
         st, body = c.call("GET", "/api/v1/models")
         assert st == 200
         ids = {m["id"] for m in body["items"]}
-        assert ids == {"strip_rolling", "flow_network", "buffer_store", "feedback_control", "newton_cooling"}
+        assert ids == {"strip_rolling", "flow_network", "buffer_store", "feedback_control",
+                       "newton_cooling", "queue_service", "resource_allocation"}
         assert body["coverage"]["add_buffer"] == ["buffer_store"]
+        assert body["coverage"]["add_overload_protection"] == ["queue_service"]
+        assert body["coverage"]["allocate_resources"] == ["resource_allocation"]
         fc = next(m for m in body["items"] if m["id"] == "feedback_control")
         spec = {p["name"]: p for p in fc["parameters"]}
         assert spec["sample_time"]["fixed"] and spec["plant_gain"]["nonzero"] and spec["time_constant"]["unit_required"]
@@ -49,7 +52,8 @@ def test_examples_endpoint_serves_the_new_examples_with_their_labels(tmp_path):
     try:
         st, body = c.call("GET", "/api/v1/examples")
         got = {e["id"]: e for e in body["items"]}
-        for k in ("water_network_demo", "milk_buffer_demo", "office_heating_demo", "coffee_cooling_demo"):
+        for k in ("water_network_demo", "milk_buffer_demo", "office_heating_demo",
+                  "coffee_cooling_demo", "checkout_queue_demo"):
             assert got[k]["illustrative"] and "ILLUSTRATIVE" in got[k]["parameters"]["note"]
         assert got["water_network_demo"]["parameters"]["network"]["unit"] == "ML/day"
     finally:

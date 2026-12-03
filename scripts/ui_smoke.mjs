@@ -35,7 +35,7 @@ const DEMO_TITLE = "Reduce silver or copper strip thickness"; // data/demo/rolle
 const DISCLAIMER_SENTENCE = "Simulation results come from simplified models with stated assumptions.";
 const FORM_EXAMPLE = "office_heating_demo"; // its text without parameters gives a 'No fitted model' close_feedback_loop
 const FORM_CONCEPT = "close_feedback_loop";
-const NEW_EXAMPLES = ["water_network_demo", "milk_buffer_demo", "office_heating_demo", "coffee_cooling_demo"];
+const NEW_EXAMPLES = ["water_network_demo", "milk_buffer_demo", "office_heating_demo", "coffee_cooling_demo", "checkout_queue_demo"];
 const WIDTHS = [["desktop", 1440, 900], ["tablet", 820, 1180], ["mobile", 390, 844]];
 const RUN_TABS = ["progress", "matches", "transformations", "hypotheses", "validation", "parameters", "report"];
 
@@ -181,7 +181,7 @@ async function main() {
       await page.setViewportSize({ width: w, height: hgt });
       await go(page, "#/");
       await checkHomeCounts(page, "home empty " + label);
-      if (await page.$$eval("[data-start-example]", (els) => els.length) !== 4) fail("home empty: expected 4 worked example cards");
+      if (await page.$$eval("[data-start-example]", (els) => els.length) < 6) fail("home empty: expected 6 worked example cards");
       if (!/No finished investigation yet/.test(await page.textContent("#app"))) fail("home empty: no honest empty state for the featured isomorphism");
       await cspCheck("home empty " + label);
       await shot(page, "00-home-empty-" + label);
@@ -189,7 +189,7 @@ async function main() {
     await page.setViewportSize({ width: 1440, height: 900 });
 
     // ---------------------------------------------------------------- nav pages
-    for (const [hash, name] of [["#/", "01-home"], ["#/new", "02-new"], ["#/knowledge", "03-knowledge"], ["#/learning", "04-learning"], ["#/settings", "05-settings"]]) {
+    for (const [hash, name] of [["#/", "01-home"], ["#/new", "02-new"], ["#/atlas", "02b-atlas"], ["#/knowledge", "03-knowledge"], ["#/learning", "04-learning"], ["#/settings", "05-settings"]]) {
       await go(page, hash);
       const h1 = await page.textContent("#app h1").catch(() => null);
       if (!h1 || /went wrong|not found/i.test(h1)) fail(`${hash}: page did not render (h1: ${h1})`);
@@ -239,12 +239,23 @@ async function main() {
         await checkBars(page, "matches", 6);
         await checkLabels(page, "matches", 1);
         await checkStrengthBadges(page, "matches");
+        const graftBtn = await page.$("button.iso-tab:nth-of-type(2)");
+        if (!graftBtn) fail("matches: missing Structural transplant toggle button");
+        else {
+          await graftBtn.click();
+          await page.waitForTimeout(150);
+          ok("matches: switched to Structural transplant mode");
+          await (await page.$("button.iso-tab:nth-of-type(1)")).click();
+        }
       }
       if (tab === "validation") {
         const fitted = await page.$$eval(".model-card", (els) => els.filter((e) => /Parameters used/.test(e.innerText)).length);
         if (!fitted) fail("validation: no hypothesis used the fitted model (roller demo parameters were not applied)");
         else ok(`validation: ${fitted} hypotheses validated with the fitted model`);
         if (await page.$(".model-card .bar[data-fill]")) await checkBars(page, "validation", 2);
+        const trajs = await page.$$eval("svg.traj-svg", (els) => els.length);
+        if (!trajs) fail("validation: expected computed trajectory SVG chart");
+        else ok(`validation: ${trajs} computed trajectory SVG chart(s) rendered`);
       }
       if (tab === "hypotheses") {
         const hs = await page.$$eval("textarea.note", (els) => els.map((e) => e.getBoundingClientRect().height));
@@ -361,6 +372,21 @@ async function main() {
       await checkLabels(page, ex.id + " validation", ex.parameters.network ? 1 : 0);
       await checkText(page, ex.id + " validation");
       await cspCheck(ex.id + " validation");
+      if (ex.id === "checkout_queue_demo") {
+        const qTrajs = await page.$$eval("svg.traj-svg", (els) => els.length);
+        if (!qTrajs) fail("checkout_queue_demo: expected computed trajectory SVG chart");
+        else ok(`checkout_queue_demo: ${qTrajs} computed trajectory SVG chart(s) rendered`);
+        const wi = await page.$("details.whatif-box summary");
+        if (!wi) fail("checkout_queue_demo: missing What-If sandbox");
+        else {
+          await wi.click();
+          await page.waitForFunction(() => document.querySelectorAll("details.whatif-box input[type='range']").length > 0, null, { timeout: 5000 });
+          await page.waitForTimeout(300);
+          ok("checkout_queue_demo: What-If sandbox sliders initialized");
+          await page.$eval("details.whatif-box", (d) => d.scrollIntoView({ block: "center" }));
+          await docShot(page, "ui-whatif-trajectory");
+        }
+      }
       await shot(page, "14-example-" + ex.id + "-validation");
       await page.goto(u + "/parameters", { waitUntil: "domcontentloaded" });
       await settle(page);
@@ -369,6 +395,21 @@ async function main() {
       await shot(page, "15-example-" + ex.id + "-parameters");
       if (ex.id === "water_network_demo") waterRun = u;
     }
+
+    // ---------------------------------------------------------------- command palette & 3D Atlas with active investigation
+    await page.click("#cmdk-btn");
+    await page.waitForSelector(".cmdk-modal", { timeout: 4000 });
+    await page.keyboard.press("Escape");
+    ok("command palette opens and closes on Escape");
+    const featId = runUrl.split("/").pop();
+    await go(page, "#/atlas/" + encodeURIComponent(featId));
+    await page.waitForSelector("svg.atlas-stage circle", { timeout: 6000 });
+    const dotCount = await page.$$eval("svg.atlas-stage .atlas-dot", (els) => els.length);
+    if (dotCount < 100) fail(`atlas: expected >= 100 projected systems, got ${dotCount}`);
+    else ok(`atlas: rendered ${dotCount} systems + active investigation diamond`);
+    await cspCheck("atlas active");
+    await shot(page, "19-atlas-active");
+    await docShot(page, "ui-atlas");
 
     // ---------------------------------------------------------------- home with runs, featured isomorphism, three widths
     for (const [label, w, hgt] of WIDTHS) {

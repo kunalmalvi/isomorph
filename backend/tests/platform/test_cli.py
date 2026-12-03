@@ -114,8 +114,9 @@ def test_port_helpers():
 
 def test_serve_subprocess_end_to_end(tmp_path):
     env = dict(os.environ, ISOMORPH_HOME=str(tmp_path / "home"), PYTHONUNBUFFERED="1")
+    kw = {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP} if sys.platform == "win32" else {}
     p = subprocess.Popen([sys.executable, "-m", "isomorph_app", "serve", "--no-browser", "--port", "0"], cwd=BACKEND, env=env,
-                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+                         stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True, **kw)
     try:
         line = p.stdout.readline()
         url = re.search(r"http://\S+", line).group(0)
@@ -132,7 +133,7 @@ def test_serve_subprocess_end_to_end(tmp_path):
             time.sleep(0.2)
         assert status == "done"
     finally:
-        p.send_signal(signal.SIGINT)
+        p.send_signal(signal.CTRL_BREAK_EVENT if sys.platform == "win32" else signal.SIGINT)
         out = p.communicate(timeout=20)[0]
     assert p.returncode == 0 and "shutting down" in out
 
@@ -148,7 +149,7 @@ def test_serve_refuses_open_bind(tmp_path):
 def test_examples_lists_five_and_analyze_example_prints_summary(tmp_path, capsys):
     code, out, _ = run(["examples"], tmp_path / "h", capsys)
     ids = re.findall(r"^(\w+_demo):", out, re.M)
-    assert code == 0 and len(ids) == 5 and {"roller_strip_demo", "coffee_cooling_demo"} <= set(ids)
+    assert code == 0 and len(ids) == 6 and {"roller_strip_demo", "coffee_cooling_demo", "checkout_queue_demo"} <= set(ids)
     code, out, _ = run(["analyze", "--example", "roller_strip_demo"], tmp_path / "h", capsys)
     assert code == 0 and out.startswith("## Summary") and "Detected domain:" in out and "match strength" in out
     assert "hypotheses from structural analogy" in out

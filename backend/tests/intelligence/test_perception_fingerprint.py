@@ -47,13 +47,15 @@ def test_empty_and_non_english_input():
     assert "low_confidence_non_english" in r2.flags
 
 
-def test_csv_perception_and_hooks_unavailable():
+def test_csv_perception_and_hooks_unavailable(monkeypatch):
+    import importlib.util
     csv_text = "speed,force,note\n1,10,a\n2,21,b\n3,29,c\n4,41,d\n5,50,e\n"
     r = perceive_csv(csv_text, "run")
     assert {v.name for v in r.problem.variables} == {"speed", "force"}
     assert any("correlate" in i["statement"] for i in r.inferences)
     assert any("note" in u for u in r.unknowns)
     assert perceive_image("x.png").available is False
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name: None)
     pdf = perceive_pdf("/nonexistent.pdf")
     assert pdf.available is False and "pdf_unavailable" in pdf.flags
 

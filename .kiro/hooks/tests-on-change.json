@@ -1,15 +1,17 @@
 {
-  "name": "tests-on-change",
-  "version": "1.0.0",
-  "description": "Run `cd backend && python3 -m pytest tests -q` and report failures and skips",
-  "when": {
-    "type": "fileEdited",
-    "patterns": [
-      "backend/**/*.py"
-    ]
-  },
-  "then": {
-    "type": "askAgent",
-    "prompt": "Run `cd backend && python3 -m pytest tests -q` and report failures and skips."
-  }
+  "version": "v1",
+  "hooks": [
+    {
+      "name": "tests-on-change",
+      "description": "Run seed validation and regression benchmark floors after intelligence or data edits",
+      "enabled": true,
+      "trigger": "PostFileSave",
+      "matcher": "^(backend/(intelligence|experiments|knowledge_base)/.*\\.py|data/.*\\.json)$",
+      "action": {
+        "type": "command",
+        "command": "python scripts/validate_seed_data.py && python scripts/bench_all.py --check"
+      },
+      "timeout": 60
+    }
+  ]
 }
