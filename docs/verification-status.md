@@ -545,6 +545,6 @@ Water entities before: treatment, supply, water, works through, trunk main, junc
 
 ### UNVERIFIED or open
 - All label sets are author-written with no independent review. Held-out perception aggregates were used as a go/no-go gate, so they are no longer clean.
-- Everyday prose matching is weak (hit@1 0.083, MRR 0.19 on 24 author-labelled probes; 5 return no match).
+- Everyday prose matching is weak (hit@1 0.083, hit@3 0.25, MRR 0.20 on 24 author-labelled probes; none return an empty list, 5 did before the everyday-prose pass).
 - Match strength thresholds are unvalidated. No LICENSE file exists; choosing one is the owner's decision.
 - The README screenshots were not regenerated.

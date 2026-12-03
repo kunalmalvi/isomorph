@@ -27,13 +27,13 @@ All label sets are written by the author, who also wrote the matcher. None has a
 | Metric | Value | n | Labels by | Independent review | Reproduce |
 |---|---|---|---|---|---|
 | Held-out retrieval MRR (strong analogs) | 0.975 (hit@1 0.95) | 20 queries | author | none | `python3 scripts/evaluate_heldout.py` |
-| Everyday-problem match probe | hit@1 0.083, hit@3 0.25, MRR 0.19; 5 of 24 return no match | 24 problems | author | none | `python3 scripts/evaluate_match_probe_dev.py` |
-| Held-out perception role accuracy | 0.54 (detection recall 0.97) | 25 problems, 104 entities | author | none | `python3 scripts/evaluate_perception.py` |
-| Role dev set role accuracy | 0.40 (was 0.33) | 49 problems, 336 roles | author | none | `python3 scripts/evaluate_perception_dev.py` |
-| Entity dev set strict recall | 0.77 | 42 problems, 276 entities | author | none | `python3 scripts/evaluate_perception_dev.py` |
+| Everyday-problem match probe | hit@1 0.083, hit@3 0.25, MRR 0.20; 0 of 24 return no match (was 5, MRR 0.19) | 24 problems | author | none | `python3 scripts/evaluate_match_probe_dev.py` |
+| Held-out perception role accuracy | 0.55 (detection recall 0.97) | 25 problems, 104 entities | author | none | `python3 scripts/evaluate_perception.py` |
+| Role dev set role accuracy | 0.55 (was 0.40, and 0.33 before that) | 49 problems, 336 roles | author | none | `python3 scripts/evaluate_perception_dev.py` |
+| Entity dev set strict recall | 0.78 | 42 problems, 276 entities | author | none | `python3 scripts/evaluate_perception_dev.py` |
 | Tuning pairs MRR | 0.9286 | 7 pairs | author | none | `python3 scripts/evaluate_benchmarks.py` |
 
-Limits that matter most: the held-out numbers are not independent, and the held-out perception aggregates were used as a go/no-go gate while choosing role rules, so they are no longer a clean estimate. Everyday prose matches weakly because perception extracts little structure from it. Match strength labels (`weak`, `moderate`, `strong`) are computation heuristics with unvalidated thresholds; the roller demo's best match (37.7) reads `moderate` with 1 of 6 relationships preserved. Full list: [docs/limits.md](docs/limits.md).
+Limits that matter most: the held-out numbers are not independent, and the held-out perception aggregates were used as a go/no-go gate while choosing role rules, so they are no longer a clean estimate. Everyday prose still matches weakly: every probe now returns candidates, but the labelled analog is in the top 3 for only 6 of 24. Match strength labels (`weak`, `moderate`, `strong`) are computation heuristics with unvalidated thresholds; the roller demo's best match (37.7) reads `moderate` with 1 of 6 relationships preserved. Full list: [docs/limits.md](docs/limits.md).
 
 Links: [limits](docs/limits.md), [trust](docs/trust.md), [learning loop](docs/learning.md), [AI providers](docs/providers.md), [full stack](docs/full-stack.md), [contributing](CONTRIBUTING.md), [status](#status), [benchmark notes](docs/benchmark-notes.md).
 

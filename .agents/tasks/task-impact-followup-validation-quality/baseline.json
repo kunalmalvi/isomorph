@@ -11,5 +11,18 @@
   "detection_recall": 0.8,
   "role_accuracy": 0.1667,
   "precision_when_assigned": 0.4167
- }
+ },
+ "validation_probe_after_feat002": {
+  "problems": 23,
+  "hit_at_1": 0.087,
+  "hit_at_3": 0.3043,
+  "mrr": 0.2247,
+  "mrr_strong": 0.134,
+  "no_match": 1,
+  "gold_entities": 60,
+  "detection_recall": 0.8333,
+  "role_accuracy": 0.2167,
+  "precision_when_assigned": 0.4643
+ },
+ "after_note": "After FEAT-002 (everyday vocabulary, change-of-level verb frame, everyday dynamics cues, modifier role guess retired). Computed once with scripts/evaluate_validation.py after the code was final. Aggregate only. bench_all --check also prints this line (report only) during make check, so intermediate aggregates were visible; no rule was chosen or changed in response to them."
 }

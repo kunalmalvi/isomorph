@@ -10,7 +10,8 @@ from evaluation.perception_roles_dev import DATA, evaluate_roles
 from intelligence.perception import perceive_text
 
 # Measured when the rules were written. Before the change: accuracy 0.3304, precision when assigned 0.74.
-MEASURED_ACCURACY = 0.4048
+# After the everyday-prose pass (everyday vocabulary, modifier role guess retired): accuracy 0.5506 (was 0.4048).
+MEASURED_ACCURACY = 0.5506
 BEFORE_PRECISION = 0.74
 
 

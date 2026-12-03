@@ -67,6 +67,39 @@ SYNONYMS: Dict[str, str] = {
     "parcel": "product", "viscosity": "drag",
 }
 
+# General everyday and organisational nouns grouped by the role such a thing usually plays in a flow, stock or control
+# system. Each term resolves to the role of its anchor lexicon term and keeps the user's own words as the label. These are
+# plain vocabulary lists, not strings taken from any evaluation text. Nouns that are also common verbs are left out, and
+# an entry never overrides LEXICON, SYNONYMS or a relation verb cue.
+_EVERYDAY_ROLES: Dict[str, Tuple[str, str]] = {
+    "source": ("supplier", "income, salary, wage, earnings, donor, lender, depositor, saver, investor, rainfall, "
+                           "snowfall, employer"),
+    "consumer": ("consumer", "family, student, passenger, traveller, traveler, visitor, guest, citizen, resident, "
+                             "borrower, shopper, reader, diner, commuter, tenant, pupil"),
+    "producer": ("producer", "crop, hen, orchard, vineyard"),
+    "controller": ("manager", "mayor, boss, teacher, referee, treasurer, beekeeper, barista, surgeon"),
+    "sink": ("sink", "landfill, trash, spending, expense, expenses, outgoings"),
+    "buffer": ("tank", "savings, debt, wallet, purse, jar, bucket, pond, bathtub, barn, hive, glacier, cupboard, fridge, "
+                       "freezer, shelf, waiting room, archive"),
+    "sensor": ("sensor", "dashboard, catalogue, catalog, logbook, odometer, speedometer, barometer, tracker, inspector, "
+                         "auditor"),
+    "transformer": ("machine", "bacteria, microbe, yeast, fungus, bakery, workshop, brewery, harvester"),
+    "medium": ("material", "money, cash, food, milk, grain, fruit, pollen, message, ticket, invoice, transaction, "
+                           "rumour, rumor, nutrient, runoff, meltwater, book, car, vehicle, container, medicine, dough, "
+                           "flour, sugar, wheat, rice"),
+    "switch": ("switch", "derailleur, alarm, toggle"),
+    "load": ("load", "scraps, garbage, rubbish, pollutant, workload"),
+    "dissipater": ("friction", "reinsurance"),
+}
+# whole-word only: these short everyday words are not used as compound tails ('train' in 'strain')
+EVERYDAY_TERMS: set = set()
+for _role, (_anchor, _terms) in _EVERYDAY_ROLES.items():
+    for _t in _terms.split(","):
+        _t = _t.strip()
+        if _t and _t not in LEXICON and _t not in SYNONYMS:
+            SYNONYMS[_t] = _anchor
+            EVERYDAY_TERMS.add(_t)
+
 # cue stem -> (relation, reverse). reverse=True means object -> subject.
 VERB_CUES: Dict[str, Tuple[str, bool]] = {
     "drive": ("transmits", False), "power": ("transmits", False), "transmit": ("transmits", False),
@@ -93,6 +126,12 @@ VERB_CUES: Dict[str, Tuple[str, bool]] = {
     "support": ("supports", False), "couple": ("couples_to", False),
     "decide": ("controls", False), "assign": ("controls", False), "return": ("flows_to", False),
     "dispatch": ("flows_to", False), "take": ("flows_to", False), "go": ("flows_to", False),
+    # everyday cause, spread and money verbs
+    "cause": ("activates", False), "worsen": ("activates", False),
+    "spread": ("flows_to", False), "tell": ("signals", False), "infect": ("flows_to", False),
+    "serve": ("flows_to", False), "earn": ("produces", False), "accrue": ("produces", False),
+    "spend": ("consumes", False), "eat": ("consumes", False),
+    "admit": ("controls", False), "refill": ("flows_to", False),
 }
 DETERMINERS = {"the", "a", "an", "each", "every", "this", "that", "its", "their", "our", "my"}
 NP_STOP = {"is", "are", "was", "were", "be", "been", "must", "should", "can", "may", "will", "would", "not", "no", "to",
@@ -217,9 +256,10 @@ def _verb_stem(tok: str, table: Optional[dict] = None) -> Optional[str]:
 
 # ------------------------------------------------------------------ role resolution beyond the lexicon
 # Each mechanism below is an INFERENCE with its own lower confidence and a recorded source; none is a stated fact.
-ROLE_SOURCE_CONFIDENCE = {"lexicon": 0.7, "head_noun": 0.5, "morphology": 0.45, "knowledge_index": 0.35,
+ROLE_SOURCE_CONFIDENCE = {"lexicon": 0.7, "everyday": 0.5, "head_noun": 0.5, "morphology": 0.45, "knowledge_index": 0.35,
                           "context": 0.25, "modifier": 0.25, "ai_provider": 0.4, "learned": 0.6}
 ROLE_SOURCE_TEXT = {
+    "everyday": "an everyday noun whose usual role is listed in the everyday vocabulary; a verb frame overrides it",
     "head_noun": "the last word of the phrase matches a lexicon or synonym term",
     "morphology": "a hyphenated part or compound tail matches a lexicon or synonym term",
     "knowledge_index": "word overlap with role-labelled entities in the seed knowledge base",
@@ -279,11 +319,12 @@ def _stem_token(tok: str) -> str:
     return t
 
 
-def _lex_role(word: str) -> Optional[str]:
+def _lex_role(word: str, everyday: bool = True) -> Optional[str]:
+    """Role of a single word from LEXICON or SYNONYMS. everyday=False skips EVERYDAY_TERMS (used for compound tails)."""
     for f in _singulars(word):
         if f in LEXICON:
             return LEXICON[f]
-        if f in SYNONYMS:
+        if f in SYNONYMS and (everyday or f not in EVERYDAY_TERMS):
             return LEXICON[SYNONYMS[f]]
     return None
 
@@ -293,13 +334,13 @@ def _morphology_role(word: str) -> Optional[str]:
     parts = [p for p in word.lower().split("-") if p]
     if len(parts) > 1:
         for part in reversed(parts):
-            r = _lex_role(part)
+            r = _lex_role(part, everyday=False)
             if r:
                 return r
     w = parts[-1] if parts else word.lower()
     for k in range(1, len(w) - 3):
         tail = w[k:]
-        r = _lex_role(tail) if len(tail) >= 4 else None
+        r = _lex_role(tail, everyday=False) if len(tail) >= 4 else None
         if r:
             return r
     return None
@@ -440,6 +481,8 @@ def _entities_in(tokens: List[Tuple[str, int, int]]) -> List[dict]:
             phrase, n, role = hit
             found.append({"key": phrase, "role": role, "start_tok": i, "end_tok": i + n - 1,
                           "start": tokens[i][1], "end": tokens[i + n - 1][2]})
+            if phrase in EVERYDAY_TERMS:
+                _apply_role(found[-1], role, "everyday")
             i += n
         else:
             i += 1
@@ -563,8 +606,10 @@ def _extend_compounds(tokens, found) -> None:
         if res is not None:
             _apply_role(e, res[0], res[1])
         else:
-            # 'the source vertex': the head is unknown, the modifier is a lexicon word; its role is a weak guess
-            _apply_role(e, e["role"], "modifier")
+            # 'the source vertex', 'the gate scanner': the head is unknown and English compounds take their role from
+            # the head, so the modifier's role is not passed on. On the role-labelled development set that guess was
+            # right for 1 of 6 compounds. The element is kept with an unknown role and the user is asked.
+            e.update(role=None, role_source=None)
         taken.add(j)
 
 
@@ -704,7 +749,7 @@ def _mention_role(words: List[str]) -> Tuple[Optional[str], Optional[str]]:
     """(role, source) for a phrase: whole-phrase lexicon or synonym hit first, then resolve_unknown_role."""
     hit = _lookup_role([(w, 0, 0) for w in words])
     if hit is not None:
-        return hit[1], "lexicon"
+        return hit[1], ("everyday" if hit[0] in EVERYDAY_TERMS else "lexicon")
     res = resolve_unknown_role(words)
     return (res[0], res[1]) if res else (None, None)
 
@@ -877,6 +922,64 @@ def _path_edges(g, toks, ents, ci, seg_end, sent) -> bool:
     return added
 
 
+# Change-of-level verbs. 'X grows with Y' or 'X fills from Y' says Y flows into X; 'X shrinks with Y' or 'X drains
+# through Y' says X flows out to Y. Only a following preposition in the matching set makes the frame.
+INFLOW_VERBS = frozenset("grow grew grown rise rose risen increase fill swell gain refill climb".split())
+OUTFLOW_VERBS = frozenset("shrink shrank shrunk fall fell fallen drop drain empty leak decrease leave left sink "
+                          "escape".split())
+INFLOW_PREPS = frozenset("with from by".split())
+OUTFLOW_PREPS = frozenset("with through into to by via".split())
+_CONJ_SUBJECT = frozenset("and but or then".split())
+
+
+def _change_verb(w: str) -> Optional[str]:
+    """'in' for an inflow verb form, 'out' for an outflow verb form, else None."""
+    t = w.lower()
+    forms = {t}
+    for suf in ("ing", "ed", "es", "s", "d"):
+        if t.endswith(suf) and len(t) > len(suf) + 2:
+            forms.add(t[: -len(suf)])
+    if t.endswith("ing") and len(t) > 5 and t[-4] == t[-5]:
+        forms.add(t[:-4])  # 'dropping'
+    if t.endswith("ed") and len(t) > 4 and t[-3] == t[-4]:
+        forms.add(t[:-3])  # 'dropped'
+    if forms & INFLOW_VERBS:
+        return "in"
+    if forms & OUTFLOW_VERBS:
+        return "out"
+    return None
+
+
+def _change_edges(g, toks, ents, sent) -> bool:
+    """Stock and flow from change-of-level verbs: 'savings grow with income and shrink with spending' gives
+    income -> savings and savings -> spending (flows_to). A verb right after 'and' / 'but' reuses the subject of the
+    previous change verb in the sentence. Returns True when an edge was added."""
+    added, last_subj = False, None
+    for i, t in enumerate(toks):
+        kind = _change_verb(t[0])
+        if kind is None or i + 1 >= len(toks):
+            continue
+        k = i + 1
+        if toks[k][0].lower() in lexical.ADVERBS or toks[k][0].lower().endswith("ly"):
+            k += 1  # 'fills slowly from'
+        if k >= len(toks) or toks[k][0].lower() not in (INFLOW_PREPS if kind == "in" else OUTFLOW_PREPS):
+            continue
+        other = next((e for e in ents if e["start_tok"] > k), None)
+        if other is None or other["start_tok"] - k > 3:
+            continue
+        before = [e for e in ents if e["end_tok"] < i]
+        prev = toks[i - 1][0].lower() if i > 0 else ""
+        subj = last_subj if prev in _CONJ_SUBJECT and last_subj is not None else (before[-1] if before else None)
+        if subj is None or subj["nid"] == other["nid"]:
+            continue
+        last_subj = subj
+        a, b = (other["nid"], subj["nid"]) if kind == "in" else (subj["nid"], other["nid"])
+        if not any(x.source == a and x.target == b and x.relation == "flows_to" for x in g.edges):
+            g.add_edge(a, b, "flows_to", 1.0, Provenance.USER, span=sent, confidence=0.5)
+            added = True
+    return added
+
+
 def _bare_object(toks, e) -> bool:
     """The element's phrase is not introduced by a preposition (skipping determiners and quantifiers)."""
     k = e["start_tok"] - 1
@@ -887,7 +990,9 @@ def _bare_object(toks, e) -> bool:
 
 def _context_roles(toks, ents, sent) -> None:
     """Give still-unknown entities a role from the verb that links them (subject of 'controls' -> controller).
-    Weakest evidence, recorded with source 'context'; only entities whose role is None are touched."""
+    Weakest evidence, recorded with source 'context'; only entities whose role is None are touched, except that an
+    everyday noun defaulted to medium (a thing that is moved) takes the subject role of an agent verb ('the car
+    measures its speed' makes the car a sensor)."""
     for i, t in enumerate(toks):
         stem = _verb_stem(t[0], CONTEXT_ROLES)
         if stem is None:
@@ -898,10 +1003,11 @@ def _context_roles(toks, ents, sent) -> None:
             continue
         # the object slot needs a direct object: an element after a preposition ('to the kitchen') is not one
         direct = obj[0] if _bare_object(toks, obj[0]) else None
-        for e, role in ((subj[-1], CONTEXT_ROLES[stem][0]), (direct, CONTEXT_ROLES[stem][1])):
+        for slot, (e, role) in enumerate(((subj[-1], CONTEXT_ROLES[stem][0]), (direct, CONTEXT_ROLES[stem][1]))):
             if e is None:
                 continue
-            if role is not None and e["role"] is None:
+            moved_agent = slot == 0 and e.get("role_source") == "everyday" and e["role"] == "medium"
+            if role is not None and (e["role"] is None or moved_agent):
                 _apply_role(e, role, "context")
                 e["role_note"] = f"verb '{t[0]}'"
     # passive frame: 'the level is monitored by the foreman' gives the agent after 'by' the subject role of the verb
@@ -1033,10 +1139,12 @@ def _perceive_text(text: str, title: str = "") -> PerceptionResult:
             e["nid"] = gid_node[e["gid"]]
             if groups[e["gid"]]["role"] is not None:
                 e["role"] = groups[e["gid"]]["role"]
+                e["role_source"] = groups[e["gid"]]["role_source"]
         _context_roles(toks, ents, sent)
         for e in ents:
             grp = groups[e["gid"]]
-            if grp["role"] is None and e["role"] is not None:
+            weak = grp["role_source"] == "everyday" and e.get("role_source") == "context"
+            if (grp["role"] is None or weak) and e["role"] is not None:
                 grp.update(role=e["role"], role_source=e.get("role_source", "context"), role_note=e.get("role_note"))
         live_by_sentence.append((sent, base, toks, ents))
     # pass 3: elements, relations, constraints and quantities per sentence
@@ -1076,7 +1184,7 @@ def _perceive_text(text: str, title: str = "") -> PerceptionResult:
             stem = _verb_stem(t[0])
             if stem is not None and i not in inside:  # 'control' in 'the control room' is part of a name
                 cues.append((i, stem))
-        used_cue = False
+        used_cue = _change_edges(g, toks, ents, sent)
         for n_cue, (ci, stem) in enumerate(cues):
             seg_end = cues[n_cue + 1][0] if n_cue + 1 < len(cues) else len(toks)
             if VERB_CUES[stem] == ("flows_to", False) and _path_edges(g, toks, ents, ci, seg_end, sent):
