@@ -105,6 +105,7 @@ def build_engine_zip() -> bytes:
     # Tiny isomorph_app package init for atlas import
     with zipfile.ZipFile(buf, "w", compression=zipfile.ZIP_DEFLATED, compresslevel=9) as zf:
         zi_init = zipfile.ZipInfo("isomorph_app/__init__.py", fixed_dt)
+        zi_init.create_system = 3
         zi_init.external_attr = 0o644 << 16
         zf.writestr(zi_init, b'__version__ = "0.16.0"\n')
         for full, arc in sorted(entries, key=lambda x: x[1]):
@@ -112,9 +113,18 @@ def build_engine_zip() -> bytes:
             if arc.endswith((".py", ".json", ".md", ".txt", ".sha256")):
                 raw = raw.replace(b"\r\n", b"\n")
             zi = zipfile.ZipInfo(arc, fixed_dt)
+            zi.create_system = 3
             zi.external_attr = 0o644 << 16
             zf.writestr(zi, raw)
     return buf.getvalue()
+
+
+def _zip_manifest(zip_bytes: bytes) -> dict:
+    """Compare archive member paths and uncompressed contents (OS/zlib-stream independent)."""
+    if not zip_bytes:
+        return {}
+    with zipfile.ZipFile(io.BytesIO(zip_bytes), "r") as zf:
+        return {info.filename: zf.read(info.filename) for info in sorted(zf.infolist(), key=lambda x: x.filename)}
 
 
 def analyze_all():
@@ -389,10 +399,12 @@ def main():
     page = render(results, atlas)
     eng_zip = build_engine_zip()
     if a.check:
-        cur_html = open(OUT_HTML, encoding="utf-8", newline="").read() if os.path.exists(OUT_HTML) else ""
+        cur_html = open(OUT_HTML, encoding="utf-8", newline="").read().replace("\r\n", "\n") if os.path.exists(OUT_HTML) else ""
         cur_zip = open(OUT_ZIP, "rb").read() if os.path.exists(OUT_ZIP) else b""
-        if cur_html != page or cur_zip != eng_zip:
-            print("docs/demo artifacts are out of date; run python scripts/build_demo_page.py")
+        html_ok = cur_html == page.replace("\r\n", "\n")
+        zip_ok = _zip_manifest(cur_zip) == _zip_manifest(eng_zip)
+        if not html_ok or not zip_ok:
+            print(f"docs/demo artifacts out of date (html_ok={html_ok}, zip_ok={zip_ok}); run python scripts/build_demo_page.py")
             return 1
         print("docs/demo artifacts are up to date")
         return 0
