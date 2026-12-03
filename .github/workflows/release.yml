@@ -1,0 +1,62 @@
+name: Release
+on:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  build:
+    name: Build distributions
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Tag must match the version in pyproject.toml
+        run: |
+          python3 - <<'PY'
+          import os, re, sys
+          tag = os.environ["GITHUB_REF_NAME"]
+          m = re.search(r'^version\s*=\s*"([^"]+)"', open("pyproject.toml").read(), re.M)
+          version = m.group(1) if m else None
+          if tag != f"v{version}":
+              sys.exit(f"tag {tag} does not match pyproject.toml version {version}")
+          print(f"tag {tag} matches version {version}")
+          PY
+      - name: Install build tools and pytest
+        run: python3 -m pip install build pytest
+      - name: Validate seed data
+        run: python3 scripts/validate_seed_data.py
+      - name: Run the platform tests that need only the standard library
+        run: cd backend && python3 -m pytest tests -q -x
+      - name: Build sdist and wheel
+        run: python3 -m build
+      - name: Smoke test the wheel outside the checkout
+        run: |
+          python3 -m venv /tmp/smoke
+          /tmp/smoke/bin/pip install --no-deps dist/*.whl
+          cd /tmp && ISOMORPH_HOME=/tmp/smoke-home /tmp/smoke/bin/isomorph doctor
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+          if-no-files-found: error
+
+  publish:
+    name: Publish to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/isomorph/
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
