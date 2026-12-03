@@ -10,6 +10,9 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT / "backend"))
 
 from ai_providers.gemini import GeminiProvider  # noqa: E402
+from isomorph_app.app import App  # noqa: E402
+from isomorph_app.config import AppConfig  # noqa: E402
+from isomorph_app.local_api import dispatch  # noqa: E402
 from tests.platform.test_phase12_api import start, stop  # noqa: E402
 
 
@@ -100,3 +103,30 @@ def test_simulate_endpoint_runs_whatif_and_validates_inputs(tmp_path):
         assert err["error"]["code"] == "validation_error"
     finally:
         stop(app, server)
+
+
+def test_local_api_dispatch_works_without_sockets(tmp_path):
+    app = App(AppConfig(home=str(tmp_path / "h")), synchronous=True)
+    try:
+        r_h = dispatch(app, "GET", "/health")
+        assert r_h["status"] == 200 and r_h["body"]["status"] == "ok"
+        r_a = dispatch(app, "GET", "/atlas")
+        assert r_a["status"] == 200 and r_a["body"]["count"] >= 111
+        r_ex = dispatch(app, "GET", "/examples")
+        q_ex = next(e for e in r_ex["body"]["items"] if e["id"] == "checkout_queue_demo")
+        r_sim = dispatch(app, "POST", "/simulate", {
+            "concept_type": "add_overload_protection",
+            "parameters": q_ex["parameters"],
+            "seed": 0,
+            "seeds_count": 3,
+        })
+        assert r_sim["status"] == 200 and r_sim["body"]["status"] == "ok"
+        r_run = dispatch(app, "POST", "/discoveries", {"text": q_ex["statement"], "title": q_ex["title"], "parameters": q_ex["parameters"]})
+        assert r_run["status"] == 202
+        rid = r_run["body"]["id"]
+        r_done = dispatch(app, "GET", f"/discoveries/{rid}?outputs=true")
+        assert r_done["status"] == 200 and r_done["body"]["status"] == "done"
+        r_md = dispatch(app, "GET", f"/discoveries/{rid}/report?format=md", raw=True)
+        assert r_md["status"] == 200 and "ISOMORPH" in r_md["body"]
+    finally:
+        app.close()

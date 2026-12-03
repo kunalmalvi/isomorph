@@ -328,6 +328,13 @@ function authHeaders(extra) {
   return Object.assign({}, t ? { Authorization: "Bearer " + t } : {}, extra || {});
 }
 async function api(method, path, body, raw) {
+  if (typeof window.__ISOMORPH_TRANSPORT === "function") {
+    const out = await window.__ISOMORPH_TRANSPORT(method, path, body, Boolean(raw));
+    if (!out) throw new ApiError(0, null);
+    if (out.status === 204) return null;
+    if (out.status >= 400) throw new ApiError(out.status, out.body);
+    return out.body;
+  }
   let res;
   try {
     res = await fetch(API + path, {
@@ -347,6 +354,13 @@ async function api(method, path, body, raw) {
 }
 
 async function uploadFile(f) {
+  if (typeof window.__ISOMORPH_TRANSPORT === "function") {
+    const buf = new Uint8Array(await f.arrayBuffer());
+    const out = await window.__ISOMORPH_TRANSPORT("UPLOAD", "/uploads?filename=" + encodeURIComponent(f.name), { name: f.name, bytes: buf }, false);
+    if (!out) throw new ApiError(0, null);
+    if (out.status >= 400) throw new ApiError(out.status, out.body);
+    return out.body;
+  }
   let res;
   try {
     res = await fetch(API + "/uploads?filename=" + encodeURIComponent(f.name), { method: "POST", headers: authHeaders(), body: f });
@@ -959,6 +973,11 @@ async function viewRun(r) {
     watching = true;
     let failures = 0;
     while (!stop && !TERMINAL.includes(state.run.status)) {
+      if (typeof window.__ISOMORPH_TRANSPORT === "function") {
+        await pollOnce();
+        await sleep(300);
+        continue;
+      }
       try {
         const res = await fetch(API + "/discoveries/" + encodeURIComponent(id) + "/events", { headers: authHeaders() });
         if (!res.ok) throw new Error("stream " + res.status);
