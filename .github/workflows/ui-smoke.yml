@@ -1,0 +1,58 @@
+name: UI smoke
+# Non-blocking browser check of the bundled UI. Until a run of this workflow succeeds, the UI and the
+# screenshots in docs/images are not browser-verified (see docs/verification-status.md).
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "backend/isomorph_app/static/**"
+      - "scripts/ui_smoke.mjs"
+      - ".github/workflows/ui-smoke.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  ui-smoke:
+    name: Bundled UI in headless Chromium
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install playwright-core and Chromium
+        run: |
+          npm install --no-save --prefix "$RUNNER_TEMP/pw" playwright-core
+          "$RUNNER_TEMP/pw/node_modules/.bin/playwright-core" install --with-deps chromium
+      - name: Start the server
+        run: |
+          ISOMORPH_HOME=$(mktemp -d) nohup python3 ./isomorph serve --no-browser --port 8765 > server.log 2>&1 &
+          for i in $(seq 1 60); do
+            curl -fsS http://127.0.0.1:8765/api/v1/health && exit 0
+            sleep 1
+          done
+          cat server.log
+          exit 1
+      - name: Run the UI smoke test
+        env:
+          BASE: http://127.0.0.1:8765/
+          OUT: .scratch/ui-smoke
+          DOCS_DIR: .scratch/docs-images
+          PLAYWRIGHT_CORE: ${{ runner.temp }}/pw
+        run: node scripts/ui_smoke.mjs
+      - name: Upload screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ui-smoke-screenshots
+          path: |
+            .scratch/ui-smoke
+            .scratch/docs-images
+            server.log
+          if-no-files-found: warn

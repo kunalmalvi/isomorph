@@ -12,6 +12,7 @@
 // Phase 13: screenshots at desktop (1440), tablet (820) and mobile (390) widths for home (empty and with runs), New
 // discovery, every run tab and the knowledge library; checks that no two text labels inside the network and
 // isomorphism SVGs overlap (bounding-box intersection) and that the home page counts equal GET /api/v1/overview.
+// Match results must show a strength badge (weak, moderate or strong, data-strength) on every match row.
 // It saves full-page screenshots to $OUT, and fails (exit 1) on any console error, page error or CSP violation,
 // on score or fraction bars whose rendered width is not proportional to their value, on a literal "null" line,
 // on repeated caveat sentences, on oversized note boxes and on a visible focus outline around <main>.
@@ -137,6 +138,17 @@ async function checkHomeCounts(page, where) {
   return want;
 }
 
+/** Every match row carries a strength badge (weak, moderate or strong) and its text agrees with data-strength. */
+async function checkStrengthBadges(page, where) {
+  const badges = await page.$$eval("details.match .pill.strength", (els) => els.map((e) => ({ s: e.dataset.strength, t: e.textContent.trim() })));
+  const rows = await page.$$eval("details.match", (els) => els.length);
+  if (!rows) { fail(`${where}: no match rows rendered`); return; }
+  const bad = badges.filter((b) => !["weak", "moderate", "strong"].includes(b.s) || b.t !== b.s + " match");
+  if (badges.length !== rows) fail(`${where}: ${badges.length} strength badges for ${rows} match rows`);
+  else if (bad.length) fail(`${where}: bad strength badges: ` + JSON.stringify(bad));
+  else ok(`${where}: ${badges.length} strength badges (${[...new Set(badges.map((b) => b.s))].join(", ")})`);
+}
+
 async function openFirstMatch(page) {
   await page.$eval("details.match", (d) => { d.open = true; });
   await page.waitForFunction(() => document.querySelector("details.match svg.isograph"), null, { timeout: 15000 }).catch(() => {});
@@ -226,6 +238,7 @@ async function main() {
         await openFirstMatch(page);
         await checkBars(page, "matches", 6);
         await checkLabels(page, "matches", 1);
+        await checkStrengthBadges(page, "matches");
       }
       if (tab === "validation") {
         const fitted = await page.$$eval(".model-card", (els) => els.filter((e) => /Parameters used/.test(e.innerText)).length);
@@ -409,6 +422,7 @@ async function main() {
     await openFirstMatch(page);
     await checkBars(page, "mobile matches", 6);
     await checkLabels(page, "mobile matches", 1);
+    await checkStrengthBadges(page, "mobile matches");
     await cspCheck("mobile matches");
     await shot(page, "08-mobile-matches");
   } catch (e) {

@@ -7,6 +7,7 @@ All notable changes are listed here, based on [Keep a Changelog](https://keepach
 - Match strength counts moved with the new rankings (probe `moderate` 1 of 6, `weak` 7 of 18); the strength test now allows one correct `moderate` match.
 
 ### Added
+- Non-blocking `ui-smoke` GitHub Actions workflow (headless Chromium, uploads screenshots) and strength badge assertions in `scripts/ui_smoke.mjs`. Neither has run yet, so the UI and `docs/images` are not browser-verified.
 - CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue and pull request templates, and a GitHub Actions workflow.
 - README worked examples section that leads with everyday examples (coffee cooling, office heating, milk buffer).
 - Worked example `coffee_cooling_demo` (a hot mug, Newton's law of cooling) with a fifth fitted model family, `newton_cooling`, for `add_dissipation_path`: RK4 integration checked against the exact solution, illustrative inputs, tests that fail if the model is broken.

@@ -68,6 +68,7 @@ These figures are optimistic. The held-out sets were used earlier as a go/no-go 
 
 ### Not verified here
 
+- `.github/workflows/ui-smoke.yml` (non-blocking) runs `scripts/ui_smoke.mjs`, which now asserts a strength badge on every match row, and uploads screenshots. It has not run. Until a run succeeds, the UI and the screenshots are NOT browser-verified; `node --check` on the script is the only check done here.
 - The UI strength badge has not been seen in a real browser. This sandbox has no Chromium or `playwright-core`, so `scripts/ui_smoke.mjs` was not run and `docs/images/*.jpg` were not regenerated. The only JavaScript check that ran is the Node unit test `backend/tests/platform/ui_helpers.test.mjs`.
 - The `strength` fields added to the optional FastAPI routes (`backend/api`) have not been executed: FastAPI and SQLAlchemy are not installed, so the HTTP test skips. Only AST-level wiring tests ran.
 - `.github/workflows/ci.yml`: the pre-merge version failed on every push (Python 3.9 requested on `ubuntu-latest`, which no longer ships it). The merged workflow uses `ubuntu-22.04` for 3.9, adds seed-data validation and the benchmark floor check to the stdlib job, and was run locally step by step. Its first GitHub run after the merge is not yet confirmed.
