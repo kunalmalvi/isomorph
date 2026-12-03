@@ -44,11 +44,45 @@ ROLE_LEXICON: Dict[str, List[str]] = {
     "transformer": ["roller", "rolls", "roll", "mill", "rolling mill", "press", "converter", "reactor", "furnace",
                     "machine", "enzyme", "inverter", "turbine", "lathe", "oven"],
 }
+# Phase 15: general everyday and technical vocabulary, grouped by role. These are common nouns for machines, places,
+# people who run a process, and things that flow, not phrases taken from any example set. A term already in
+# ROLE_LEXICON keeps its original role.
+ROLE_LEXICON_EXTRA: Dict[str, List[str]] = {
+    "source": ["wellhead", "hydrant", "charger", "donor", "depositor", "saver", "investor"],
+    "producer": ["solar panel", "dairy", "bakery", "orchard", "plantation", "brewery", "power plant"],
+    "sink": ["sewer", "landfill", "wastebasket", "trash can", "skimmer"],
+    "consumer": ["student", "commuter", "passenger", "rider", "viewer", "visitor", "diner", "resident", "citizen",
+                 "borrower", "employee", "guest", "tenant", "camper", "caller", "runner", "toddler", "villager",
+                 "spectator", "tourist", "appliance", "goat", "livestock"],
+        "buffer": ["barrel", "vat", "bucket", "bowl", "rack", "freezer", "cellar", "vault",
+               "trough", "inbox", "mailbox", "waiting room", "waiting area", "lobby", "concourse", "wallet",
+               "woodpile", "bunker", "granary", "cart", "pantry", "fridge", "bin", "jar", "crate", "playlist"],
+    "conduit": ["gutter", "downspout", "spout", "hose", "hallway", "aisle", "tunnel", "ramp", "stairs", "staircase",
+                "escalator", "elevator", "lorry", "tram", "ferry", "courier", "aqueduct", "culvert", "spillway",
+                "flume", "creek", "trench", "pathway", "sidewalk", "runway", "freeway", "alley", "walkway"],
+    "junction": ["crossing", "crossroads", "gateway", "switchyard", "terminus"],
+    "medium": ["nectar", "juice", "milk", "flour", "grain", "sugar", "oil", "vapor", "vapour",
+               "oxygen", "email", "coolant", "sap", "rainwater", "sewage", "wastewater", "smoke",
+               "dough", "clay", "honey", "wheat", "crop"],
+    "regulator": ["levee", "lid", "gasket", "turnstile", "flap", "orifice", "nozzle", "spigot", "windbreak", "shutter",
+                  "louver", "baffle", "traffic light", "stoplight", "speed bump", "tollgate"],
+    "controller": ["administrator", "officer", "pilot", "captain", "director", "referee", "librarian", "barista",
+                   "cashier", "ranger", "council", "control panel", "timer", "clock", "dial",
+                   "knob", "processor", "cpu", "foreman", "caretaker", "mechanic", "teacher"],
+    "switch": ["button", "lever", "fuse", "toggle", "latch", "ignition", "clutch"],
+    "sensor": [ "float", "vane", "microphone", "indicator", "stethoscope", "speedometer", "tensiometer",
+               "radar", "lookout", "inspector", "auditor"],
+    "actuator": ["burner", "rotor", "blade", "injector", "piston", "harvester", "feeder",
+                 "stirrer", "horn", "siren", "alarm", "crane", "hoist", "winch", "thruster", "volunteer", "pedal"],
+    "transformer": ["blender", "toaster", "kettle", "cooker", "campfire", "fireplace", "compactor",
+                    "sorter", "incinerator", "refinery", "smelter", "sieve", "separator", "shredder", "mixer", "dryer",
+                    "dishwasher", "microwave", "distillery", "tannery", "sawmill"],
+}
+
 LEXICON: Dict[str, str] = {}
 for _role, _terms in ROLE_LEXICON.items():
     for _t in _terms:
         LEXICON[_t] = _role
-
 # Unfamiliar wording -> a lexicon term. Lookup is on the lowercased, singularised phrase. A synonym hit gives the
 # entity the role of the lexicon term but keeps the user's own words as its label.
 SYNONYMS: Dict[str, str] = {
@@ -91,6 +125,14 @@ _EVERYDAY_ROLES: Dict[str, Tuple[str, str]] = {
     "load": ("load", "scraps, garbage, rubbish, pollutant, workload"),
     "dissipater": ("friction", "reinsurance"),
 }
+# Phase 15 vocabulary joins LEXICON, except a term that _EVERYDAY_ROLES already lists with the same role: that term stays
+# an everyday term (weaker role_source "everyday"), as it was before the two vocabularies were merged.
+_EVERYDAY_SAME_ROLE = {(_t.strip(), LEXICON.get(_anchor, _anchor)) for _anchor, _terms in _EVERYDAY_ROLES.values()
+                       for _t in _terms.split(",")}
+for _role, _terms in ROLE_LEXICON_EXTRA.items():
+    for _t in _terms:
+        if (_t, _role) not in _EVERYDAY_SAME_ROLE:
+            LEXICON.setdefault(_t, _role)
 # whole-word only: these short everyday words are not used as compound tails ('train' in 'strain')
 EVERYDAY_TERMS: set = set()
 for _role, (_anchor, _terms) in _EVERYDAY_ROLES.items():

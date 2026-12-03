@@ -1,7 +1,7 @@
 # Deployment
 
 ## Recommended: the zero-dependency app
-Run it on a laptop, a small server or one container. It needs Python 3.9+ and nothing else.
+Run it on a laptop, a small server or one container. It needs only Python (run on 3.9 and 3.11).
 
 | Setup | Command | Status |
 |---|---|---|

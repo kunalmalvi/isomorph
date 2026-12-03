@@ -34,7 +34,7 @@ const DEMO_TITLE = "Reduce silver or copper strip thickness"; // data/demo/rolle
 const DISCLAIMER_SENTENCE = "Simulation results come from simplified models with stated assumptions.";
 const FORM_EXAMPLE = "office_heating_demo"; // its text without parameters gives a 'No fitted model' close_feedback_loop
 const FORM_CONCEPT = "close_feedback_loop";
-const NEW_EXAMPLES = ["water_network_demo", "milk_buffer_demo", "office_heating_demo"];
+const NEW_EXAMPLES = ["water_network_demo", "milk_buffer_demo", "office_heating_demo", "coffee_cooling_demo"];
 const WIDTHS = [["desktop", 1440, 900], ["tablet", 820, 1180], ["mobile", 390, 844]];
 const RUN_TABS = ["progress", "matches", "transformations", "hypotheses", "validation", "parameters", "report"];
 

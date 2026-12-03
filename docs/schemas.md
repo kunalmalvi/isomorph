@@ -19,7 +19,7 @@ ScoreWeights{ functional: 25, relationship: 25, topological: 20, dynamic: 15, co
 Match       { id: str, system_id: str, score: float, components: {name: {score: float, weight: float, explanation: str}},
               domain_distance: float, same_domain: bool }
 Mapping     { node_pairs: [(src, tgt, confidence)], edge_pairs: [...], unmapped_source: [str], unmapped_target: [str], confidence: float }
-Transformation { steps: [{order: int, action: str, relies_on: [pair], expected_effect: str}], constraint_report: [...], status: "ok" | "blocked" }
+Transformation { steps: [{order: int, action: str, relies_on: [pair], expected_effect: str}], constraint_report: [...], status: "ok" | "blocked" | "insufficient_information" }
 Hypothesis  { id: str, statement: str, prediction: str, falsifier: str, provenance: Provenance, status: str }
 ExperimentRun { seed: int, config_hash: str, code_version: str, metrics: dict }
 Validation  { hypothesis_id: str, outcome: "untested" | "supported" | "refuted" | "inconclusive", caveats: str, method: str }

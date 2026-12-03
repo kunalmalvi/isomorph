@@ -1,6 +1,6 @@
-# Flagship demo script
+# Demo walkthrough
 
-Scenario: reduce the thickness of copper or silver strip by passing it between rolls. The scenario is demo only. Material parameters are recalled, labelled and unverified (not checked against any source), and the simulation shows how the method works, not how to run a real mill.
+Start with the coffee cooling, office heating or milk buffer example on the home page: all are everyday problems (a cooling mug, a thermostat, a storage tank) and finish in seconds with a fitted simulation. The offline engine check below uses the more specialist strip rolling scenario: reduce the thickness of copper or silver strip by passing it between rolls. The scenario is demo only. Material parameters are recalled, labelled and unverified (not checked against any source), and the simulation shows how the method works, not how to run a real mill.
 
 ## Offline check of the engine (works today)
 ```bash
@@ -8,18 +8,19 @@ python3 scripts/run_demo.py
 ```
 It prints the ranked cross-domain matches, the derived concepts with their constraint checks and the hypotheses with their seeded validation outcomes. Output is also written to `data/demo/sample_investigation.json` and summarised in `docs/sample-discovery-report.md`.
 
-## Walkthrough in the app (needs the full stack, UNVERIFIED)
-1. Register an account at `/login`.
-2. Open **New Discovery**. Title: `Reduce strip thickness`. Paste the statement from `data/demo/roller_problem.json`. Add the hard constraint `Roll force must not exceed 90 kN`.
-3. Choose **Save problem**, then **Start discovery**. Uploads are optional. A text or CSV file shows a proposed structure for review.
-4. On the investigation page, watch the nine stages complete. Progress comes from the server event stream.
-5. Select **Structural extraction** to see the graph as JSON. Open **Structural DNA** to see the graph, filter nodes, switch to the table and export JSON or CSV.
-6. Open **Discovery Universe**. The chart plots match score against domain distance. Show the breakdown of one match and point out its differences and limitations.
-7. Open **Transformation Studio**. Read a concept, expand its constraint report and choose **Save as hypothesis**. A blocked concept cannot be saved.
-8. Open **Hypothesis Arena**. Select up to three hypotheses to compare side by side. Record decisions and notes (kept in the browser) and export Markdown.
-9. Open **Validation Lab**. Point at the baseline versus proposed chart, the win rate and the caveat that outcomes are simulation under stated assumptions. A hypothesis without an applicable experiment stays `untested`.
-10. Back on the investigation page, open the **Edit and rerun** tab for the perception stage, change a value, save, and rerun the downstream stages. Later stages show as stale first, then recompute.
-11. Choose **Export report (Markdown)**, then open **Discovery Archive** to download it again.
+## Walkthrough in the bundled app (works today, no install)
+```bash
+python3 ./isomorph serve        # or ISOMORPH_HOME=/tmp/isomorph python3 ./isomorph serve
+```
+1. Open http://localhost:8765. On the home page click a worked example (coffee cooling, office heating, milk buffer, water network or strip rolling). Each run finishes in seconds.
+2. Watch the nine stages complete in the **Progress** tab. It also lists the phrases perception dropped or merged, with the rule and reason.
+3. Open **Matches**. Look at the problem structure next to the analog structure, the recorded element pairs, and the pairs the mapper rejected for disagreeing relationships. Note plainly when the top match is weak (the roller demo scores about 35 to 38 out of 100).
+4. Open the hypotheses. Each has a provenance label (`source`, `computation`, `user` or `ai_hypothesis`).
+5. Open **Validation**. Check the baseline versus proposed numbers, the share of paired samples that improved and the caveat that outcomes are simulation under stated assumptions. A hypothesis without a fitted model stays `untested` and names the parameters it needs. Add them in the **Parameters** tab to run it.
+6. Export the report as Markdown, or from the shell: `python3 ./isomorph analyze "your problem text"`.
+7. Optional: `python3 scripts/run_examples.py` runs all five examples offline and `python3 ./isomorph learn status` shows the self-improving loop (nothing is learned on the current data). If the default data directory is read-only, prefix both commands with `ISOMORPH_HOME=/tmp/isomorph`.
+
+The older FastAPI and Next.js walkthrough (register, New Discovery, Discovery Universe, Transformation Studio, Hypothesis Arena) needs the full stack, which was never run, so it is not part of this demo.
 
 ## Talking points
 - Cross-domain only: same domain candidates are excluded from the search and listed as excluded.

@@ -1,26 +1,64 @@
-name: ci
+name: CI
 on:
   push:
   pull_request:
+
 permissions:
   contents: read
+
 jobs:
-  test:
-    runs-on: ubuntu-latest
+  stdlib-tests:
+    name: Tests (stdlib only, Python ${{ matrix.python }})
+    # ubuntu-latest no longer ships Python 3.9, so 3.9 runs on ubuntu-22.04.
+    runs-on: ${{ matrix.os }}
     strategy:
+      fail-fast: false
       matrix:
-        python-version: ["3.9", "3.12"]
+        include:
+          - python: "3.9"
+            os: ubuntu-22.04
+          - python: "3.11"
+            os: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
-          python-version: ${{ matrix.python-version }}
-      - name: Install pytest
-        run: python -m pip install pytest
+          python-version: ${{ matrix.python }}
+      - name: Install pytest (the only dependency; the tests skip anything that needs more)
+        run: pip install pytest
       - name: Validate seed data
-        run: python scripts/validate_seed_data.py
-      - name: Tests
-        run: python -m pytest tests -q -rs
-        working-directory: backend
-      - name: Benchmark regression check
-        run: python scripts/bench_all.py --check
+        run: python3 scripts/validate_seed_data.py
+      - name: Run tests
+        run: cd backend && python3 -m pytest tests -q -rs
+      - name: Benchmark regression check (floors in data/benchmark_problems/metric_floors.json)
+        run: python3 scripts/bench_all.py --check
+
+  full-tests:
+    name: Tests (with requirements-dev.txt)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install requirements
+        run: pip install -r backend/requirements-dev.txt
+      - name: Run tests
+        run: cd backend && python3 -m pytest tests -q -rs
+
+  frontend:
+    name: Frontend (typecheck, lint, vitest)
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm test

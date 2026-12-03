@@ -1,11 +1,11 @@
 {
- "description": "Role-labelled development set for perception role rules. AUTHOR-WRITTEN for the FEAT-002 perception quality task by the ISOMORPH code author and used for tuning role rules. It is not an accuracy estimate. No text was copied from or paraphrased from perception_heldout.json, heldout_labels.json, benchmarks.json, perception_dev.json or the worked examples (perception_heldout.json was not opened while writing it). Roles are judgement calls made by one author using the 16 roles in intelligence/schemas ROLES; see docs/perception-dev-labelling.md.",
+ "description": "Role-labelled development set for perception role rules. AUTHOR-WRITTEN for the FEAT-002 perception quality task by the ISOMORPH code author and used for tuning role rules. It is not an accuracy estimate. No text was copied from or paraphrased from perception_heldout.json, heldout_labels.json, benchmarks.json, perception_dev.json or the worked examples (perception_heldout.json was not opened while writing it). Roles are judgement calls made by one author using the 16 roles in intelligence/schemas ROLES; see docs/perception-dev-labelling.md. Merged with the 45 problems added in phase 15 (ids rm01 to rm45, setting \"everyday\"), which were written under the same rules; no problem was dropped from either side. Five gold entities from the earlier branch set whose phrases also occur in the frozen held-out set (rd11 triage nurse, rd16 soil moisture probe, rd23 terminal, rd24 signal box, rd26 depositors) were removed when the sets were merged, so that this set shares no entity phrase with the held-out set; their sentences are unchanged and the phrases may still be perceived as unscored entities.",
  "split": "development",
  "label_status": "author_labelled",
  "independent_review": "none",
  "label_rules": "docs/perception-dev-labelling.md",
  "fields": {
-  "setting": "everyday or technical setting the text is written in",
+  "setting": "everyday or technical setting the text is written in (rm* problems carry the generic setting \"everyday\")",
   "entities": "phrase (verbatim in the text) and the gold role, one of the 16 ROLES",
   "optional": "phrases that are reasonable to extract (attributes, variables) but are neither required nor scored; the role metrics ignore them"
  },
@@ -370,10 +370,6 @@
    "text": "The triage nurse checks each patient and decides who sees a doctor first. The waiting room holds patients until a bed opens. The doctors treat patients and the pharmacy supplies medicine.",
    "entities": [
     {
-     "phrase": "triage nurse",
-     "role": "controller"
-    },
-    {
      "phrase": "patient",
      "role": "consumer"
     },
@@ -565,10 +561,6 @@
     {
      "phrase": "fields",
      "role": "consumer"
-    },
-    {
-     "phrase": "soil moisture probe",
-     "role": "sensor"
     },
     {
      "phrase": "controller",
@@ -825,10 +817,6 @@
      "role": "conduit"
     },
     {
-     "phrase": "terminal",
-     "role": "sink"
-    },
-    {
      "phrase": "dispatcher",
      "role": "controller"
     },
@@ -859,10 +847,6 @@
     {
      "phrase": "stations",
      "role": "junction"
-    },
-    {
-     "phrase": "signal box",
-     "role": "controller"
     },
     {
      "phrase": "points",
@@ -926,10 +910,6 @@
    "setting": "finance",
    "text": "Depositors place money in the bank. The bank lends the funds to borrowers and keeps a reserve at the central bank. The central bank sets the interest rate to control lending.",
    "entities": [
-    {
-     "phrase": "depositors",
-     "role": "source"
-    },
     {
      "phrase": "money",
      "role": "medium"
@@ -1815,6 +1795,1178 @@
     "orders",
     "stock"
    ]
+  },
+  {
+   "id": "rm01",
+   "setting": "everyday",
+   "text": "A coffee grinder crushes beans before the espresso machine brews them. The barista tastes every shot, and a drip tray catches the spills.",
+   "entities": [
+    {
+     "phrase": "coffee grinder",
+     "role": "transformer"
+    },
+    {
+     "phrase": "espresso machine",
+     "role": "transformer"
+    },
+    {
+     "phrase": "barista",
+     "role": "controller"
+    },
+    {
+     "phrase": "drip tray",
+     "role": "sink"
+    }
+   ]
+  },
+  {
+   "id": "rm02",
+   "setting": "everyday",
+   "text": "Rainwater runs off the roof into the gutter and down the downspout into a rain barrel. A garden hose carries the barrel water to the flower beds.",
+   "entities": [
+    {
+     "phrase": "gutter",
+     "role": "conduit"
+    },
+    {
+     "phrase": "downspout",
+     "role": "conduit"
+    },
+    {
+     "phrase": "rain barrel",
+     "role": "buffer"
+    },
+    {
+     "phrase": "garden hose",
+     "role": "conduit"
+    },
+    {
+     "phrase": "flower beds",
+     "role": "sink"
+    }
+   ]
+  },
+  {
+   "id": "rm03",
+   "setting": "everyday",
+   "text": "A solar panel charges the battery pack. An inverter turns the stored direct current into household power, and a smart meter records what the home uses.",
+   "entities": [
+    {
+     "phrase": "solar panel",
+     "role": "producer"
+    },
+    {
+     "phrase": "battery pack",
+     "role": "buffer"
+    },
+    {
+     "phrase": "inverter",
+     "role": "transformer"
+    },
+    {
+     "phrase": "smart meter",
+     "role": "sensor"
+    }
+   ]
+  },
+  {
+   "id": "rm04",
+   "setting": "everyday",
+   "text": "Skiers wait in the lift queue and the chairlift hauls them up the slope. A ticket scanner counts every rider, and the lift operator can halt the cable with a red stop button.",
+   "entities": [
+    {
+     "phrase": "lift queue",
+     "role": "buffer"
+    },
+    {
+     "phrase": "ticket scanner",
+     "role": "sensor"
+    },
+    {
+     "phrase": "lift operator",
+     "role": "controller"
+    },
+    {
+     "phrase": "stop button",
+     "role": "switch"
+    }
+   ]
+  },
+  {
+   "id": "rm05",
+   "setting": "everyday",
+   "text": "A greenhouse fan pulls cool air through the vent. A humidity probe reports to the grow computer, which opens the roof flap when the air turns damp.",
+   "entities": [
+    {
+     "phrase": "fan",
+     "role": "actuator"
+    },
+    {
+     "phrase": "humidity probe",
+     "role": "sensor"
+    },
+    {
+     "phrase": "grow computer",
+     "role": "controller"
+    },
+    {
+     "phrase": "roof flap",
+     "role": "regulator"
+    },
+    {
+     "phrase": "air",
+     "role": "medium"
+    }
+   ]
+  },
+  {
+   "id": "rm06",
+   "setting": "everyday",
+   "text": "Foraging bees carry nectar from the meadow to the hive. The hive keeps honey in wax cells, and the queen lays eggs that become new workers.",
+   "entities": [
+    {
+     "phrase": "meadow",
+     "role": "source"
+    },
+    {
+     "phrase": "nectar",
+     "role": "medium"
+    },
+    {
+     "phrase": "wax cells",
+     "role": "buffer"
+    },
+    {
+     "phrase": "queen",
+     "role": "producer"
+    }
+   ]
+  },
+  {
+   "id": "rm07",
+   "setting": "everyday",
+   "text": "Commuters ride buses from the depot to the downtown plaza. A dispatcher adjusts departure times, and traffic lights at each crossing slow the buses.",
+   "entities": [
+    {
+     "phrase": "commuters",
+     "role": "consumer"
+    },
+    {
+     "phrase": "depot",
+     "role": "source"
+    },
+    {
+     "phrase": "plaza",
+     "role": "sink"
+    },
+    {
+     "phrase": "dispatcher",
+     "role": "controller"
+    },
+    {
+     "phrase": "traffic lights",
+     "role": "regulator"
+    }
+   ]
+  },
+  {
+   "id": "rm08",
+   "setting": "everyday",
+   "text": "Patients arrive at the emergency room and sit in the waiting area. Nurses decide who goes next, and discharged patients leave through the exit door.",
+   "entities": [
+    {
+     "phrase": "waiting area",
+     "role": "buffer"
+    },
+    {
+     "phrase": "nurses",
+     "role": "controller"
+    },
+    {
+     "phrase": "exit door",
+     "role": "sink"
+    }
+   ]
+  },
+  {
+   "id": "rm09",
+   "setting": "everyday",
+   "text": "A washing machine fills its drum from the cold water inlet. A drum motor spins the clothes, a float senses the water level, and the drain hose empties the suds into the sewer.",
+   "entities": [
+    {
+     "phrase": "washing machine",
+     "role": "transformer"
+    },
+    {
+     "phrase": "inlet",
+     "role": "source"
+    },
+    {
+     "phrase": "drum motor",
+     "role": "actuator"
+    },
+    {
+     "phrase": "float",
+     "role": "sensor"
+    },
+    {
+     "phrase": "drain hose",
+     "role": "conduit"
+    },
+    {
+     "phrase": "sewer",
+     "role": "sink"
+    }
+   ]
+  },
+  {
+   "id": "rm10",
+   "setting": "everyday",
+   "text": "Savers place money in the credit union. The credit union lends it to borrowers, and the central bank sets the interest rate that limits lending.",
+   "entities": [
+    {
+     "phrase": "savers",
+     "role": "source"
+    },
+    {
+     "phrase": "credit union",
+     "role": "transformer"
+    },
+    {
+     "phrase": "borrowers",
+     "role": "consumer"
+    },
+    {
+     "phrase": "central bank",
+     "role": "controller"
+    }
+   ]
+  },
+  {
+   "id": "rm11",
+   "setting": "everyday",
+   "text": "A bicycle pedal drives the chain, and the chain turns the rear sprocket. Brake pads rub against the wheel rim, and friction turns motion into heat.",
+   "entities": [
+    {
+     "phrase": "pedal",
+     "role": "actuator"
+    },
+    {
+     "phrase": "chain",
+     "role": "conduit"
+    },
+    {
+     "phrase": "brake pads",
+     "role": "dissipater"
+    },
+    {
+     "phrase": "friction",
+     "role": "dissipater"
+    },
+    {
+     "phrase": "heat",
+     "role": "medium"
+    }
+   ]
+  },
+  {
+   "id": "rm12",
+   "setting": "everyday",
+   "text": "The orchard irrigation pump pulls water from a farm pond and pushes it along drip lines to the trees. A tensiometer tells the timer when to stop.",
+   "entities": [
+    {
+     "phrase": "irrigation pump",
+     "role": "actuator"
+    },
+    {
+     "phrase": "farm pond",
+     "role": "source"
+    },
+    {
+     "phrase": "drip lines",
+     "role": "conduit"
+    },
+    {
+     "phrase": "trees",
+     "role": "consumer"
+    },
+    {
+     "phrase": "tensiometer",
+     "role": "sensor"
+    },
+    {
+     "phrase": "timer",
+     "role": "controller"
+    }
+   ]
+  },
+  {
+   "id": "rm13",
+   "setting": "everyday",
+   "text": "Shoppers fill carts in the supermarket aisles and join the checkout line. A cashier scans each item, and the stockroom refills the shelves overnight.",
+   "entities": [
+    {
+     "phrase": "shoppers",
+     "role": "consumer"
+    },
+    {
+     "phrase": "checkout line",
+     "role": "buffer"
+    },
+    {
+     "phrase": "cashier",
+     "role": "controller"
+    },
+    {
+     "phrase": "stockroom",
+     "role": "source"
+    },
+    {
+     "phrase": "shelves",
+     "role": "buffer"
+    }
+   ]
+  },
+  {
+   "id": "rm14",
+   "setting": "everyday",
+   "text": "An oven bakes the dough on a conveyor tray. A thermocouple in the chamber reports the temperature, and a gas burner adds heat when the reading drops.",
+   "entities": [
+    {
+     "phrase": "oven",
+     "role": "transformer"
+    },
+    {
+     "phrase": "thermocouple",
+     "role": "sensor"
+    },
+    {
+     "phrase": "gas burner",
+     "role": "actuator"
+    },
+    {
+     "phrase": "temperature",
+     "role": "medium"
+    }
+   ]
+  },
+  {
+   "id": "rm15",
+   "setting": "everyday",
+   "text": "Cars leave the freeway at the off-ramp and slow at the roundabout. A toll booth counts vehicles, and a traffic officer waves them toward the parking garage.",
+   "entities": [
+    {
+     "phrase": "off-ramp",
+     "role": "conduit"
+    },
+    {
+     "phrase": "roundabout",
+     "role": "junction"
+    },
+    {
+     "phrase": "toll booth",
+     "role": "sensor"
+    },
+    {
+     "phrase": "traffic officer",
+     "role": "controller"
+    },
+    {
+     "phrase": "parking garage",
+     "role": "buffer"
+    }
+   ]
+  },
+  {
+   "id": "rm16",
+   "setting": "everyday",
+   "text": "A library lends books to members. Returned books wait on the sorting cart, and the librarian shelves them so that the catalogue stays accurate.",
+   "entities": [
+    {
+     "phrase": "members",
+     "role": "consumer"
+    },
+    {
+     "phrase": "sorting cart",
+     "role": "buffer"
+    },
+    {
+     "phrase": "librarian",
+     "role": "controller"
+    },
+    {
+     "phrase": "books",
+     "role": "medium"
+    }
+   ]
+  },
+  {
+   "id": "rm17",
+   "setting": "everyday",
+   "text": "Wind turns the turbine blades, and the generator sends current into the grid. A pitch motor tilts the blades when a wind vane reports gusts above the safe speed.",
+   "entities": [
+    {
+     "phrase": "turbine blades",
+     "role": "transformer"
+    },
+    {
+     "phrase": "generator",
+     "role": "producer"
+    },
+    {
+     "phrase": "grid",
+     "role": "sink"
+    },
+    {
+     "phrase": "pitch motor",
+     "role": "actuator"
+    },
+    {
+     "phrase": "wind vane",
+     "role": "sensor"
+    }
+   ]
+  },
+  {
+   "id": "rm18",
+   "setting": "everyday",
+   "text": "A fish tank filter draws dirty water through a sponge. A heater warms the tank, a thermostat shuts the heater off at 25 degrees, and an air stone adds oxygen.",
+   "entities": [
+    {
+     "phrase": "filter",
+     "role": "transformer"
+    },
+    {
+     "phrase": "sponge",
+     "role": "transformer"
+    },
+    {
+     "phrase": "heater",
+     "role": "actuator"
+    },
+    {
+     "phrase": "thermostat",
+     "role": "controller"
+    },
+    {
+     "phrase": "air stone",
+     "role": "actuator"
+    }
+   ]
+  },
+  {
+   "id": "rm19",
+   "setting": "everyday",
+   "text": "A call center routes incoming calls to agents. Callers hold in a phone queue, a supervisor changes the staffing plan, and a dashboard displays the average wait.",
+   "entities": [
+    {
+     "phrase": "callers",
+     "role": "consumer"
+    },
+    {
+     "phrase": "phone queue",
+     "role": "buffer"
+    },
+    {
+     "phrase": "agents",
+     "role": "actuator"
+    },
+    {
+     "phrase": "supervisor",
+     "role": "controller"
+    },
+    {
+     "phrase": "dashboard",
+     "role": "sensor"
+    }
+   ]
+  },
+  {
+   "id": "rm20",
+   "setting": "everyday",
+   "text": "A refrigerator compressor pumps coolant around the coils. A door seal keeps warm air out, the coils shed heat into the kitchen, and a thermistor tells the compressor when to start.",
+   "entities": [
+    {
+     "phrase": "compressor",
+     "role": "actuator"
+    },
+    {
+     "phrase": "coolant",
+     "role": "medium"
+    },
+    {
+     "phrase": "coils",
+     "role": "dissipater"
+    },
+    {
+     "phrase": "door seal",
+     "role": "regulator"
+    },
+    {
+     "phrase": "thermistor",
+     "role": "sensor"
+    }
+   ]
+  },
+  {
+   "id": "rm21",
+   "setting": "everyday",
+   "text": "Wheat grows in the field and the harvester cuts it. A grain truck hauls the harvest to the silo, and the mill grinds the grain into flour.",
+   "entities": [
+    {
+     "phrase": "field",
+     "role": "producer"
+    },
+    {
+     "phrase": "harvester",
+     "role": "actuator"
+    },
+    {
+     "phrase": "grain truck",
+     "role": "conduit"
+    },
+    {
+     "phrase": "silo",
+     "role": "buffer"
+    },
+    {
+     "phrase": "mill",
+     "role": "transformer"
+    },
+    {
+     "phrase": "flour",
+     "role": "medium"
+    }
+   ]
+  },
+  {
+   "id": "rm22",
+   "setting": "everyday",
+   "text": "Runners drink from the water station along the marathon route. A volunteer refills the cups, and a spigot limits the flow to a trickle.",
+   "entities": [
+    {
+     "phrase": "runners",
+     "role": "consumer"
+    },
+    {
+     "phrase": "water station",
+     "role": "source"
+    },
+    {
+     "phrase": "volunteer",
+     "role": "actuator"
+    },
+    {
+     "phrase": "cups",
+     "role": "buffer"
+    },
+    {
+     "phrase": "spigot",
+     "role": "regulator"
+    }
+   ]
+  },
+  {
+   "id": "rm23",
+   "setting": "everyday",
+   "text": "A smartphone charger passes current to the handset. A fuse cuts the circuit during surges, and the handset battery stores the charge.",
+   "entities": [
+    {
+     "phrase": "charger",
+     "role": "source"
+    },
+    {
+     "phrase": "fuse",
+     "role": "switch"
+    },
+    {
+     "phrase": "handset battery",
+     "role": "buffer"
+    }
+   ]
+  },
+  {
+   "id": "rm24",
+   "setting": "everyday",
+   "text": "Emails flow through the mail server to employee inboxes. A spam filter blocks junk, an administrator edits the rules, and a backup disk copies everything nightly.",
+   "entities": [
+    {
+     "phrase": "mail server",
+     "role": "junction"
+    },
+    {
+     "phrase": "inboxes",
+     "role": "buffer"
+    },
+    {
+     "phrase": "spam filter",
+     "role": "regulator"
+    },
+    {
+     "phrase": "administrator",
+     "role": "controller"
+    },
+    {
+     "phrase": "backup disk",
+     "role": "buffer"
+    }
+   ]
+  },
+  {
+   "id": "rm25",
+   "setting": "everyday",
+   "text": "A potter spins clay on the wheel and shapes it by hand. The kiln fires each pot, and an infrared thermometer shows the heat so that the potter can adjust the burner.",
+   "entities": [
+    {
+     "phrase": "potter",
+     "role": "controller"
+    },
+    {
+     "phrase": "wheel",
+     "role": "actuator"
+    },
+    {
+     "phrase": "kiln",
+     "role": "transformer"
+    },
+    {
+     "phrase": "infrared thermometer",
+     "role": "sensor"
+    },
+    {
+     "phrase": "burner",
+     "role": "actuator"
+    }
+   ]
+  },
+  {
+   "id": "rm26",
+   "setting": "everyday",
+   "text": "A subway station gate opens when a rider taps a card. The card reader checks the balance, platform stairs carry people down, and the train removes them from the station.",
+   "entities": [
+    {
+     "phrase": "gate",
+     "role": "switch"
+    },
+    {
+     "phrase": "card reader",
+     "role": "sensor"
+    },
+    {
+     "phrase": "stairs",
+     "role": "conduit"
+    },
+    {
+     "phrase": "train",
+     "role": "conduit"
+    }
+   ]
+  },
+  {
+   "id": "rm27",
+   "setting": "everyday",
+   "text": "The village well supplies drinking water. Women fill buckets from the well, a hand pump lifts the water, and a stone trough stores the extra for the goats.",
+   "entities": [
+    {
+     "phrase": "well",
+     "role": "source"
+    },
+    {
+     "phrase": "buckets",
+     "role": "buffer"
+    },
+    {
+     "phrase": "hand pump",
+     "role": "actuator"
+    },
+    {
+     "phrase": "trough",
+     "role": "buffer"
+    },
+    {
+     "phrase": "goats",
+     "role": "consumer"
+    }
+   ]
+  },
+  {
+   "id": "rm28",
+   "setting": "everyday",
+   "text": "A drone carries parcels from the warehouse to customers. A remote pilot steers it, a battery powers the rotors, and a barometer tells the flight computer the altitude.",
+   "entities": [
+    {
+     "phrase": "drone",
+     "role": "conduit"
+    },
+    {
+     "phrase": "warehouse",
+     "role": "source"
+    },
+    {
+     "phrase": "customers",
+     "role": "consumer"
+    },
+    {
+     "phrase": "pilot",
+     "role": "controller"
+    },
+    {
+     "phrase": "rotors",
+     "role": "actuator"
+    },
+    {
+     "phrase": "barometer",
+     "role": "sensor"
+    }
+   ]
+  },
+  {
+   "id": "rm29",
+   "setting": "everyday",
+   "text": "A blender chops fruit into juice. The lid keeps the splashes in, a blade assembly spins at the base, and a dial sets the speed.",
+   "entities": [
+    {
+     "phrase": "blender",
+     "role": "transformer"
+    },
+    {
+     "phrase": "lid",
+     "role": "regulator"
+    },
+    {
+     "phrase": "blade assembly",
+     "role": "actuator"
+    },
+    {
+     "phrase": "dial",
+     "role": "controller"
+    }
+   ]
+  },
+  {
+   "id": "rm30",
+   "setting": "everyday",
+   "text": "The stadium turnstiles admit fans to the concourse. Fans collect in the stands, vendors sell snacks, and ushers guide the crowd out through the exit tunnels.",
+   "entities": [
+    {
+     "phrase": "turnstiles",
+     "role": "regulator"
+    },
+    {
+     "phrase": "concourse",
+     "role": "buffer"
+    },
+    {
+     "phrase": "fans",
+     "role": "consumer"
+    },
+    {
+     "phrase": "vendors",
+     "role": "source"
+    },
+    {
+     "phrase": "ushers",
+     "role": "controller"
+    },
+    {
+     "phrase": "exit tunnels",
+     "role": "conduit"
+    }
+   ]
+  },
+  {
+   "id": "rm31",
+   "setting": "everyday",
+   "text": "Factory robots weld car frames on the assembly line. A vision camera inspects every seam, the plant manager changes the shift schedule, and defective frames go to the scrap bin.",
+   "entities": [
+    {
+     "phrase": "robots",
+     "role": "actuator"
+    },
+    {
+     "phrase": "assembly line",
+     "role": "conduit"
+    },
+    {
+     "phrase": "vision camera",
+     "role": "sensor"
+    },
+    {
+     "phrase": "plant manager",
+     "role": "controller"
+    },
+    {
+     "phrase": "scrap bin",
+     "role": "sink"
+    }
+   ]
+  },
+  {
+   "id": "rm32",
+   "setting": "everyday",
+   "text": "A lawn sprinkler spreads water across the grass. A rain sensor pauses the timer, a hose bib connects to the main, and the soil soaks up what the grass does not need.",
+   "entities": [
+    {
+     "phrase": "sprinkler",
+     "role": "actuator"
+    },
+    {
+     "phrase": "rain sensor",
+     "role": "sensor"
+    },
+    {
+     "phrase": "timer",
+     "role": "controller"
+    },
+    {
+     "phrase": "hose bib",
+     "role": "source"
+    },
+    {
+     "phrase": "soil",
+     "role": "sink"
+    }
+   ]
+  },
+  {
+   "id": "rm33",
+   "setting": "everyday",
+   "text": "Cows graze in the paddock, and the dairy collects milk twice a day. A cooling vat holds the milk until a tanker truck arrives, and a lab technician tests each batch.",
+   "entities": [
+    {
+     "phrase": "cows",
+     "role": "producer"
+    },
+    {
+     "phrase": "dairy",
+     "role": "producer"
+    },
+    {
+     "phrase": "cooling vat",
+     "role": "buffer"
+    },
+    {
+     "phrase": "tanker truck",
+     "role": "conduit"
+    },
+    {
+     "phrase": "technician",
+     "role": "sensor"
+    }
+   ]
+  },
+  {
+   "id": "rm34",
+   "setting": "everyday",
+   "text": "A streaming service sends video through the content network to viewers. A cache server keeps popular shows near the viewers, and a recommendation engine picks what to show next.",
+   "entities": [
+    {
+     "phrase": "content network",
+     "role": "conduit"
+    },
+    {
+     "phrase": "viewers",
+     "role": "consumer"
+    },
+    {
+     "phrase": "cache server",
+     "role": "buffer"
+    },
+    {
+     "phrase": "recommendation engine",
+     "role": "controller"
+    }
+   ]
+  },
+  {
+   "id": "rm35",
+   "setting": "everyday",
+   "text": "A campfire burns firewood and warms the campers. Logs wait in the woodpile, a windbreak shields the flames, and ash falls into the fire pit.",
+   "entities": [
+    {
+     "phrase": "campfire",
+     "role": "transformer"
+    },
+    {
+     "phrase": "woodpile",
+     "role": "buffer"
+    },
+    {
+     "phrase": "campers",
+     "role": "consumer"
+    },
+    {
+     "phrase": "windbreak",
+     "role": "regulator"
+    },
+    {
+     "phrase": "fire pit",
+     "role": "sink"
+    }
+   ]
+  },
+  {
+   "id": "rm36",
+   "setting": "everyday",
+   "text": "An elevator carries office workers between floors. A weight sensor stops the doors from closing on overloads, a controller chooses the next floor, and a motor winds the cable.",
+   "entities": [
+    {
+     "phrase": "elevator",
+     "role": "conduit"
+    },
+    {
+     "phrase": "weight sensor",
+     "role": "sensor"
+    },
+    {
+     "phrase": "controller",
+     "role": "controller"
+    },
+    {
+     "phrase": "motor",
+     "role": "actuator"
+    },
+    {
+     "phrase": "cable",
+     "role": "conduit"
+    }
+   ]
+  },
+  {
+   "id": "rm37",
+   "setting": "everyday",
+   "text": "Sap rises through the trunk of the maple to the leaves. The roots draw moisture from the soil, the leaves release vapor into the air, and the buds open when spring warms the branches.",
+   "entities": [
+    {
+     "phrase": "trunk",
+     "role": "conduit"
+    },
+    {
+     "phrase": "roots",
+     "role": "source"
+    },
+    {
+     "phrase": "leaves",
+     "role": "transformer"
+    },
+    {
+     "phrase": "moisture",
+     "role": "medium"
+    }
+   ]
+  },
+  {
+   "id": "rm38",
+   "setting": "everyday",
+   "text": "A town recycling center takes bottles from households. A sorting machine splits glass and plastic, a conveyor moves it, and a compactor presses bales for the buyer.",
+   "entities": [
+    {
+     "phrase": "households",
+     "role": "source"
+    },
+    {
+     "phrase": "sorting machine",
+     "role": "transformer"
+    },
+    {
+     "phrase": "conveyor",
+     "role": "conduit"
+    },
+    {
+     "phrase": "compactor",
+     "role": "transformer"
+    },
+    {
+     "phrase": "buyer",
+     "role": "sink"
+    }
+   ]
+  },
+  {
+   "id": "rm39",
+   "setting": "everyday",
+   "text": "A swimming pool pump circulates water through the sand filter. A chlorine feeder adds sanitizer, a test kit measures the acidity, and the skimmer catches leaves.",
+   "entities": [
+    {
+     "phrase": "pump",
+     "role": "actuator"
+    },
+    {
+     "phrase": "sand filter",
+     "role": "transformer"
+    },
+    {
+     "phrase": "chlorine feeder",
+     "role": "actuator"
+    },
+    {
+     "phrase": "test kit",
+     "role": "sensor"
+    },
+    {
+     "phrase": "skimmer",
+     "role": "sink"
+    }
+   ]
+  },
+  {
+   "id": "rm40",
+   "setting": "everyday",
+   "text": "A food truck sells tacos at lunch. Orders pile up on an order spike, the grill cook prepares them, and a propane tank fuels the stove.",
+   "entities": [
+    {
+     "phrase": "order spike",
+     "role": "buffer"
+    },
+    {
+     "phrase": "grill cook",
+     "role": "actuator"
+    },
+    {
+     "phrase": "propane tank",
+     "role": "source"
+    },
+    {
+     "phrase": "stove",
+     "role": "transformer"
+    }
+   ]
+  },
+  {
+   "id": "rm41",
+   "setting": "everyday",
+   "text": "A nursery school offers snacks. Toddlers eat from a shared bowl, a teacher refills it from the pantry, and a bib catches crumbs.",
+   "entities": [
+    {
+     "phrase": "toddlers",
+     "role": "consumer"
+    },
+    {
+     "phrase": "bowl",
+     "role": "buffer"
+    },
+    {
+     "phrase": "teacher",
+     "role": "actuator"
+    },
+    {
+     "phrase": "pantry",
+     "role": "source"
+    }
+   ]
+  },
+  {
+   "id": "rm42",
+   "setting": "everyday",
+   "text": "Smoke from the toaster reaches the ceiling detector. The detector triggers the alarm horn, a sprinkler head opens above the stove, and the fire panel notifies the caretaker.",
+   "entities": [
+    {
+     "phrase": "detector",
+     "role": "sensor"
+    },
+    {
+     "phrase": "alarm horn",
+     "role": "actuator"
+    },
+    {
+     "phrase": "sprinkler head",
+     "role": "actuator"
+    },
+    {
+     "phrase": "fire panel",
+     "role": "controller"
+    },
+    {
+     "phrase": "caretaker",
+     "role": "controller"
+    }
+   ]
+  },
+  {
+   "id": "rm43",
+   "setting": "everyday",
+   "text": "Mail carriers pick up letters at the post office and deliver them along the street. A sorting frame arranges the envelopes by address, and mailboxes hold them until residents collect.",
+   "entities": [
+    {
+     "phrase": "mail carriers",
+     "role": "conduit"
+    },
+    {
+     "phrase": "post office",
+     "role": "source"
+    },
+    {
+     "phrase": "sorting frame",
+     "role": "transformer"
+    },
+    {
+     "phrase": "mailboxes",
+     "role": "buffer"
+    },
+    {
+     "phrase": "residents",
+     "role": "consumer"
+    }
+   ]
+  },
+  {
+   "id": "rm44",
+   "setting": "everyday",
+   "text": "A treadmill belt carries the runner while a motor sets the pace. A safety clip stops the belt when it is pulled, and a handrail sensor reads the heart rate.",
+   "entities": [
+    {
+     "phrase": "belt",
+     "role": "conduit"
+    },
+    {
+     "phrase": "motor",
+     "role": "actuator"
+    },
+    {
+     "phrase": "safety clip",
+     "role": "switch"
+    },
+    {
+     "phrase": "handrail sensor",
+     "role": "sensor"
+    },
+    {
+     "phrase": "runner",
+     "role": "load"
+    }
+   ]
+  },
+  {
+   "id": "rm45",
+   "setting": "everyday",
+   "text": "Floodwater rises in the creek and spills over the levee. A culvert diverts the surplus to a retention basin, and a gauge station warns the town council.",
+   "entities": [
+    {
+     "phrase": "creek",
+     "role": "source"
+    },
+    {
+     "phrase": "levee",
+     "role": "regulator"
+    },
+    {
+     "phrase": "culvert",
+     "role": "conduit"
+    },
+    {
+     "phrase": "retention basin",
+     "role": "buffer"
+    },
+    {
+     "phrase": "gauge station",
+     "role": "sensor"
+    },
+    {
+     "phrase": "town council",
+     "role": "controller"
+    }
+   ]
   }
- ]
+ ],
+ "roles_from": "intelligence.schemas.ROLES"
 }

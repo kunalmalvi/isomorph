@@ -80,7 +80,7 @@ Columns: id uuid pk, discovery_session_id fk, domain_system_id fk, score float, 
 Columns: id uuid pk, candidate_match_id fk, node_pairs jsonb, edge_pairs jsonb, unmapped_source jsonb, unmapped_target jsonb, confidence float, created_at timestamptz, updated_at timestamptz.
 
 ### `transformations`
-Columns: id uuid pk, structural_mapping_id fk, steps jsonb, constraint_report jsonb, status enum(ok,blocked), confidence float, created_at timestamptz, updated_at timestamptz.
+Columns: id uuid pk, structural_mapping_id fk, steps jsonb, constraint_report jsonb, status enum(ok,blocked,insufficient_information), confidence float, created_at timestamptz, updated_at timestamptz.
 
 ### `hypotheses`
 Columns: id uuid pk, transformation_id fk, statement, prediction, falsifier, provenance, status enum(untested,supported,refuted,inconclusive), created_at timestamptz, updated_at timestamptz.

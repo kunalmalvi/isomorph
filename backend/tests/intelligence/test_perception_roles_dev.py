@@ -11,7 +11,7 @@ from intelligence.perception import perceive_text
 
 # Measured when the rules were written. Before the change: accuracy 0.3304, precision when assigned 0.74.
 # After the everyday-prose pass (everyday vocabulary, modifier role guess retired): accuracy 0.5506 (was 0.4048).
-MEASURED_ACCURACY = 0.5506
+MEASURED_ACCURACY = 0.5963  # merged 94-problem set (545 entities); the 49 branch problems alone: 0.568
 BEFORE_PRECISION = 0.74
 
 

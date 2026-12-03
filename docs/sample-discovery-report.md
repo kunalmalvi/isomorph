@@ -199,7 +199,7 @@ Reading the table: the best score is 37.7 out of 100. That is a weak match overa
 - Prediction: the relevant outcome metric improves; no quantitative prediction is possible without a fitted model (see the validation result for what it needs).
 - Falsifier: Not falsifiable yet: define the outcome metric and supply a model fitted to this problem.
 - Outcome: **untested** by none
-- Caveats: No fitted model for this problem, so nothing was simulated. No registered model covers this idea. A model for it would need inertia, stiffness and present damping of the oscillating quantity, or its measured step response. No claim about this hypothesis is made.
+- Caveats: No fitted model for this problem, so nothing was simulated. The Newton cooling of one lumped object model covers this idea but needs: initial_temp, ambient_temp, cooling_rate, added_cooling_rate, target_temp, sim_duration, sim_step. A model for it would need inertia, stiffness and present damping of the oscillating quantity, or its measured step response. No claim about this hypothesis is made.
 
 ### H5-allocate_resources (efficiency)
 - Statement: If the design applies 'Allocate the limited resource by marginal value' (transferred from Airport runway arrival queue), the problem's key outcome will improve compared with the current design. No model fitted to this problem covers this idea, so the outcome metric and its model still have to be supplied.

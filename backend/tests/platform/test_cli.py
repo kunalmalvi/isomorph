@@ -26,6 +26,7 @@ def test_doctor_ok_and_broken(tmp_path, capsys):
     blocker.write_text("x")
     code, out, err = run(["doctor"], blocker / "sub", capsys)
     assert code == 1 and "[FAIL] data directory" in out and "failed" in err
+    assert "ISOMORPH_HOME" in out
 
 
 def test_doctor_flags_insecure_host(tmp_path, capsys):
@@ -79,6 +80,19 @@ def test_seed_idempotent_backup_restore_export_reset(tmp_path, capsys):
     code, _, err = run(["restore", str(bad), "--yes"], home, capsys)
     assert code == 1 and "unchanged" in err
     assert "demo-roller-strip" in run(["list"], home, capsys)[1]
+    code, _, err = run(["restore", str(tmp_path / "missing.db"), "--yes"], home, capsys)
+    assert code == 1 and "backup file not found" in err and "Traceback" not in err
+
+
+def test_read_only_home_gives_message_not_traceback(tmp_path, capsys, monkeypatch):
+    import errno
+
+    def deny(*a, **k):
+        raise OSError(errno.EROFS, "Read-only file system", str(tmp_path / "ro"))
+
+    monkeypatch.setattr(os, "makedirs", deny)
+    code, _, err = run(["list"], tmp_path / "ro", capsys)
+    assert code == 1 and "ISOMORPH_HOME" in err and "Traceback" not in err
 
 
 def test_port_helpers():
@@ -131,10 +145,10 @@ def test_serve_refuses_open_bind(tmp_path):
     assert p.returncode == 2 and "ISOMORPH_TOKEN" in p.stderr
 
 
-def test_examples_lists_four_and_analyze_example_prints_summary(tmp_path, capsys):
+def test_examples_lists_five_and_analyze_example_prints_summary(tmp_path, capsys):
     code, out, _ = run(["examples"], tmp_path / "h", capsys)
     ids = re.findall(r"^(\w+_demo):", out, re.M)
-    assert code == 0 and len(ids) == 4 and "roller_strip_demo" in ids
+    assert code == 0 and len(ids) == 5 and {"roller_strip_demo", "coffee_cooling_demo"} <= set(ids)
     code, out, _ = run(["analyze", "--example", "roller_strip_demo"], tmp_path / "h", capsys)
     assert code == 0 and out.startswith("## Summary") and "Detected domain:" in out and "match strength" in out
     assert "hypotheses from structural analogy" in out

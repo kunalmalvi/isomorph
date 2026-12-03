@@ -328,7 +328,7 @@ const firstSentence = (t) => { const m = String(t || "").match(/^.*?[.!?](\s|$)/
 async function viewHome() {
   const [ov, schema, exr] = await Promise.all([api("GET", "/overview?recent=8"), loadSchema(), api("GET", "/examples").catch(() => ({ items: [] }))]);
   document.title = "Investigations | ISOMORPH";
-  const order = ["roller_strip_demo", "water_network_demo", "milk_buffer_demo", "office_heating_demo"];
+  const order = ["roller_strip_demo", "water_network_demo", "milk_buffer_demo", "office_heating_demo", "coffee_cooling_demo"];
   const examples = exr.items.slice().sort((a, b) => order.indexOf(a.id) - order.indexOf(b.id));
   const hero = h("section", { class: "hero", "aria-labelledby": "hero-h" });
   const stats = h("div");
@@ -1519,7 +1519,7 @@ async function viewSettings() {
     h("ul", { class: "plain" },
       h("li", { text: "Perception is keyword and pattern based. It does not deeply understand prose." }),
       h("li", { text: "Text PDFs, .txt, .md and .csv uploads are read. Scanned PDFs, images and .json are stored but not interpreted." }),
-      h("li", { text: "A hypothesis is simulated only with a model fitted to the parameters supplied for that problem. Four model families exist: flat strip cold rolling, capacitated network flow, a buffer store and feedback control of a lag plus dead time plant. Ideas no model covers (overload protection, dissipation, resource allocation) are reported as untested with what they would need." }),
+      h("li", { text: "A hypothesis is simulated only with a model fitted to the parameters supplied for that problem. Five model families exist: flat strip cold rolling, capacitated network flow, a buffer store, feedback control of a lag plus dead time plant and Newton cooling of one object. Ideas no model covers (overload protection, resource allocation) are reported as untested with what they would need." }),
       h("li", { text: "Parameters are entered on New discovery or on a run's Parameters tab. The models use only those values; nothing is filled in. The worked examples use illustrative inputs, not measurements." }),
       h("li", { text: "Runs execute in this server process. A restart marks interrupted runs as failed. Use Resume." }),
       h("li", { text: "This mode is single-user and local. Use ISOMORPH_TOKEN and a TLS proxy if you expose it." })),

@@ -56,7 +56,7 @@ These figures are optimistic. The held-out sets were used earlier as a go/no-go 
 
 - The UI strength badge has not been seen in a real browser. This sandbox has no Chromium or `playwright-core`, so `scripts/ui_smoke.mjs` was not run and `docs/images/*.jpg` were not regenerated. The only JavaScript check that ran is the Node unit test `backend/tests/platform/ui_helpers.test.mjs`.
 - The `strength` fields added to the optional FastAPI routes (`backend/api`) have not been executed: FastAPI and SQLAlchemy are not installed, so the HTTP test skips. Only AST-level wiring tests ran.
-- `.github/workflows/ci.yml` has never run on GitHub.
+- `.github/workflows/ci.yml`: the pre-merge version failed on every push (Python 3.9 requested on `ubuntu-latest`, which no longer ships it). The merged workflow uses `ubuntu-22.04` for 3.9, adds seed-data validation and the benchmark floor check to the stdlib job, and was run locally step by step. Its first GitHub run after the merge is not yet confirmed.
 - There is no `LICENSE` file. Choosing one is the repository owner's decision.
 - Frozen files (`benchmarks.json`, `heldout_labels.json`, `perception_heldout.json`, `perception_heldout_baseline.json`) are identical to `main`.
 
@@ -87,9 +87,9 @@ These files compile (`compileall`) but have never been imported with their real 
 - `backend/Dockerfile` and `backend/requirements.txt`: versions pinned to a compatible set, never installed, image never built.
 
 ## Frontend, Docker and deployment files (UNVERIFIED)
-`npm install` returns HTTP 403 in the authoring sandbox and Docker cannot run (no conmon), so none of the following was built, linted, rendered or executed.
+`npm install` returns HTTP 403 in the authoring sandbox and Docker cannot run (no conmon), so none of the following was built or rendered there. The first GitHub Actions run (`.github/workflows/ci.yml`) did run ESLint and the vitest unit tests, and found one wrong test (fixed). Typecheck and the Playwright e2e tests have not been confirmed passing.
 - `frontend/**`: Next.js 14 App Router, strict TypeScript, Tailwind, hand written shadcn style components, React Flow, Recharts, lucide-react. Eleven sections (Overview, New Discovery, My Investigations with a workspace page, Structural DNA, Discovery Universe, Transformation Studio, Hypothesis Arena, Validation Lab, Discovery Archive, Knowledge Library, Settings), a login page and a command palette.
-- `frontend/tests/unit/*.test.ts` (vitest) and `frontend/e2e/*.spec.ts` (Playwright): written, never run.
+- `frontend/tests/unit/*.test.ts` (vitest) run in CI; `frontend/e2e/*.spec.ts` (Playwright): written, never run.
 - `docker-compose.yml`, `frontend/Dockerfile`, `.env.example`: never built or started.
 
 What was actually run for the frontend:
@@ -152,7 +152,7 @@ In `-rs` output the skips read `could not import 'fastapi'` and `could not impor
 | Bounded SSE polling with reconnect | Stdlib tests of the generator and framing | Router streaming, `frontend/services/sse.ts` reconnect |
 | Idempotent knowledge seeding | Logic tests with a fake store | Run against SQLAlchemy and PostgreSQL |
 | End to end test: run, edit hypothesis, rerun downstream, validate | Executed, stale flags and validation output asserted | Same flow through HTTP |
-| 3D Discovery Universe | `frontend/lib/universe-layout.ts` executed under Node (`node frontend/tests/universe-check.mts`, passes) | `universe-3d.tsx` rendering, `frontend/tests/unit/universe.test.ts` (vitest never run) |
+| 3D Discovery Universe | `frontend/lib/universe-layout.ts` executed under Node (`node frontend/tests/universe-check.mts`, passes) | `universe-3d.tsx` rendering, `frontend/tests/unit/universe.test.ts` (vitest runs in CI) |
 | Kiro specs, steering, hook schema note | Documentation only | Hook JSON schema is a guess |
 
 ## Phase 2 review follow-ups (UNVERIFIED frontend)
@@ -499,7 +499,7 @@ Contracts in `docs/api-contracts.md`; design in `docs/design-system.md`.
 ### UI changes (verified only as far as the smoke test checks them)
 - Top bar instead of a side nav; neutral "ink and paper" chrome; one colour per domain everywhere, always with a text label; outcome symbols drawn as SVG (the sandbox fonts lack the Unicode check and cross glyphs).
 - Isomorphism view (problem structure, analog structure, recorded pairs and preserved/modified/lost relationships) on the home page and every match card. Fingerprint glyph on investigations, the run header and the knowledge library.
-- Home: featured finding, totals from `/overview`, recent investigations with glyph, status, outcomes and top match, four worked examples that start a run in one click, honest empty states.
+- Home: featured finding, totals from `/overview`, recent investigations with glyph, status, outcomes and top match, worked examples that start a run in one click (five since phase 15), honest empty states.
 - Run view: glyph, summary sentence built from the stored top match and outcome counts, a compact stage rail on every tab (click opens the stage output), tab counts, "jump to" links on Hypotheses and Validation, collapsed secondary detail, parameter tables that state shared provenance and source once.
 - Styled file inputs, selects and focus ring; `prefers-reduced-motion` disables all animation.
 - Network drawing: greedy label placement with collision avoidance and bounds. The phase 12 overlap ("east_south_link" over "Eastville") is gone; the smoke test caught it on the first attempt and passes now.
@@ -606,5 +606,30 @@ Water entities before: treatment, supply, water, works through, trunk main, junc
 ### UNVERIFIED or open
 - All label sets are author-written with no independent review. Held-out perception aggregates were used as a go/no-go gate, so they are no longer clean.
 - Everyday prose matching is weak (hit@1 0.083, hit@3 0.25, MRR 0.20 on 24 author-labelled probes; none return an empty list, 5 did before the everyday-prose pass).
-- Match strength thresholds are unvalidated. No LICENSE file exists; choosing one is the owner's decision.
+- Match strength thresholds are unvalidated. The project is MIT licensed (`LICENSE`).
 - The README screenshots were not regenerated.
+
+## Phase 15: role-labelled development set, role vocabulary and the coffee cooling example
+
+Measured on this machine on the branch `feat/smarter-roles-and-coffee-example`. Before = phase 14 code, same evaluators.
+
+| Item | Before | After |
+|---|---|---|
+| `cd backend && python3 -m pytest tests -q` | 547 passed, 2 skipped | 580 passed, 2 skipped (the FastAPI and SQLAlchemy tests run only in CI) |
+| JS helper tests | 26 | 26 |
+| Role dev set (new, tuning, 45 problems, 214 entities): role accuracy | 0.327 | 0.626 |
+| Role dev set: coverage / precision when assigned / detection recall | 0.433 / 0.769 / 0.827 | 0.670 / 0.838 / 0.921 |
+| Held-out perception (frozen, report only): role accuracy | 0.510 | 0.519 |
+| Held-out: coverage / precision when assigned / detection recall | 0.486 / 0.841 / 0.962 | 0.535 / 0.844 / 0.971 |
+| `evaluate_benchmarks.py` MRR / mean margin | 0.9286 / 13.0658 | 0.9286 / 13.0658 |
+| `evaluate_heldout.py` MRR strong / nDCG@10 / hit@1 | 0.975 / 0.8327 / 0.95 | 0.975 / 0.8327 / 0.95 |
+| `run_demo.py` roller top match | VAV zone control 37.7 | VAV zone control 37.7 |
+| Phase 14 entity dev set: strict / lenient recall, precision, junk, duplicated gold | 0.746 / 0.804, 0.912, 25, 3 | 0.7609 / 0.8225, 0.907, 27, 3 |
+| `run_examples.py` fitted validations (buffer, feedback, strip, flow) | buffer 763.8 to 154.6; feedback 1.395 to 0.1315 and 0.07911; strip 0.01689 to 0.009034 and 0.01398; flow 0.9375 to 0.75 | identical numbers and outcomes |
+| `run_examples.py` coffee cooling (new) | n/a | `time_to_target` 16.78 min to 6.792 min, supported, better in 100% of sensitivity samples; the 10 minute limit is met by 0% (present mug) and 100% (added loss path) of samples; `final_temp` after 30 min falls from 45.88 to 26.55 |
+
+What was and was not checked:
+- Role vocabulary: the dev set gain is in-sample (the words were written after reading that set's misses). The held-out gain is 0.009 role accuracy, about one entity of 104. The held-out summary was printed several times (the learning-gate test prints it); intermediate values 0.529 / 0.797 were seen before 14 words and 3 two-word terms that share a word with a held-out entity phrase were removed. No rule was changed in response to held-out outcomes.
+- Coffee model: `tests/intelligence/test_coffee_cooling.py` compares the RK4 curve and the time to target with the exact solution `ambient + (initial - ambient) exp(-k t)`, checks monotonicity in the rate, the never-reached case, input validation, that the validation reports the trade-off, and that an arm with no added loss is not "supported". The inputs are illustrative, not measurements, and the model has not been compared with a real cooling curve.
+- The coffee example is covered by the stdlib-server API tests (`test_phase12_api.py`, including app-and-script agreement), which ran and passed in the suite above. `scripts/ui_smoke.mjs` and `app.js` were updated to list the example; the browser smoke script was not run in this session.
+- The milk example's top cross-domain match changed (Heat conduction 34.1 to Chromatography column separation 35.1) because "milk" now has a role; its fitted validation is unchanged.

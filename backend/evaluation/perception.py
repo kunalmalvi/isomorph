@@ -36,9 +36,9 @@ def _match(phrase, nodes):
     return None
 
 
-def evaluate(overlay=None, overlay_version=None, perceive=None, problem_ids=None):
+def evaluate(overlay=None, overlay_version=None, perceive=None, problem_ids=None, data_path=None):
     """perceive(text, problem_id) -> PerceptionResult overrides the deterministic perception (used by the AI harness)."""
-    data = json.load(open(DATA))
+    data = json.load(open(data_path or DATA))
     gold_total = detected = correct = assigned = assigned_correct = 0
     perceived_total = perceived_with_role = perceived_matching_gold = 0
     misses = []

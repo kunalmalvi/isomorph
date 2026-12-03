@@ -182,3 +182,23 @@ def test_demo_deterministic(demo_runs):
     run_demo, r1, r2, t = demo_runs
     assert json.dumps(r1["uncertainty"], sort_keys=True) == json.dumps(r2["uncertainty"], sort_keys=True)
     assert run_demo.render_report(r1, t) == run_demo.render_report(r2, t)
+
+
+def test_fast_roll_force_equals_roll_pass_exactly():
+    """The gauge simulation uses roll_force_kn for speed. It must match roll_pass bit for bit."""
+    import random
+    rng = random.Random(7)
+    for _ in range(2000):
+        h0 = rng.uniform(0.5, 5.0)
+        h1 = h0 * rng.uniform(0.05, 0.999)
+        K, n, mu = rng.uniform(100, 600), rng.uniform(0.05, 0.6), rng.choice([0.05, 0.08, 0.2])
+        want = runners.roll_pass(h0, h1, 50.0, 100.0, mu, K, n)["roll_force_kn"]
+        assert runners.roll_force_kn(h0, h1, 50.0, 100.0, mu, K, n) == want
+
+
+def test_gauge_simulation_values_unchanged_by_fast_force():
+    """Seeded gauge runs pinned to values recorded on the code before the speed-up (rms deviation, mm)."""
+    pinned = {"open": 0.01354405994525895, "feedback": 0.008304992959178498, "feedforward": 0.013782417653358879}
+    for mode, want in pinned.items():
+        r = run_experiment("strip_rolling_gauge", {"reduction": 0.2, "mode": mode, "coils": 200}, seed=3)
+        assert r.metrics["rms_dev_mm"] == want

@@ -261,3 +261,42 @@ Honest limits: the 30 percent value was chosen from these samples, so the develo
 
 ## Final benchmark summary
 The before and after table for the probe, role dev and validation sets, the one-time held-out aggregate report and the list of unverified items are in [verification-status.md](verification-status.md#final-benchmark-summary-impact-follow-up-validation-everyday-prose-strength-labels). Held-out figures are optimistic: they were used as a gate and floors were raised using held-out aggregates.
+
+## Phase 15: role-labelled development set and role vocabulary
+
+### Separation of sets
+- **New role development set:** `data/benchmark_problems/perception_roles_dev.json`, 45 author-written everyday problems, 214 role-labelled entities. Labelling note: `docs/perception-roles-dev-labelling.md`. Evaluated by `python3 scripts/evaluate_perception_roles_dev.py [-v]`. The role vocabulary was written while reading its misses, so its gain is in-sample.
+- **Frozen held-out perception set:** not edited and not read per problem. Its summary metrics were printed (the learning-gate test prints them on every suite run). During the work the vocabulary was first written, then 14 words and 3 two-word terms that share a word with a held-out entity phrase were removed (for example "hatchery", which equals a held-out phrase) so that no held-out word is in the new vocabulary. That removal changed the held-out numbers from 0.529 / 0.797 to the final 0.519 / 0.844 (role accuracy / precision when assigned); it was a hygiene change, not a tuning step, and no other rule was changed after looking at held-out numbers. `tests/intelligence/test_phase15_roles.py` fails if any new vocabulary word equals a word of a held-out entity phrase.
+- Matcher benchmarks and retrieval sets were not used for tuning.
+
+### What changed
+- `ROLE_LEXICON_EXTRA` in `backend/intelligence/perception/service.py`: general nouns for machines, places, people who run a process and things that flow, grouped by role. A term already in `ROLE_LEXICON` keeps its original role. Ambiguous everyday words (for example tap, pool, pile, lane, grid, gas, dam, router, tube, bus) were left out because an existing test requires ordinary prose to get no roles, and words used by existing tests as unfamiliar examples ("truck", "triage nurse", "pallet") were left out too.
+- `evaluation.perception.evaluate` takes an optional `data_path`.
+- No rule or weight in matching changed.
+
+### Before and after
+| Metric | Before | After |
+|---|---|---|
+| Role dev set: role accuracy | 0.327 | 0.626 |
+| Role dev set: role coverage | 0.433 | 0.670 |
+| Role dev set: precision when assigned | 0.769 | 0.838 |
+| Role dev set: detection recall | 0.827 | 0.921 |
+| Held-out (frozen, report only): role accuracy | 0.510 | 0.519 |
+| Held-out: role coverage | 0.486 | 0.535 |
+| Held-out: precision when assigned | 0.841 | 0.844 |
+| Held-out: detection recall | 0.962 | 0.971 |
+| Held-out: detection precision (lower bound) | 0.540 | 0.540 |
+| Phase 14 entity dev set: strict / lenient recall | 0.746 / 0.804 | 0.7609 / 0.8225 |
+| Phase 14 entity dev set: precision, junk nodes, duplicated gold | 0.912, 25, 3 | 0.907, 27, 3 |
+| Tuning MRR / mean margin | 0.9286 / 13.0658 | 0.9286 / 13.0658 |
+| Held-out retrieval MRR strong / nDCG@10 / hit@1 | 0.975 / 0.8327 / 0.95 | 0.975 / 0.8327 / 0.95 |
+| Roller demo top score | 37.7 | 37.7 |
+
+How to read this:
+- Before values were measured on the phase 14 code with the new evaluator before any phase 15 change. The dev set gain (0.327 to 0.626) is mostly vocabulary that was added after reading that set's misses. It shows the vocabulary works on the text it was written against, not that the engine understands unseen text.
+- On the held-out set role accuracy rose by 0.009, about one entity of 104. Role coverage rose more (0.486 to 0.535, about 10 more perceived nodes get a role) and precision when assigned did not fall (0.841 to 0.844). The held-out set was written to use mostly words outside the lexicon, so added vocabulary is expected to help little there; no per-problem analysis was done, to keep the set unseen.
+- The milk example's top cross-domain match in `run_examples.py` moved from "Heat conduction through an insulated wall" (34.1) to "Chromatography column separation" (35.1) because "milk" now has a role (medium). Its fitted validation numbers are unchanged. That match is no better a structural fit than the old one; it is reported, not judged.
+- Retrieval and demo numbers above were re-run and are identical.
+
+## Speed of the gauge simulation
+`strip_rolling_gauge` called `roll_pass` (builds a dict, computes torque and bite data) about 6 million times per `run_demo()` through Monte Carlo and sensitivity runs. It now calls `roll_force_kn`, which does the same arithmetic in the same order and returns only the force. Tests assert exact equality with `roll_pass` and pin seeded rms deviations recorded before the change. Measured on one machine, single runs: `run_demo()` 8.45 s to 5.53 s; backend suite 211 s to 162 s. Matching speed was profiled and left alone (about 1.5 s for the whole tuning benchmark). No metric changed.
