@@ -1,0 +1,73 @@
+{
+ "project_type": "Python stdlib-only cross-domain structural analogy engine plus zero-dependency local app (http.server, SQLite, bundled vanilla JS UI, CLI). FastAPI/Next.js/Postgres stack under backend/api, backend/database, frontend/ is UNVERIFIED and not runnable here.",
+ "language": "Python 3.9+ (sandbox 3.11.15); vanilla JS UI in backend/isomorph_app/static; node v22 available",
+ "build_system": "No build step. `python3 ./isomorph serve`. Makefile targets: run, test, doctor, backup, docker. pyproject.toml (setuptools, version 0.4.0, no deps).",
+ "test_framework": "pytest under backend/tests/intelligence and backend/tests/platform (helpers in tests/intelligence/helpers.py, conftest.py); ui_helpers.test.mjs run via pytest",
+ "build_command": "python3 -m compileall -q backend scripts",
+ "test_command": "make check (benchmarks, ~1 min); make test (full, ~4 min, use timeout >= 900000 ms)",
+ "verification_instructions": "1) compileall. 2) full pytest. 3) python3 scripts/validate_seed_data.py. 4) python3 scripts/evaluate_heldout.py, evaluate_perception.py, evaluate_perception_dev.py, evaluate_benchmarks.py, run_demo.py and compare to baseline.json in this task dir. Held-out and tuning metrics must not regress.",
+ "baseline": {
+  "tests": "544 passed, 2 skipped (fastapi, sqlalchemy missing)",
+  "heldout_retrieval": {
+   "queries": 20,
+   "hit_at_1_strong": 0.95,
+   "hit_at_3_strong": 1.0,
+   "mrr_strong": 0.975,
+   "ndcg_at_10": 0.8327,
+   "lookalike_beats_best_strong": 0,
+   "lexical_only_mrr_strong": 0.2602
+  },
+  "heldout_perception": {
+   "detection_recall": 0.962,
+   "detection_precision": 0.54,
+   "role_coverage": 0.486,
+   "role_accuracy": 0.51,
+   "precision_when_assigned": 0.841,
+   "perceived_entities": 185
+  },
+  "perception_dev": {
+   "problems": 42,
+   "gold_entities": 276,
+   "strict_recall": 0.7464,
+   "lenient_recall": 0.8043,
+   "precision": 0.9117,
+   "junk_entities": 25,
+   "domain_exact": 0.881,
+   "domain_acceptable": 0.9048
+  },
+  "raw_outputs": "baseline outputs were captured to /tmp/base/*.txt (may not persist); re-run scripts if absent"
+ },
+ "snapshot_or_generated_files": "data/benchmark_problems/heldout_labels.json, perception_heldout.json, benchmarks.json and perception_heldout_baseline.json are FROZEN. Never edit, regenerate or pass --write-baseline. SHA-256 at start: heldout_labels ed65cb69d2670ecec1c688fdff668f768383eaeff6146375a237de2855d42979; perception_heldout 0fdae0c99f8ac4fe5eb5c3119fc32dc1d411fb6baea9d10130d53104c600066a; benchmarks cdca046492a2868029f01375d4e56952bd1b7db5ed532a28d4849c0ab0644f73; perception_heldout_baseline bceac9b6886050dfe289221bbf20700ec91f36ba19eb3335e60a3b3f5150cda6. Docs screenshots docs/images/*.jpg come from scripts/ui_smoke.mjs and need playwright-core + Chromium (probably unavailable: do not touch them).",
+ "setup_instructions": "None. No installs needed.",
+ "environment_constraints": "No Docker daemon, no Chromium, no playwright (npm 403), no network installs, FastAPI/SQLAlchemy not installed. Node v22 present (JS unit tests run). ui_smoke.mjs cannot run: say so, do not fake screenshots. Branch impact-adoption-credibility-quality; commit on it, never push. Do NOT add a LICENSE. Never use em dashes.",
+ "contribution_requirements": "Read .kiro/steering/*.md (data-integrity, ai-integration-rules, testing-requirements, coding-conventions). Honest reporting: no fabricated numbers, no inflated claims, keep the provenance labels source/computation/user/ai_hypothesis. Never use em dashes in written content. Stdlib only in engine/app. Time injected in learning code.",
+ "key_patterns": "perception/service.py: LEXICON, SYNONYMS, _role_index (seed-derived), resolve_unknown_role, _context_roles, _path_role; evaluation/{perception,perception_dev,heldout,benchmarks}.py hold metric code; scripts/evaluate_*.py are thin CLIs; isomorph_app/cli.py cmd_analyze (line ~280) prints the report, load_examples() in knowledge_base.loader gives the four worked examples; isomorph_app/overview.py builds the home page data; README honest-limits scheme must be preserved.",
+ "relevant_files": [
+  "README.md",
+  "docs/benchmark-notes.md",
+  "docs/verification-status.md",
+  "docs/labelling-guide.md",
+  "backend/intelligence/perception/service.py",
+  "backend/evaluation/perception.py",
+  "backend/evaluation/perception_dev.py",
+  "backend/evaluation/heldout.py",
+  "backend/intelligence/analogy_engine",
+  "backend/intelligence/mapping_engine",
+  "backend/intelligence/pipeline.py",
+  "backend/isomorph_app/cli.py",
+  "backend/isomorph_app/overview.py",
+  "backend/isomorph_app/static/app.js",
+  "scripts/evaluate_heldout.py",
+  "scripts/evaluate_perception.py",
+  "scripts/evaluate_perception_dev.py",
+  "scripts/evaluate_benchmarks.py",
+  "Makefile",
+  "data/benchmark_problems/perception_dev.json",
+  "backend/tests/intelligence/test_phase14_perception_domain.py",
+  "backend/tests/intelligence/test_heldout.py",
+  "backend/tests/platform/test_cli.py"
+ ],
+ "directory_structure": "backend/{intelligence,experiments,services,evaluation,isomorph_app,tests}, data/{seed_knowledge,benchmark_problems,demo,domains,mechanisms}, scripts/, docs/. No .github/ directory, no CONTRIBUTING.md, no LICENSE.",
+ "observed_problems": "1) `analyze` of 'checkout slows at peak because requests queue behind a single DB connection pool, retries lengthen the queue' ranks Little's law for a transit station first (39.4), Interbank contagion network second (35.0) and M/M/1 queue only fourth (33.0), with no strength label. 2) README is ~180 lines with the pitch buried and limits before any example output; no CI, no CONTRIBUTING, no regression guard for frozen data. 3) Role accuracy on held-out is 0.51 and the dev set has entity gold but no role gold.",
+ "gate_policy": "Tune and gate ONLY on perception_dev.json, perception_roles_dev.json, match_probe_dev.json and tuning pairs. Held-out and the new validation set: aggregate report only at the end, never read per-problem output, never tune on them. Frozen files must stay identical to main (git diff main --stat on them must be empty)."
+}

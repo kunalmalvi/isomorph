@@ -1,6 +1,6 @@
 # Labelling note: role-labelled perception development set
 
-File: `data/benchmark_problems/perception_roles_dev.json` (45 problems, 214 gold entities, each with one role from `intelligence.schemas.ROLES`). Evaluated by `python3 scripts/evaluate_perception_roles_dev.py [-v] [--json]`; the metric code is the same function as the frozen held-out evaluator (`evaluation.perception.evaluate(data_path=...)`).
+File: `data/benchmark_problems/perception_roles_dev.json`. This note covers the 45 problems with ids `rm01` to `rm45` (214 gold entities); the same file also holds 49 problems `rd01` to `rd49` described in [perception-dev-labelling.md](perception-dev-labelling.md), 94 problems and 545 gold entities in all (see [trust.md](trust.md)). Each entity has one role from `intelligence.schemas.ROLES`. Evaluated by `python3 scripts/evaluate_perception_roles_dev.py [-v] [--json]`; the metric code is the same function as the frozen held-out evaluator (`evaluation.perception.evaluate(data_path=...)`).
 
 ## What it is for
 The existing development set `perception_dev.json` has no role labels, so phase 14 could not tune or check role rules on it. This set exists so that role rules and role vocabulary can be adjusted without looking at the frozen held-out set (`perception_heldout.json`). Phase 15 role vocabulary was written while reading this set's misses. Its numbers show that the rules do what they were written to do on this text. They are not an accuracy estimate.

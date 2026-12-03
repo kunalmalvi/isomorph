@@ -1,6 +1,6 @@
 """`isomorph` command line: run, check and manage the app. Stdlib only.
 
-Subcommands: serve, doctor, analyze, eval-perception, seed, validate, backup, restore, export, reset, list, learn, version.
+Subcommands: serve, doctor, analyze, examples, eval-perception, seed, validate, backup, restore, export, reset, list, learn, version.
 Every command takes --home (or ISOMORPH_HOME) so one data directory holds the database, uploads and backups.
 """
 from __future__ import annotations
@@ -157,6 +157,7 @@ def cmd_serve(args) -> int:
     url = f"http://{shown}:{server.port}/"
     _out(f"ISOMORPH {__version__} running at {url}")
     _out(f"data directory: {cfg.home}")
+    _out("first time? click a worked example on the home page, or run `isomorph examples` to list them for the CLI")
     if app.recovered:
         _out(f"marked {len(app.recovered)} interrupted run(s) as failed; open them and use rerun to resume")
     if cfg.token:
@@ -249,6 +250,7 @@ def cmd_doctor(args) -> int:
         _err(f"\n{len(failed)} check(s) failed. Fix the items marked FAIL and run `isomorph doctor` again.")
         return 1
     _out("\nAll required checks passed.")
+    _out("Next step: run `isomorph serve` and open the app, or try `isomorph analyze --example roller_strip_demo`.")
     return 0
 
 
@@ -279,11 +281,46 @@ def cmd_validate(args) -> int:
 
 
 # ------------------------------------------------------------------ analyze, seed, list
+def summary_block(rep: dict) -> str:
+    """Short head for the analyze report: domain with confidence, top 3 matches with strength labels, hypothesis notice."""
+    det = rep.get("domain_detection") or {}
+    conf = f", confidence {det['confidence']:.2f}" if isinstance(det.get("confidence"), (int, float)) else ""
+    low = " (low confidence)" if det.get("low_confidence") else ""
+    lines = ["## Summary", f"Detected domain: {rep.get('query_domain') or 'unknown'}{conf}{low}", "Top matches:"]
+    top = rep.get("matches", [])[:3]
+    lines += [f"{i}. {m['system_name']} ({m['domain']}): score {m['score']}, match strength {m['strength']}"
+              for i, m in enumerate(top, 1)] or ["none"]
+    lines += ["Match strength labels are computation heuristics with thresholds that have not been validated.",
+              "These results are hypotheses from structural analogy, not findings. Nothing here is proven.", "", "---", ""]
+    return "\n".join(lines)
+
+
+def cmd_examples(args) -> int:
+    from knowledge_base.loader import load_examples
+    for e in load_examples():
+        _out(f"{e['id']}: {e['title']}")
+    _out("\nRun one with: isomorph analyze --example <id>")
+    return 0
+
+
 def cmd_analyze(args) -> int:
-    if bool(args.text) == bool(args.file):
-        _err("error: provide the problem text as an argument or with --file (not both)")
+    if args.example and (args.text or args.file):
+        _err("error: --example cannot be combined with problem text or --file")
+        return 2
+    if not args.example and bool(args.text) == bool(args.file):
+        _err("error: provide the problem text as an argument, with --file, or use --example <id> (see `isomorph examples`)")
         return 2
     text = args.text
+    title = args.title
+    parameters = None
+    if args.example:
+        from knowledge_base.loader import load_examples
+        spec = next((e for e in load_examples() if e["id"] == args.example), None)
+        if spec is None:
+            _err(f"error: unknown example '{args.example}'. Run `isomorph examples` to list them.")
+            return 2
+        text, parameters = spec["statement"], spec["parameters"]
+        title = title or spec["title"]
     if args.file:
         try:
             with open(args.file, encoding="utf-8") as f:
@@ -300,17 +337,18 @@ def cmd_analyze(args) -> int:
             config = {"ai_perception": True}
             if args.provider:
                 config["provider"] = args.provider
-        run = app.analyze(text, args.title or "", config)
+        run = app.analyze(text, title or "", config, parameters)
         if run["status"] != "done":
             _err(f"analysis {run['status']}: {run.get('error')}")
             return 1
         rep = app.report(run["id"], fmt)
+        app_rep = rep if fmt == "json" else app.report(run["id"], "json")
     except AppError as e:
         _err(f"error: {e.message}")
         return 2
     finally:
         app.close()
-    body = json.dumps(rep, indent=2, sort_keys=True) if fmt == "json" else rep
+    body = json.dumps(rep, indent=2, sort_keys=True) if fmt == "json" else summary_block(app_rep) + rep
     if args.out:
         with open(args.out, "w", encoding="utf-8") as f:
             f.write(body)
@@ -590,6 +628,7 @@ def build_parser() -> argparse.ArgumentParser:
     a = sub.add_parser("analyze", parents=[common], help="analyze a problem and print a report")
     a.add_argument("text", nargs="?", help="problem description")
     a.add_argument("--file", "-f", help="read the problem description from a file")
+    a.add_argument("--example", help="analyze a worked example by id (list them with `isomorph examples`)")
     a.add_argument("--title", help="report title")
     a.add_argument("--format", choices=("md", "json"), default="md")
     a.add_argument("--out", "-o", help="write the report to this file")
@@ -614,6 +653,7 @@ def build_parser() -> argparse.ArgumentParser:
     u.add_argument("--interpret", metavar="PROVIDER", help="vision capable provider for images (raises if unsupported)")
     u.set_defaults(fn=cmd_upload)
 
+    sub.add_parser("examples", parents=[common], help="list the worked examples").set_defaults(fn=cmd_examples)
     sub.add_parser("seed", parents=[common], help="store the bundled demo discovery").set_defaults(fn=cmd_seed)
     sub.add_parser("validate", parents=[common], help="validate the seed knowledge base").set_defaults(fn=cmd_validate)
     sub.add_parser("list", parents=[common], help="list stored discoveries").set_defaults(fn=cmd_list)

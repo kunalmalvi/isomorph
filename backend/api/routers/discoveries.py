@@ -17,6 +17,7 @@ from services.problem_builder import build_problem
 from ..db_store import persist_results
 from ..deps import current_user, get_db, load_owned, load_problem, page, pagination, row_dict, visible_project_ids
 from ..schemas import AnnotationIn, DiscoveryIn, StageEditIn
+from .matches import strength_fields
 
 router = APIRouter(prefix="/discoveries", tags=["discoveries"])
 
@@ -93,9 +94,9 @@ def get_discovery(session_id: uuid.UUID, request: Request, db: Session = Depends
 def discovery_matches(session_id: uuid.UUID, db: Session = Depends(get_db), user: User = Depends(current_user), p: dict = Depends(pagination)):
     s = load_owned(db, user, DiscoverySession, session_id, "viewer", "discovery")
     stmt = select(CandidateMatch).where(CandidateMatch.discovery_session_id == s.id).order_by(CandidateMatch.rank)
-    return page(db, stmt, p, lambda m: {"id": str(m.id), "rank": m.rank, "system_key": m.system_key, "score": m.score,
-                                        "domain_distance": m.domain_distance, "domain": (m.breakdown or {}).get("domain"),
-                                        "system_name": (m.breakdown or {}).get("system_name")})
+    return page(db, stmt, p, lambda m: dict(strength_fields(m), id=str(m.id), rank=m.rank, system_key=m.system_key, score=m.score,
+                                            domain_distance=m.domain_distance, domain=(m.breakdown or {}).get("domain"),
+                                            system_name=(m.breakdown or {}).get("system_name")))
 
 
 @router.post("/{session_id}/cancel")

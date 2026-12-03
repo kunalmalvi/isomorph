@@ -1,0 +1,26 @@
+{
+ "id": "FEAT-001",
+ "type": "feat",
+ "description": "Author a fresh validation set BEFORE any tuning: data/benchmark_problems/validation_probe.json (about 20 everyday-prose problems, different topics and wording from match_probe_dev.json and the dev sets, each with gold best-match system and entity role labels in the same schema as the dev files) plus an evaluator script scripts/evaluate_validation.py (reports hit@1, hit@3, MRR, no-match count, role accuracy, aggregate only). Record its SHA-256 in data/benchmark_problems/FROZEN.sha256 style and add a hash test so it cannot be edited after the fact. Not in metric_floors.json and not in bench_all --check gate; bench_all may print it as a report-only section. Record 'before' numbers in the task dir baseline file. Document that the author is the same AI family as the tuner and that it is therefore weaker than human labels.",
+ "status": "completed",
+ "steps": [
+  "Read match_probe_dev.json and perception_roles_dev.json schema and evaluation/ code to reuse metric functions (do not copy problems).",
+  "Write validation_probe.json with new problems; labels written independently from what the engine currently outputs (do not run the engine to decide the labels).",
+  "Add scripts/evaluate_validation.py and report-only hook in bench_all.py.",
+  "Add hash test following the existing frozen-hash test in backend/tests.",
+  "Run it once and save before-numbers to .agents/tasks/task-impact-followup-validation-quality/baseline.json."
+ ],
+ "acceptance_criteria": [
+  "Validation file exists with >= 20 problems, valid schema",
+  "evaluate_validation.py prints aggregate metrics",
+  "hash test passes and fails if the file is edited",
+  "make check still passes"
+ ],
+ "verification": [
+  "python3 scripts/evaluate_validation.py",
+  "make check",
+  "cd backend && python3 -m pytest tests -q -k 'frozen or validation'"
+ ],
+ "blocked_reason": null,
+ "findings": "validation_probe.json: 23 problems, labels written without running the engine. Before numbers (aggregate): hit@1 0.0435, hit@3 0.087, MRR 0.1123, no_match 1, role_accuracy 0.1667, detection_recall 0.8, 60 gold entities; saved in baseline.json. Hash in FROZEN.sha256, test_frozen_data.py extended (listing, hash, schema, not-gated). evaluation/perception_roles_dev.evaluate_roles gained optional data= param. bench_all prints a report-only validation line. make test: 576 passed, 2 skipped. make check passes. Frozen heldout files unchanged vs main. Limitation: AI-authored, same family as tuner."
+}

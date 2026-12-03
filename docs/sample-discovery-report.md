@@ -58,10 +58,10 @@ Weights: {'functional': 25, 'relationship': 25, 'topological': 20, 'dynamic': 15
 | 4 | Passive solar gain with thermal mass | architecture | 32.3 | 0.30 | 0.00 | 0.92 | 0.20 | 0.25 | 0.17 | 0.3 |
 | 5 | Plasma calcium homeostasis | biology | 31.3 | 0.34 | 0.05 | 0.56 | 0.00 | 1.00 | 0.12 | 0.6 |
 | 6 | Blood glucose homeostasis | biology | 31.0 | 0.31 | 0.04 | 0.57 | 0.00 | 1.00 | 0.19 | 0.6 |
-| 7 | Hot water thermal storage tank | energy_systems | 30.3 | 0.15 | 0.00 | 0.79 | 0.50 | 0.25 | 0.15 | 0.3 |
-| 8 | Central bank interest rate rule | economics | 29.8 | 0.36 | 0.18 | 0.65 | 0.00 | 0.25 | 0.13 | 0.6 |
-| 9 | Distillation column with reflux | chemistry | 29.5 | 0.27 | 0.05 | 0.74 | 0.00 | 0.50 | 0.36 | 0.6 |
-| 10 | Exothermic CSTR with cooling | chemistry | 29.5 | 0.32 | 0.05 | 0.63 | 0.00 | 0.75 | 0.00 | 0.6 |
+| 7 | Central bank interest rate rule | economics | 29.8 | 0.36 | 0.18 | 0.65 | 0.00 | 0.25 | 0.13 | 0.6 |
+| 8 | Distillation column with reflux | chemistry | 29.5 | 0.27 | 0.05 | 0.74 | 0.00 | 0.50 | 0.36 | 0.6 |
+| 9 | Exothermic CSTR with cooling | chemistry | 29.5 | 0.32 | 0.05 | 0.63 | 0.00 | 0.75 | 0.00 | 0.6 |
+| 10 | Op-amp negative feedback amplifier | physics | 28.9 | 0.36 | 0.00 | 0.71 | 0.00 | 0.50 | 0.13 | 0.6 |
 
 Reading the table: the best score is 37.7 out of 100. That is a weak match overall. The problem as stated is an open chain with no feedback loop, so relationship scores are low and ranking is driven mostly by role, constraint and topology overlap. Treat the analogs as idea prompts, not as validated models.
 

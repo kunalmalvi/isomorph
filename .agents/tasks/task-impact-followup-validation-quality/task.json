@@ -1,0 +1,12 @@
+{
+ "task_id": "task-impact-followup-validation-quality",
+ "task_description": "Follow-up: fresh validation set, improve everyday-prose perception on dev/probe only, review strength thresholds, FastAPI strength field, honest docs. UI browser check not possible here.",
+ "status": "in_progress",
+ "feature_order": [
+  "FEAT-001",
+  "FEAT-002",
+  "FEAT-003",
+  "FEAT-004"
+ ],
+ "blocked_reason": null
+}

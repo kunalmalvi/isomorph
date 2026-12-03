@@ -3174,6 +3174,9 @@
     "same_domain": false,
     "score": 37.7443,
     "stages": {},
+    "strength": "weak",
+    "strength_provenance": "computation",
+    "strength_reason": "only 1 of 6 relationships carried over (under 30%)",
     "system_id": "arch_vav_zone_control",
     "system_name": "Variable air volume zone control"
    },
@@ -3343,6 +3346,9 @@
     "same_domain": false,
     "score": 36.7536,
     "stages": {},
+    "strength": "weak",
+    "strength_provenance": "computation",
+    "strength_reason": "no relationship carried over (0 of 6)",
     "system_id": "bio_thermoregulation",
     "system_name": "Human core temperature regulation"
    },
@@ -3507,6 +3513,9 @@
     "same_domain": false,
     "score": 34.9503,
     "stages": {},
+    "strength": "weak",
+    "strength_provenance": "computation",
+    "strength_reason": "only 1 of 6 relationships carried over (under 30%)",
     "system_id": "arch_daylight_shading_control",
     "system_name": "Daylight-responsive shading control"
    },
@@ -3683,6 +3692,9 @@
     "same_domain": false,
     "score": 32.257,
     "stages": {},
+    "strength": "weak",
+    "strength_provenance": "computation",
+    "strength_reason": "22% of the problem's elements mapped; no relationship carried over (0 of 6)",
     "system_id": "arch_passive_solar_mass",
     "system_name": "Passive solar gain with thermal mass"
    },
@@ -3853,6 +3865,9 @@
     "same_domain": false,
     "score": 31.3355,
     "stages": {},
+    "strength": "weak",
+    "strength_provenance": "computation",
+    "strength_reason": "no relationship carried over (0 of 6)",
     "system_id": "bio_calcium_homeostasis",
     "system_name": "Plasma calcium homeostasis"
    },
@@ -4019,164 +4034,11 @@
     "same_domain": false,
     "score": 30.9742,
     "stages": {},
+    "strength": "weak",
+    "strength_provenance": "computation",
+    "strength_reason": "no relationship carried over (0 of 6)",
     "system_id": "bio_glucose_homeostasis",
     "system_name": "Blood glucose homeostasis"
-   },
-   {
-    "components": {
-     "constraint": {
-      "contribution": 2.5,
-      "explanation": "constraint tag Jaccard 0.25; shared: capacity_limit",
-      "score": 0.25,
-      "weight": 10
-     },
-     "dynamic": {
-      "contribution": 7.5,
-      "explanation": "dynamics Jaccard 0.50; shared: damping, decay",
-      "score": 0.5,
-      "weight": 15
-     },
-     "functional": {
-      "contribution": 3.76435,
-      "explanation": "role overlap 0.12 (cosine and weighted Jaccard of role counts), behaviour Jaccard 0.20; shared roles: dissipater",
-      "score": 0.150574,
-      "weight": 25
-     },
-     "relationship": {
-      "contribution": 0.0,
-      "explanation": "edge F1 0.00 under role constrained mapping (recall 0.00, precision 0.00; 0 preserved, 0 modified, 6 lost), role-relation-role pattern cosine 0.00",
-      "score": 0.0,
-      "weight": 25
-     },
-     "semantic": {
-      "contribution": 0.728969,
-      "explanation": "lexical TF-IDF cosine 0.15. Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight.",
-      "score": 0.145794,
-      "weight": 5
-     },
-     "topological": {
-      "contribution": 15.796039,
-      "explanation": "feature distance 0.11; nodes 9 vs 4, edges 6 vs 3, cycles 0 vs 0, depth 4 vs 2",
-      "score": 0.789802,
-      "weight": 20
-     }
-    },
-    "differences": [
-     "Problem element 'bite' has no counterpart in the analog",
-     "Problem element 'energy' has no counterpart in the analog",
-     "Problem element 'friction' has no counterpart in the analog",
-     "Problem element 'motor' has no counterpart in the analog",
-     "Problem element 'operator' has no counterpart in the analog",
-     "Problem element 'roll' has no counterpart in the analog",
-     "Problem element 'roll gap' has no counterpart in the analog",
-     "Problem element 'screwdown' has no counterpart in the analog",
-     "Problem element 'strip' has no counterpart in the analog",
-     "Analog element 'Hot water demand' has no counterpart in the problem",
-     "Analog element 'Heat source' has no counterpart in the problem",
-     "Analog element 'Standing heat loss' has no counterpart in the problem",
-     "Analog element 'Stratified tank' has no counterpart in the problem",
-     "Problem relationship 'motor transmits roll' is lost: endpoint unmapped",
-     "Problem relationship 'roll converts strip' is lost: endpoint unmapped",
-     "Problem relationship 'operator controls screwdown' is lost: endpoint unmapped",
-     "Problem relationship 'screwdown controls roll gap' is lost: endpoint unmapped",
-     "Problem relationship 'roll gap constrains roll' is lost: endpoint unmapped",
-     "Problem relationship 'friction dissipates_to energy' is lost: endpoint unmapped",
-     "Analog dynamics not present in problem: accumulation, delay"
-    ],
-    "domain": "energy_systems",
-    "domain_distance": 0.3,
-    "flags": [
-     "no_anchored_mapping"
-    ],
-    "id": "match-7-energy_thermal_storage_tank",
-    "limitations": [
-     "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
-     "No problem element is anchored to this analog by a shared relationship, so nothing maps across; the score comes only from role counts, graph shape, dynamics and constraint tags",
-     "Scores come from heuristic structural features, not a proof of transferability",
-     "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
-    ],
-    "mapping": {
-     "confidence": 0.0,
-     "edge_f1": 0.0,
-     "edge_pairs": [],
-     "edge_precision": 0.0,
-     "edge_recall": 0.0,
-     "excluded_counts": {
-      "kind_incompatible": 0,
-      "relationship_disagreement": 1,
-      "role_incompatible": 30
-     },
-     "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
-     "lost_edges": [
-      {
-       "reason": "endpoint unmapped",
-       "relation": "transmits",
-       "source_edge": "e1"
-      },
-      {
-       "reason": "endpoint unmapped",
-       "relation": "converts",
-       "source_edge": "e2"
-      },
-      {
-       "reason": "endpoint unmapped",
-       "relation": "controls",
-       "source_edge": "e3"
-      },
-      {
-       "reason": "endpoint unmapped",
-       "relation": "controls",
-       "source_edge": "e4"
-      },
-      {
-       "reason": "endpoint unmapped",
-       "relation": "constrains",
-       "source_edge": "e5"
-      },
-      {
-       "reason": "endpoint unmapped",
-       "relation": "dissipates_to",
-       "source_edge": "e6"
-      }
-     ],
-     "node_coverage": 0.0,
-     "node_pairs": [],
-     "rejected_pairs": [
-      {
-       "reason": "roles are compatible but the relationships disagree: 'friction' has dissipates_to to energy; 'loss' has dissipates_to from tank; none agrees in direction and sign",
-       "score": 0.261719,
-       "source": "friction",
-       "target": "loss"
-      }
-     ],
-     "unmapped_source": [
-      "bite",
-      "energy",
-      "friction",
-      "motor",
-      "operator",
-      "roll",
-      "roll_gap",
-      "screwdown",
-      "strip"
-     ],
-     "unmapped_target": [
-      "demand",
-      "heater",
-      "loss",
-      "tank"
-     ],
-     "unmatched_target_edges": [
-      "e1",
-      "e2",
-      "e3"
-     ]
-    },
-    "same_domain": false,
-    "score": 30.2894,
-    "stages": {},
-    "system_id": "energy_thermal_storage_tank",
-    "system_name": "Hot water thermal storage tank"
    },
    {
     "components": {
@@ -4237,7 +4099,7 @@
     "domain": "economics",
     "domain_distance": 0.6,
     "flags": [],
-    "id": "match-8-econ_taylor_rule",
+    "id": "match-7-econ_taylor_rule",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
      "Only 33% of problem elements are mapped; the analogy is partial",
@@ -4345,6 +4207,9 @@
     "same_domain": false,
     "score": 29.7589,
     "stages": {},
+    "strength": "weak",
+    "strength_provenance": "computation",
+    "strength_reason": "only 1 of 6 relationships carried over (under 30%)",
     "system_id": "econ_taylor_rule",
     "system_name": "Central bank interest rate rule"
    },
@@ -4412,7 +4277,7 @@
     "domain": "chemistry",
     "domain_distance": 0.6,
     "flags": [],
-    "id": "match-9-chem_distillation_column",
+    "id": "match-8-chem_distillation_column",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
      "Only 22% of problem elements are mapped; the analogy is partial",
@@ -4516,6 +4381,9 @@
     "same_domain": false,
     "score": 29.5059,
     "stages": {},
+    "strength": "weak",
+    "strength_provenance": "computation",
+    "strength_reason": "22% of the problem's elements mapped; no relationship carried over (0 of 6)",
     "system_id": "chem_distillation_column",
     "system_name": "Distillation column with reflux"
    },
@@ -4579,7 +4447,7 @@
     "domain": "chemistry",
     "domain_distance": 0.6,
     "flags": [],
-    "id": "match-10-chem_cstr_thermal_runaway",
+    "id": "match-9-chem_cstr_thermal_runaway",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
      "Only 33% of problem elements are mapped; the analogy is partial",
@@ -4676,6 +4544,9 @@
     "same_domain": false,
     "score": 29.4504,
     "stages": {},
+    "strength": "weak",
+    "strength_provenance": "computation",
+    "strength_reason": "no relationship carried over (0 of 6)",
     "system_id": "chem_cstr_thermal_runaway",
     "system_name": "Exothermic CSTR with cooling"
    },
@@ -4739,7 +4610,7 @@
     "domain": "physics",
     "domain_distance": 0.6,
     "flags": [],
-    "id": "match-11-phys_opamp_negative_feedback",
+    "id": "match-10-phys_opamp_negative_feedback",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
      "Only 33% of problem elements are mapped; the analogy is partial",
@@ -4839,6 +4710,9 @@
     "same_domain": false,
     "score": 28.8953,
     "stages": {},
+    "strength": "weak",
+    "strength_provenance": "computation",
+    "strength_reason": "no relationship carried over (0 of 6)",
     "system_id": "phys_opamp_negative_feedback",
     "system_name": "Op-amp negative feedback amplifier"
    },
@@ -4905,7 +4779,7 @@
     "domain": "logistics",
     "domain_distance": 0.6,
     "flags": [],
-    "id": "match-12-log_kanban_pull",
+    "id": "match-11-log_kanban_pull",
     "limitations": [
      "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
      "Only 22% of problem elements are mapped; the analogy is partial",
@@ -5000,6 +4874,9 @@
     "same_domain": false,
     "score": 28.6526,
     "stages": {},
+    "strength": "weak",
+    "strength_provenance": "computation",
+    "strength_reason": "22% of the problem's elements mapped; no relationship carried over (0 of 6)",
     "system_id": "log_kanban_pull",
     "system_name": "Kanban pull production line"
    },
@@ -5066,7 +4943,7 @@
     "domain": "architecture",
     "domain_distance": 0.3,
     "flags": [],
-    "id": "match-13-arch_smoke_control_compartment",
+    "id": "match-12-arch_smoke_control_compartment",
     "limitations": [
      "Analog entry confidence is medium; Qualitative structural abstraction; not a quantitative model.",
      "Only 22% of problem elements are mapped; the analogy is partial",
@@ -5164,8 +5041,170 @@
     "same_domain": false,
     "score": 27.4032,
     "stages": {},
+    "strength": "weak",
+    "strength_provenance": "computation",
+    "strength_reason": "22% of the problem's elements mapped; no relationship carried over (0 of 6)",
     "system_id": "arch_smoke_control_compartment",
     "system_name": "Smoke control by compartmentation and exhaust"
+   },
+   {
+    "components": {
+     "constraint": {
+      "contribution": 2.5,
+      "explanation": "constraint tag Jaccard 0.25; shared: capacity_limit",
+      "score": 0.25,
+      "weight": 10
+     },
+     "dynamic": {
+      "contribution": 7.5,
+      "explanation": "dynamics Jaccard 0.50; shared: damping, decay",
+      "score": 0.5,
+      "weight": 15
+     },
+     "functional": {
+      "contribution": 3.76435,
+      "explanation": "role overlap 0.12 (cosine and weighted Jaccard of role counts), behaviour Jaccard 0.20; shared roles: dissipater",
+      "score": 0.150574,
+      "weight": 25
+     },
+     "relationship": {
+      "contribution": 0.0,
+      "explanation": "edge F1 0.00 under role constrained mapping (recall 0.00, precision 0.00; 0 preserved, 0 modified, 6 lost), role-relation-role pattern cosine 0.00",
+      "score": 0.0,
+      "weight": 25
+     },
+     "semantic": {
+      "contribution": 0.728969,
+      "explanation": "lexical TF-IDF cosine 0.15. Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight.",
+      "score": 0.145794,
+      "weight": 5
+     },
+     "topological": {
+      "contribution": 15.796039,
+      "explanation": "feature distance 0.11; nodes 9 vs 4, edges 6 vs 3, cycles 0 vs 0, depth 4 vs 2",
+      "score": 0.789802,
+      "weight": 20
+     }
+    },
+    "differences": [
+     "Problem element 'bite' has no counterpart in the analog",
+     "Problem element 'energy' has no counterpart in the analog",
+     "Problem element 'friction' has no counterpart in the analog",
+     "Problem element 'motor' has no counterpart in the analog",
+     "Problem element 'operator' has no counterpart in the analog",
+     "Problem element 'roll' has no counterpart in the analog",
+     "Problem element 'roll gap' has no counterpart in the analog",
+     "Problem element 'screwdown' has no counterpart in the analog",
+     "Problem element 'strip' has no counterpart in the analog",
+     "Analog element 'Hot water demand' has no counterpart in the problem",
+     "Analog element 'Heat source' has no counterpart in the problem",
+     "Analog element 'Standing heat loss' has no counterpart in the problem",
+     "Analog element 'Stratified tank' has no counterpart in the problem",
+     "Problem relationship 'motor transmits roll' is lost: endpoint unmapped",
+     "Problem relationship 'roll converts strip' is lost: endpoint unmapped",
+     "Problem relationship 'operator controls screwdown' is lost: endpoint unmapped",
+     "Problem relationship 'screwdown controls roll gap' is lost: endpoint unmapped",
+     "Problem relationship 'roll gap constrains roll' is lost: endpoint unmapped",
+     "Problem relationship 'friction dissipates_to energy' is lost: endpoint unmapped",
+     "Analog dynamics not present in problem: accumulation, delay"
+    ],
+    "domain": "energy_systems",
+    "domain_distance": 0.3,
+    "flags": [
+     "no_anchored_mapping"
+    ],
+    "id": "match-13-energy_thermal_storage_tank",
+    "limitations": [
+     "Analog entry confidence is high; Qualitative structural abstraction; not a quantitative model.",
+     "No problem element is anchored to this analog by a shared relationship, so nothing maps across; the score comes only from role counts, graph shape, dynamics and constraint tags",
+     "Scores come from heuristic structural features, not a proof of transferability",
+     "Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, not meaning, and is deliberately given a small weight."
+    ],
+    "mapping": {
+     "confidence": 0.0,
+     "edge_f1": 0.0,
+     "edge_pairs": [],
+     "edge_precision": 0.0,
+     "edge_recall": 0.0,
+     "excluded_counts": {
+      "kind_incompatible": 0,
+      "relationship_disagreement": 1,
+      "role_incompatible": 30
+     },
+     "formula": "confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage (preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)",
+     "lost_edges": [
+      {
+       "reason": "endpoint unmapped",
+       "relation": "transmits",
+       "source_edge": "e1"
+      },
+      {
+       "reason": "endpoint unmapped",
+       "relation": "converts",
+       "source_edge": "e2"
+      },
+      {
+       "reason": "endpoint unmapped",
+       "relation": "controls",
+       "source_edge": "e3"
+      },
+      {
+       "reason": "endpoint unmapped",
+       "relation": "controls",
+       "source_edge": "e4"
+      },
+      {
+       "reason": "endpoint unmapped",
+       "relation": "constrains",
+       "source_edge": "e5"
+      },
+      {
+       "reason": "endpoint unmapped",
+       "relation": "dissipates_to",
+       "source_edge": "e6"
+      }
+     ],
+     "node_coverage": 0.0,
+     "node_pairs": [],
+     "rejected_pairs": [
+      {
+       "reason": "roles are compatible but the relationships disagree: 'friction' has dissipates_to to energy; 'loss' has dissipates_to from tank; none agrees in direction and sign",
+       "score": 0.261719,
+       "source": "friction",
+       "target": "loss"
+      }
+     ],
+     "unmapped_source": [
+      "bite",
+      "energy",
+      "friction",
+      "motor",
+      "operator",
+      "roll",
+      "roll_gap",
+      "screwdown",
+      "strip"
+     ],
+     "unmapped_target": [
+      "demand",
+      "heater",
+      "loss",
+      "tank"
+     ],
+     "unmatched_target_edges": [
+      "e1",
+      "e2",
+      "e3"
+     ]
+    },
+    "same_domain": false,
+    "score": 25.746,
+    "stages": {},
+    "strength": "weak",
+    "strength_provenance": "computation",
+    "strength_reason": "only 0 element pairs mapped; 0% of the problem's elements mapped; no relationship carried over (0 of 6)",
+    "system_id": "energy_thermal_storage_tank",
+    "system_name": "Hot water thermal storage tank"
    },
    {
     "components": {
@@ -5319,6 +5358,9 @@
     "same_domain": false,
     "score": 25.109,
     "stages": {},
+    "strength": "weak",
+    "strength_provenance": "computation",
+    "strength_reason": "22% of the problem's elements mapped; no relationship carried over (0 of 6)",
     "system_id": "log_conwip",
     "system_name": "CONWIP work-in-process cap"
    },
@@ -5474,6 +5516,9 @@
     "same_domain": false,
     "score": 24.7642,
     "stages": {},
+    "strength": "weak",
+    "strength_provenance": "computation",
+    "strength_reason": "22% of the problem's elements mapped; no relationship carried over (0 of 6)",
     "system_id": "trans_airport_runway",
     "system_name": "Airport runway arrival queue"
    }

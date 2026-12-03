@@ -950,6 +950,13 @@ async function loadSystem(sid) {
   return systemCache.get(sid);
 }
 
+// Match strength badge (strong, moderate, weak). Computed by the engine from score and mapping coverage, provenance computation.
+const STRENGTH_TONE = { strong: "ok", moderate: "warn", weak: "bad" };
+function strengthBadge(m) {
+  if (!m.strength) return null;
+  return h("span", { class: "pill strength " + (STRENGTH_TONE[m.strength] || "mute"), "data-strength": m.strength, title: (m.strength_reason || "") + " (computation, a reading aid, not a probability)", text: m.strength + " match" });
+}
+
 function matchCard(m, rank, ctx, open) {
   const rows = breakdownRows(m.components);
   const mp = m.mapping || {};
@@ -974,6 +981,7 @@ function matchCard(m, rank, ctx, open) {
   ].filter(Boolean);
   const body = h("div", { class: "body" },
     isoBox,
+    m.strength ? h("p", { class: "muted", text: "Match strength: " + m.strength + ". " + (m.strength_reason || "") + " (computation)" }) : null,
     h("p", { class: "muted", text: "Node coverage " + fmtPercent(mp.node_coverage) + ", edge F1 " + fmtScore(mp.edge_f1, 2) + ", mapping confidence " + fmtScore(mp.confidence, 2) + "." }),
     h("h3", { text: "Score breakdown" }),
     rows.map((r) => h("div", {}, h("div", { class: "dim" }, h("span", { text: r.name }), h("div", { class: "bar", role: "img", "aria-label": r.name + " " + fmtScore(r.contribution) + " of " + r.weight, "data-fill": String(r.fill) }, fill(r.fill)),
@@ -982,7 +990,7 @@ function matchCard(m, rank, ctx, open) {
     (m.flags || []).length ? h("p", { class: "mt12" }, (m.flags).map((f) => pill(f, "warn")), " ") : null);
   const det = h("details", { class: "card match", "data-system": m.system_id, open: open ? "" : null },
     h("summary", {}, h("span", { class: "rank", text: rank }),
-      h("span", {}, h("span", { class: "mname", text: m.system_name }), h("span", { class: "row" }, domainChip(m.domain), h("span", { class: "muted", text: "domain distance " + fmtScore(m.domain_distance, 2) }))),
+      h("span", {}, h("span", { class: "mname", text: m.system_name }), h("span", { class: "row" }, domainChip(m.domain), strengthBadge(m), h("span", { class: "muted", text: "domain distance " + fmtScore(m.domain_distance, 2) }))),
       scoreBar(m.score, m.domain),
       h("span", { class: "score" }, fmtScore(m.score), h("small", { text: "of 100, " + scoreBand(m.score) }))),
     body);
@@ -997,6 +1005,7 @@ async function tabMatches(body, state, ctx) {
   const ms = out.matches || [];
   if (!ms.length) return body.append(notice("No analog passed the structural filters. Add more detail about roles and relationships and rerun.", "warn"));
   body.append(h("p", { class: "honest" }, h("b", { text: "Heuristic" }), h("span", { text: "Scores are structural similarity on a 0 to 100 scale. A high score is a lead worth checking, not evidence that the analogy holds." })));
+  if (ms.every((m) => m.strength === "weak")) body.append(notice("Every match is weak: little of the problem maps onto any analog. Treat them as prompts for describing the problem in more detail, not as findings.", "warn"));
   ms.forEach((m, i) => body.append(matchCard(m, i + 1, ctx, i === 0)));
   if ((out.excluded || []).length) {
     body.append(h("details", { class: "card mt12" }, h("summary", { text: out.excluded.length + " candidates filtered out" }),

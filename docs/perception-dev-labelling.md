@@ -27,7 +27,14 @@ This is the **development (tuning) set** for phase 14: entity chunking, merging,
 ## Known weaknesses of the set
 - One author, 42 short texts, written in the style the author expects users to write. Entity boundaries are judgement calls ("work in progress", "policy rate").
 - Several texts use strong domain words, so domain accuracy here is easier than on other people's text. On the 27 statements of the frozen matcher benchmark queries (labelled with a domain by the same author, report only), the new classifier scores 12 of 27.
-- The set has no role labels, so the role rules were not tuned or checked on it.
+- This file has no role labels. Roles are labelled in a separate set, `perception_roles_dev.json` (below).
 
 ## Amendment log
 None. Any change to labels must be listed here with its reason and commit.
+
+## Role-labelled development set (`perception_roles_dev.json`)
+- 49 problems (ids `rd01` to `rd49`; the file now also holds the 45 phase 15 problems `rm01` to `rm45`, 94 in all, with five entities removed after the merge, see [trust.md](trust.md)) in 13 settings (software, kitchen, hospital, farm, traffic, finance, ecology, mechanical, social, energy, architecture, chemistry, logistics), 336 gold entities, each with one of the 16 roles in `intelligence/schemas` ROLES. `label_status: author_labelled`, `independent_review: none`. Written by the code author for the FEAT-002 role-quality pass and used to tune role rules. It is not an accuracy estimate.
+- Written without opening `perception_heldout.json`; no text is copied or paraphrased from it, from `perception_dev.json` or from the worked examples.
+- Role rule: the role is the function the element plays in the text as written (a thing that flows is `medium`, a place or container that holds it is `buffer`, a part that reads a quantity is `sensor`, and so on). Many are judgement calls: an `is a source or a producer?` split is not settled by the text. Labels were fixed before the first run and were not changed after seeing output.
+- Metrics (`backend/evaluation/perception_roles_dev.py`, shown by `scripts/evaluate_perception_dev.py`): detection recall, role accuracy over all gold entities, precision when assigned, role coverage over perceived nodes, and a gold-role by given-role confusion list. Matching is by words, then head word, as in the held-out role evaluation.
+- A first attempt to add about 100 everyday words to SYNONYMS (taken from this set's misses) raised dev role accuracy to 0.58 but lowered held-out precision when assigned from 0.846 to 0.78, so it was removed. The word lists memorised this set; only general rules were kept.

@@ -1,0 +1,22 @@
+{
+ "id": "FEAT-004",
+ "type": "docs",
+ "description": "Final honest docs pass and final report. Update docs/benchmark-notes.md, docs/trust.md, docs/limits.md, README numbers, docs/verification-status.md: before/after on dev/probe, one-time held-out aggregate report (state held-out was used as a gate previously and is optimistic), validation set results and its limits, UI strength badge not browser-verified (no Chromium; ui_smoke.mjs not run; docs/images not regenerated), FastAPI changes unexecuted, no LICENSE (owner decision). Commit everything in logical commits.",
+ "status": "completed",
+ "steps": [
+  "Update docs with measured numbers only.",
+  "Run make check, make test, validate_seed_data.py, compileall.",
+  "Confirm git diff main on frozen files is empty."
+ ],
+ "acceptance_criteria": [
+  "Every number in docs matches a command output",
+  "Frozen files unchanged"
+ ],
+ "verification": [
+  "make check",
+  "make test",
+  "git diff main --stat -- data/benchmark_problems/heldout_labels.json data/benchmark_problems/perception_heldout.json data/benchmark_problems/benchmarks.json data/benchmark_problems/perception_heldout_baseline.json"
+ ],
+ "blocked_reason": null,
+ "findings": "Docs updated (README, docs/{trust,limits,benchmark-notes,verification-status}.md). New 'Final benchmark summary' section at top of verification-status.md with before/after for probe, roles dev and validation, one-time held-out aggregates (stated optimistic, used as gate, floors raised using them), validation limits, strength label caveats, unverified UI badge, unexecuted FastAPI fields, CI never run, no LICENSE (not added). Numbers copied from bench_all/evaluate_strength/evaluate_validation. make check passes; make test 595 passed, 3 skipped. Frozen files identical to main. validation_probe.json and per-problem held-out output not opened."
+}

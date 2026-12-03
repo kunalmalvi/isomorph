@@ -6,12 +6,14 @@ from __future__ import annotations
 
 from typing import List
 
+from intelligence.analogy_engine.strength import with_strength
+
 
 def build_report(title: str, run: dict) -> dict:
     """`run` is RunRecord.to_dict(). Missing stages are reported as not completed, never invented."""
     st = {s["name"]: s for s in run["stages"]}
     out = lambda n: (st.get(n) or {}).get("output") or {}
-    matches = out("structural_matching").get("matches", [])
+    matches = [with_strength(m) for m in out("structural_matching").get("matches", [])]
     concepts = out("transformation").get("concepts", [])
     hyps = out("validation").get("hypotheses") or out("hypothesis_generation").get("hypotheses", [])
     vals = {v["hypothesis_id"]: v for v in out("validation").get("validations", [])}
@@ -25,7 +27,8 @@ def build_report(title: str, run: dict) -> dict:
         "domain_detection": out("structural_extraction").get("domain_detection"),
         "learned_version": out("perception").get("learned_version"),
         "matches": [{"system_name": m["system_name"], "domain": m["domain"], "score": m["score"],
-                     "domain_distance": m["domain_distance"], "limitations": m.get("limitations", [])} for m in matches[:10]],
+                     "domain_distance": m["domain_distance"], "strength": m["strength"],
+                     "strength_reason": m["strength_reason"], "strength_provenance": "computation", "limitations": m.get("limitations", [])} for m in matches[:10]],
         "concepts": [{"name": c["name"], "analog": c["analog_name"], "status": c["status"], "rationale": c["rationale"],
                       "caveats": c.get("caveats", [])} for c in concepts],
         "hypotheses": [{"id": h["id"], "statement": h["statement"], "prediction": h["prediction"], "falsifier": h["falsifier"],
@@ -53,7 +56,10 @@ def report_markdown(rep: dict) -> str:
     L += ["", "## Stages"]
     L += [f"- {n}: {s}" for n, s in rep["stage_status"].items()]
     L += ["", "## Top matches"]
-    L += [f"- {m['system_name']} ({m['domain']}): score {m['score']}, domain distance {m['domain_distance']}" for m in rep["matches"]] or ["- none"]
+    L += [f"- {m['system_name']} ({m['domain']}): score {m['score']}, domain distance {m['domain_distance']}, "
+          f"match strength {m['strength']} ({m['strength_reason']})" for m in rep["matches"]] or ["- none"]
+    if rep["matches"] and all(m["strength"] == "weak" for m in rep["matches"]):
+        L += ["", "Every match is weak: little of the problem maps onto any analog. Treat them as prompts for describing the problem in more detail, not as findings."]
     L += ["", "## Transformation concepts"]
     for c in rep["concepts"]:
         L.append(f"- **{c['name']}** from {c['analog']} (constraint status: {c['status']}). {c['rationale']}")

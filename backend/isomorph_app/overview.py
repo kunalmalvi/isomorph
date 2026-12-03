@@ -6,6 +6,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
+from intelligence.analogy_engine.strength import weak_reasons
 from intelligence.fingerprint.service import FINGERPRINT_VERSION
 from intelligence.schemas import CONSTRAINT_TAGS, DYNAMICS_TAGS, ROLES
 
@@ -20,12 +21,9 @@ TOPOLOGICAL_FEATURES = (
     ("motifs", "feed-forward and bi-fan motifs, m/(m+2)"),
 )
 OUTCOMES = ("supported", "refuted", "inconclusive", "untested")
-# A top match is called weak for the home page's featured panel when its recorded mapping is thin. These are plain
-# reading thresholds on the stored mapping, not scores: under 30 percent of the problem's elements mapped, fewer than
-# two element pairs, or no relationship carried over.
-FEATURE_MIN_NODE_COVERAGE = 0.3
-FEATURE_MIN_PAIRS = 2
-FEATURE_MIN_RELATIONS_KEPT = 1
+# A top match is called weak for the home page's featured panel by the engine's own rule, so the two cannot drift
+# apart: see intelligence.analogy_engine.strength (too few element pairs, too little of the problem mapped, no or
+# too small a share of relationships carried over).
 
 
 def fingerprint_schema() -> dict:
@@ -96,13 +94,7 @@ def mapping_strength(mapping: Optional[dict], problem_edges: int) -> dict:
     pairs = len(mp.get("node_pairs") or [])
     kept = sum(1 for e in (mp.get("edge_pairs") or []) if e.get("status") == "preserved")  # as the UI's "relations kept"
     cov = float(mp.get("node_coverage") or 0.0)
-    reasons = []
-    if pairs < FEATURE_MIN_PAIRS:
-        reasons.append(f"only {pairs} element pair{'s' if pairs != 1 else ''} mapped")
-    if cov < FEATURE_MIN_NODE_COVERAGE:
-        reasons.append(f"{cov:.0%} of the problem's elements mapped")
-    if kept < FEATURE_MIN_RELATIONS_KEPT:
-        reasons.append(f"no relationship carried over (0 of {problem_edges})")
+    reasons = weak_reasons(pairs, cov, kept, problem_edges)
     return {"weak": bool(reasons), "reasons": reasons, "node_pairs": pairs, "node_coverage": round(cov, 4),
             "relations_kept": kept, "problem_relations": problem_edges}
 

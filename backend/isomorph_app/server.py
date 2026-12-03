@@ -25,6 +25,7 @@ from urllib.parse import parse_qs, unquote, urlsplit
 from core.errors import AppError, Forbidden, NotFound, PayloadTooLarge, Unauthorized, ValidationFailed, error_envelope
 from core.rate_limit import RateLimiter
 from core.sse import format_sse, parse_last_event_id, progress_stream
+from intelligence.analogy_engine.strength import with_strength
 from intelligence.schemas import ROLES
 from services.annotations import DECISIONS
 
@@ -397,7 +398,7 @@ class Handler(BaseHTTPRequestHandler):
                 return self._json(200, {"items": [s.to_dict(False) for s in app.require_run(rid).stages.values()]})
             if what == "matches" and method == "GET":
                 out = app.require_run(rid).stages["structural_matching"].output or {}
-                return self._json(200, _page(out.get("matches", []), q))
+                return self._json(200, _page([with_strength(x) for x in out.get("matches", [])], q))
             if what == "cancel" and method == "POST":
                 return self._json(202, app.cancel(rid))
             if what == "resume" and method == "POST":

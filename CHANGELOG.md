@@ -3,15 +3,21 @@ All notable changes are listed here, based on [Keep a Changelog](https://keepach
 
 ## [Unreleased]
 ### Added
-- CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue and pull request templates, and a GitHub Actions workflow (not yet executed).
+- CONTRIBUTING, SECURITY, CODE_OF_CONDUCT, issue and pull request templates, and a GitHub Actions workflow.
 - README worked examples section that leads with everyday examples (coffee cooling, office heating, milk buffer).
 - Worked example `coffee_cooling_demo` (a hot mug, Newton's law of cooling) with a fifth fitted model family, `newton_cooling`, for `add_dissipation_path`: RK4 integration checked against the exact solution, illustrative inputs, tests that fail if the model is broken.
 - Role-labelled development set `data/benchmark_problems/perception_roles_dev.json` (45 problems, 214 entities), evaluator `scripts/evaluate_perception_roles_dev.py`, labelling note `docs/perception-roles-dev-labelling.md`, and a test that the new role vocabulary contains no word of a held-out entity phrase.
+
+- Benchmark runner `scripts/bench_all.py` with regression floors (`data/benchmark_problems/metric_floors.json`, `make check`), a frozen-data hash test (`FROZEN.sha256`), README claim tests, a match probe, a validation probe (frozen, report only) and match strength labels (`weak`, `moderate`, `strong`) in reports, with `scripts/evaluate_strength.py` for per-label precision. A trust table in the README states what each set is.
+- CI runs `scripts/validate_seed_data.py` and `scripts/bench_all.py --check` in the stdlib job.
 
 ### Changed
 - Perception has 220 more general role words (`ROLE_LEXICON_EXTRA`). Measured: role dev set accuracy 0.327 to 0.626 (in-sample), frozen held-out role accuracy 0.510 to 0.519, coverage 0.486 to 0.535, precision when assigned 0.841 to 0.844. Retrieval metrics are unchanged. The milk example's top cross-domain match moved from Heat conduction through an insulated wall (34.1) to Chromatography column separation (35.1).
 - Gauge simulation uses a lighter `roll_force_kn` (same arithmetic as `roll_pass`, asserted bit-identical). `run_demo()` went from 8.45 s to 5.53 s and the backend test suite from 211 s to 162 s on this machine (single runs, not averaged). Results are unchanged.
 - README rewritten and shortened; the long limits, learning and AI sections moved to `docs/limits-and-details.md`.
+- CI fix: the stdlib job runs Python 3.9 on `ubuntu-22.04` (`ubuntu-latest` no longer ships 3.9, which failed every run in seconds).
+- The two role-labelled development sets (this branch's 49 problems and phase 15's 45) are one file, `perception_roles_dev.json`: 94 problems, 545 role labels after five entities that also occur in the frozen held-out set were dropped. Floors for it were re-based on the merged set. Measured: role accuracy 0.591, precision when assigned 0.805, detection recall 0.906. Frozen held-out role accuracy 0.548 (was 0.519 on main), detection precision 0.540, retrieval unchanged. Words `data`, `vent` and `blood` were left out of the phase 15 vocabulary because each added entity noise on the entity dev set.
+- Everyday-prose perception terms keep a weaker `everyday` role source when a phase 15 word has the same role.
 - README restructured: quick start, what is implemented and what is not, and a status section that states what was and was not verified.
 
 ## [0.4.0]

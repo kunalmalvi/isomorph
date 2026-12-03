@@ -26,8 +26,12 @@ jobs:
           python-version: ${{ matrix.python }}
       - name: Install pytest (the only dependency; the tests skip anything that needs more)
         run: pip install pytest
+      - name: Validate seed data
+        run: python3 scripts/validate_seed_data.py
       - name: Run tests
         run: cd backend && python3 -m pytest tests -q -rs
+      - name: Benchmark regression check (floors in data/benchmark_problems/metric_floors.json)
+        run: python3 scripts/bench_all.py --check
 
   full-tests:
     name: Tests (with requirements-dev.txt)

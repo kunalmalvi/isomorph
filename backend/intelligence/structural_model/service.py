@@ -56,9 +56,64 @@ BEHAVIOUR_CUES = {
 }
 
 
+# Everyday phrasing of the same dynamics and behaviours ('stays near', 'the more ... the more', 'levels off'). These are
+# general English idioms for feedback, growth and saturation, added to the cue lists above for problem text only;
+# declared tags of seed systems are not affected.
+EVERYDAY_DYNAMICS_CUES = {
+    "negative_feedback": ["stay near", "stays near", "stay close to", "stays close to", "hold steady", "holds steady",
+                          "kept steady", "keeps steady", "back toward", "back towards", "evens out", "even out",
+                          "corrects itself", "self-limit", "pulls back"],
+    "positive_feedback": ["the more it", "faster the larger", "faster the bigger", "the bigger it gets",
+                          "the larger it gets", "feeds on itself", "vicious circle", "vicious cycle", "spiral",
+                          "which causes more", "which adds more", "more and more", "compounds", "compounding"],
+    "saturation": ["levels off", "level off", "levelling off", "leveling off", "tops out", "fills up", "runs low",
+                   "runs out", "is full", "are full", "nearly full", "too full"],
+    "threshold": ["spill over", "spills over", "overflow", "tips over", "once it reaches", "when it reaches"],
+    "equilibrium": ["inflow equals outflow", "in equals out", "settles where", "settles at", "settles to"],
+    "queueing": [" wait ", " waits ", "waiting", "in line", "line up", "lines up"],
+    "accumulation": ["piles up", "pile up", "builds up", "build up", "savings", "fills from", "fills with"],
+    "oscillation": ["back and forth", "swings", "overshoot", "fall into step", "falls into step", "in step"],
+    "decay": ["drains", "leaks", "dies out", "die out", "lose interest", "loses interest", "wears off"],
+    "cascade": ["passes it on", "pass it on", "word of mouth", "one after another"],
+}
+EVERYDAY_BEHAVIOUR_CUES = {
+    "regulate": ["stay near", "stays near", "hold steady", "holds steady", "keeps steady", "settles", "evens out"],
+    "amplify": ["the more it", "faster the larger", "faster the bigger", "feeds on itself", "doubles",
+                "more and more", "compounds"],
+    "store": ["savings", "saves", "fills", "stockpile"],
+    "distribute": ["passes it on", "pass it on", "word of mouth", "hands out"],
+    "reduce_variation": ["stay near", "stays near", "steady", "evens out"],
+}
+
+
+# Opposite conditions in two 'when' clauses ('when savings are low ... when they are high', 'open it when the soil is
+# dry and close it when it is wet') describe a correction toward a middle: negative feedback that regulates.
+OPPOSITE_STATES = (("low", "high"), ("dry", "wet"), ("cold", "hot"), ("empty", "full"), ("slow", "fast"),
+                   ("too little", "too much"), ("below", "above"), ("short", "long"))
+
+
+def opposite_conditions(text: str) -> bool:
+    """True when the text has two 'when' / 'if' clauses that name opposite states of a pair."""
+    t = text.lower()
+    clauses = re.findall(r"\b(?:when|whenever|if)\b([^.;]*?)(?=\b(?:when|whenever|if)\b|[.;]|$)", t)
+    if len(clauses) < 2:
+        return False
+    for a, b in OPPOSITE_STATES:
+        has_a = [bool(re.search(r"\b" + a + r"\b", c)) for c in clauses]
+        has_b = [bool(re.search(r"\b" + b + r"\b", c)) for c in clauses]
+        if any(x and not y for x, y in zip(has_a, has_b)) and any(y and not x for x, y in zip(has_a, has_b)):
+            return True
+    return False
+
+
 def tags_from_text(text: str, cues: Dict[str, List[str]]) -> List[str]:
     t = " " + text.lower() + " "
     return sorted(k for k, words in cues.items() if any(w in t for w in words))
+
+
+def _problem_tags(text: str, cues: Dict[str, List[str]], everyday: Dict[str, List[str]]) -> List[str]:
+    """Tags for problem text: the technical cue stems plus the everyday phrasing of the same tag."""
+    return sorted(set(tags_from_text(text, cues)) | set(tags_from_text(text, everyday)))
 
 
 @dataclass
@@ -153,8 +208,14 @@ def build_model(obj: Union[System, Problem], domain: str = "unknown") -> Structu
         beh = sorted(obj.behaviours)
         return StructuralModel(obj.id, obj.name, obj.domain, g, text, beh, dyn, cons, m, roles, flags, True, sorted(declared))
     text = " ".join([obj.title, obj.statement, obj.goal] + [c.description for c in obj.constraints])
-    dyn = sorted(set(derive_dynamics(g, m)) | set(tags_from_text(text, DYNAMICS_CUES)))
+    dyn = set(derive_dynamics(g, m)) | set(_problem_tags(text, DYNAMICS_CUES, EVERYDAY_DYNAMICS_CUES))
+    opposite = opposite_conditions(obj.statement)
+    if opposite:
+        dyn.add("negative_feedback")
+    dyn = sorted(dyn)
     cons = sorted({t for c in obj.constraints for t in c.tags} |
                   set(tags_from_text(" ".join(c.description for c in obj.constraints), CONSTRAINT_CUES)))
-    beh = tags_from_text(obj.statement + " " + obj.goal, BEHAVIOUR_CUES)
+    beh = _problem_tags(obj.statement + " " + obj.goal, BEHAVIOUR_CUES, EVERYDAY_BEHAVIOUR_CUES)
+    if opposite:
+        beh = sorted(set(beh) | {"regulate"})
     return StructuralModel(obj.id, obj.title, domain, g, text, beh, dyn, cons, m, roles, flags, False)
