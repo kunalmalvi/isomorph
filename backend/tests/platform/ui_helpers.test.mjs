@@ -9,6 +9,7 @@ import {
   DOMAINS, domainInfo, glyphFromFingerprint, glyphGeometry, glyphText, layoutIsomorphism, boxesOverlap, placeLabels, groupShared,
   findingSegments, contrastRatio, domainNoteText, featuredHeading, decisionRows,
   project3d, manifoldGrid3d, filterAtlasItems, buildTransplantPlan, layoutTransplant, layoutTrajectoryChart, extractSliderSpecs,
+  playbookFor, analogyBridge,
 } from "../../isomorph_app/static/lib.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -324,6 +325,8 @@ t("phase 16 helpers: atlas 3d projection, filtering, transplant, trajectories, w
   assert.ok(chart.deltaBandPath.startsWith("M") && chart.deltaBandPath.endsWith("Z"));
   assert.ok(chart.propAreaPath.startsWith("M") && chart.propAreaPath.endsWith("Z"));
   assert.equal(Math.round(chart.pctDelta), -60);
+  const zeroChart = layoutTrajectoryChart({ title: "Z", x: [0, 1, 2], baseline: [0, 1, 2], proposed: [0, 0.4, 0.8] });
+  assert.ok(Number(zeroChart.yTicks[0].label) >= 0, "non-negative series must not show negative y ticks");
   assert.equal(layoutTrajectoryChart(null), null);
 
   const grid3d = manifoldGrid3d(0.62, 0.34, 1.0, 840, 520);
@@ -342,5 +345,10 @@ t("phase 16 helpers: atlas 3d projection, filtering, transplant, trajectories, w
   assert.equal(sliders.length, 1);
   assert.equal(sliders[0].name, "servers");
   assert.ok(sliders[0].min >= 1 && sliders[0].max > sliders[0].min && sliders[0].step === 1);
+
+  assert.ok(playbookFor("close_feedback_loop").title.length > 5);
+  assert.equal(playbookFor("unknown_concept"), null);
+  assert.match(analogyBridge("PID loop", "mathematics", { node_pairs: [["boiler", "plant"]] }, [{ id: "boiler", label: "Boiler" }]), /'Boiler' maps to 'plant'/);
+  assert.match(analogyBridge("Valve", "physics", { node_pairs: [] }, []), /Structural outline/);
 });
 console.log(`ui helper tests passed: ${n}`);

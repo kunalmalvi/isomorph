@@ -877,7 +877,7 @@ export function layoutTrajectoryChart(traj, width = 560, height = 210) {
   let yMin = Math.min(...allY), yMax = Math.max(...allY);
   if (Math.abs(yMax - yMin) < 1e-9) { yMin -= 1; yMax += 1; }
   const ySpan = yMax - yMin;
-  yMin -= ySpan * 0.08;
+  yMin = yMin >= 0 ? Math.max(0, yMin - ySpan * 0.06) : (yMin - ySpan * 0.08);
   yMax += ySpan * 0.08;
   const xMin = Math.min(...xs), xMax = Math.max(...xs);
   const xSpan = Math.abs(xMax - xMin) < 1e-9 ? 1 : (xMax - xMin);
@@ -952,4 +952,59 @@ export function extractSliderSpecs(modelDef, records) {
     });
   }
   return out.slice(0, 6);
+}
+
+/** Plain-language practical action guides mapped faithfully to ISOMORPH's 7 mechanism classes. */
+export const MECHANISM_PLAYBOOKS = {
+  add_overload_protection: {
+    title: "Cap intake before saturation collapse",
+    action: "Hold excess arrivals in a short intake gate or reject overflow early so active jobs finish fast instead of jamming the whole line.",
+    everyday: "Airport arrival stacks, highway ramp meters, API rate limiters, ER fast-track triage",
+  },
+  add_buffer: {
+    title: "Add a surge buffer between supply and demand",
+    action: "Keep spare slack storage between erratic upstream arrivals and steady downstream work so minor delays do not cascade into stockouts.",
+    everyday: "Warehouse safety stock, emergency battery reserves, surge cash buffers",
+  },
+  close_feedback_loop: {
+    title: "Measure output continuously and tune feedback damping",
+    action: "Compare actual output against target frequently with proportional adjustments instead of reacting late after large overshoot swings build up.",
+    everyday: "Smart thermostats, cruise control, autopilots, cloud autoscalers",
+  },
+  add_sensing: {
+    title: "Detect upstream surges early (feedforward sensing)",
+    action: "Measure incoming load or disturbances upstream before delay lets errors accumulate at the output.",
+    everyday: "Weather-aware heating, early surge warnings, queue depth alerts",
+  },
+  add_dissipation_path: {
+    title: "Provide a passive pressure or overflow relief channel",
+    action: "Give built-up heat, traffic, or backlog a dedicated bypass valve or secondary release channel so peak pressure vents safely.",
+    everyday: "Pressure relief valves, overflow bypass roads, spillover escalation desks",
+  },
+  distribute_load: {
+    title: "Split flow across parallel redundant paths",
+    action: "Re-balance demand across multiple routes or workers with spare headroom so single-link bottlenecks fail gracefully.",
+    everyday: "Dual power feeds, multi-region load balancers, alternate delivery spokes",
+  },
+  allocate_resources: {
+    title: "Shift scarce budget toward highest marginal payoff",
+    action: "Stop pouring extra budget into saturated winners with shrinking incremental return; move marginal units to underserved high-yield uses.",
+    everyday: "Ad spend rebalancing, staff scheduling, portfolio capacity splits",
+  },
+};
+
+export function playbookFor(conceptType) {
+  return MECHANISM_PLAYBOOKS[String(conceptType || "").trim()] || null;
+}
+
+/** Concise plain-English explanation of why an analog matches based only on recorded mapped pairs and dynamics. */
+export function analogyBridge(analogName, analogDomain, mp, problemNodes, analogNodes) {
+  const nameMap = Object.fromEntries((problemNodes || []).map((n) => [n.id, n.label || n.id]));
+  const aMap = Object.fromEntries((analogNodes || []).map((n) => [n.id, n.label || n.id]));
+  const pairs = (mp && mp.node_pairs) || [];
+  if (!pairs.length) {
+    return "Structural outline comparison to " + analogName + " (" + domainInfo(analogDomain).name + "); describe causal flows or limits between parts for sharper element alignment.";
+  }
+  const ex = pairs.slice(0, 2).map(([s, t]) => "'" + (nameMap[s] || s).replace(/_/g, " ") + "' maps to '" + (aMap[t] || t).replace(/_/g, " ") + "'").join(" and ");
+  return "Shared mechanism parallel: " + ex + " (pattern seen in " + analogName + ").";
 }

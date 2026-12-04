@@ -26,17 +26,37 @@
     return { items: items.slice(off, off + lim), total: items.length, limit: lim, offset: off };
   }
 
-  function handleBootstrap(boot, method, pathWithQuery) {
+  function wrapBody(body, raw) {
+    if (raw && body !== null && typeof body !== "string") {
+      return { status: 200, body: JSON.stringify(body, null, 2) };
+    }
+    return { status: 200, body };
+  }
+
+  function handleBootstrap(boot, method, pathWithQuery, raw) {
     if (method !== "GET" && method !== "HEAD") return null;
     const u = new URL(pathWithQuery, "https://local.invalid");
     const pathname = u.pathname;
     const q = u.searchParams;
+    const outs = q.get("outputs");
+    const wantsOutputs = outs === "1" || outs === "true";
 
-    if (boot.routes[pathWithQuery] !== undefined) return { status: 200, body: boot.routes[pathWithQuery] };
-    if (boot.routes[pathname] !== undefined) return { status: 200, body: boot.routes[pathname] };
+    if (pathname.startsWith("/discoveries/") && pathname.split("/").length === 3) {
+      if (wantsOutputs && boot.routes[pathname + "?outputs=true"] !== undefined) {
+        return wrapBody(boot.routes[pathname + "?outputs=true"], raw);
+      }
+      if (!wantsOutputs && boot.routes[pathname] !== undefined) {
+        return wrapBody(boot.routes[pathname], raw);
+      }
+    }
+    if (boot.routes[pathWithQuery] !== undefined) return wrapBody(boot.routes[pathWithQuery], raw);
+    if (boot.routes[pathname] !== undefined) return wrapBody(boot.routes[pathname], raw);
 
+    if (pathname === "/domains") {
+      return wrapBody(boot.routes["/domains?limit=100&offset=0"], raw);
+    }
     if (pathname === "/discoveries") {
-      return { status: 200, body: boot.routes["/discoveries?limit=20&offset=0"] };
+      return wrapBody(boot.routes["/discoveries?limit=20&offset=0"], raw);
     }
     if (pathname === "/knowledge-systems" || pathname === "/mechanisms") {
       const dom = q.get("domain") || "";
@@ -47,28 +67,25 @@
         (!dom || s.domain === dom) &&
         (!txt || (s.name + " " + (s.summary || "")).toLowerCase().includes(txt))
       );
-      return { status: 200, body: pageSlice(list, q) };
+      return wrapBody(pageSlice(list, q), raw);
     }
     if (pathname.startsWith("/knowledge-systems/")) {
       const sid = decodeURIComponent(pathname.slice("/knowledge-systems/".length));
-      if (boot.system_details[sid]) return { status: 200, body: boot.system_details[sid] };
+      if (boot.system_details[sid]) return wrapBody(boot.system_details[sid], raw);
     }
     if (pathname === "/overview") {
       const rec = q.get("recent") || "8";
-      return { status: 200, body: boot.routes["/overview?recent=" + rec] || boot.routes["/overview?recent=8"] };
+      return wrapBody(boot.routes["/overview?recent=" + rec] || boot.routes["/overview?recent=8"], raw);
     }
     if (pathname === "/atlas") {
       const rid = q.get("run_id");
       const key = rid ? ("/atlas?run_id=" + rid) : "/atlas";
-      if (boot.routes[key]) return { status: 200, body: boot.routes[key] };
-      return { status: 200, body: boot.routes["/atlas"] };
+      if (boot.routes[key]) return wrapBody(boot.routes[key], raw);
+      return wrapBody(boot.routes["/atlas"], raw);
     }
     if (pathname.endsWith("/matches")) {
       const prefix = pathname + "?limit=20&offset=0";
-      if (boot.routes[prefix]) return { status: 200, body: boot.routes[prefix] };
-    }
-    if (pathname.startsWith("/discoveries/") && u.search.includes("outputs=false")) {
-      return { status: 200, body: boot.routes[pathname] };
+      if (boot.routes[prefix]) return wrapBody(boot.routes[prefix], raw);
     }
     return null;
   }
@@ -134,12 +151,13 @@ def _wasm_dispatch(method, path, body_json, upload_name, upload_bytes, raw):
     return pyBootPromise;
   }
 
+  window.__ISOMORPH_WASM_READY = () => wasmReady;
   window.__ISOMORPH_TRANSPORT = async function (method, path, body, raw) {
     const m = String(method || "GET").toUpperCase();
     // Instant zero-latency reads from bootstrap snapshot until WASM engine is hydrated
     if (!wasmReady && (m === "GET" || m === "HEAD")) {
       const boot = await bootPromise;
-      const hit = handleBootstrap(boot, m, path);
+      const hit = handleBootstrap(boot, m, path, raw);
       if (hit) return hit;
     }
     const runTask = async () => {

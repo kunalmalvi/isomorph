@@ -31,11 +31,30 @@ OUT_DIR = os.path.join(ROOT, "docs", "demo")
 STATIC_DIR = os.path.join(ROOT, "backend", "isomorph_app", "static")
 
 EXAMPLE_ORDER = [
-    "checkout_queue_demo",
-    "water_network_demo",
-    "office_heating_demo",
     "coffee_cooling_demo",
+    "water_network_demo",
+    "checkout_queue_demo",
 ]
+
+CAFE_RUSH_SHOWCASE = {
+    "title": "Keep a cafe line moving during morning rush",
+    "text": (
+        "Customers arrive in bursts into a line waiting for baristas. "
+        "Long waits cause impatient retries and counter backlog that slow down orders even further. "
+        "Adding an express pre-order lane and queue limit prevents morning rush collapse."
+    ),
+    "example_params": "checkout_queue_demo",
+}
+
+HVAC_FEEDBACK_SHOWCASE = {
+    "title": "Stop office HVAC cooling from oscillating too hot and cold",
+    "text": (
+        "A heating plant supplies heat to room air while outside cold disturbs room temperature. "
+        "A temperature sensor measures room heat and signals the controller to adjust the boiler. "
+        "Closing the feedback loop with fast disturbance sensing holds room temperature near target."
+    ),
+    "example_params": "office_heating_demo",
+}
 
 ZIP_DIRS = [
     ("backend/intelligence", "intelligence"),
@@ -115,10 +134,28 @@ def build_bootstrap() -> bytes:
                 specs = {s["id"]: s for s in load_examples()}
                 run_ids = []
                 import sqlite3
-                for idx, ex_id in enumerate(EXAMPLE_ORDER):
-                    sp = specs[ex_id]
+                seed_specs = [
+                    {
+                        "text": specs[ex_id]["statement"],
+                        "title": specs[ex_id]["title"],
+                        "parameters": specs[ex_id]["parameters"],
+                    }
+                    for ex_id in EXAMPLE_ORDER
+                ] + [
+                    {
+                        "text": CAFE_RUSH_SHOWCASE["text"],
+                        "title": CAFE_RUSH_SHOWCASE["title"],
+                        "parameters": specs[CAFE_RUSH_SHOWCASE["example_params"]]["parameters"],
+                    },
+                    {
+                        "text": HVAC_FEEDBACK_SHOWCASE["text"],
+                        "title": HVAC_FEEDBACK_SHOWCASE["title"],
+                        "parameters": specs[HVAC_FEEDBACK_SHOWCASE["example_params"]]["parameters"],
+                    },
+                ]
+                for idx, sp in enumerate(seed_specs):
                     r = dispatch(app, "POST", "/discoveries", {
-                        "text": sp["statement"],
+                        "text": sp["text"],
                         "title": sp["title"],
                         "parameters": sp["parameters"],
                     })
@@ -229,17 +266,37 @@ WASM_BRIDGE_JS = r"""// Browser transport adapter for static GitHub Pages deploy
     return { items: items.slice(off, off + lim), total: items.length, limit: lim, offset: off };
   }
 
-  function handleBootstrap(boot, method, pathWithQuery) {
+  function wrapBody(body, raw) {
+    if (raw && body !== null && typeof body !== "string") {
+      return { status: 200, body: JSON.stringify(body, null, 2) };
+    }
+    return { status: 200, body };
+  }
+
+  function handleBootstrap(boot, method, pathWithQuery, raw) {
     if (method !== "GET" && method !== "HEAD") return null;
     const u = new URL(pathWithQuery, "https://local.invalid");
     const pathname = u.pathname;
     const q = u.searchParams;
+    const outs = q.get("outputs");
+    const wantsOutputs = outs === "1" || outs === "true";
 
-    if (boot.routes[pathWithQuery] !== undefined) return { status: 200, body: boot.routes[pathWithQuery] };
-    if (boot.routes[pathname] !== undefined) return { status: 200, body: boot.routes[pathname] };
+    if (pathname.startsWith("/discoveries/") && pathname.split("/").length === 3) {
+      if (wantsOutputs && boot.routes[pathname + "?outputs=true"] !== undefined) {
+        return wrapBody(boot.routes[pathname + "?outputs=true"], raw);
+      }
+      if (!wantsOutputs && boot.routes[pathname] !== undefined) {
+        return wrapBody(boot.routes[pathname], raw);
+      }
+    }
+    if (boot.routes[pathWithQuery] !== undefined) return wrapBody(boot.routes[pathWithQuery], raw);
+    if (boot.routes[pathname] !== undefined) return wrapBody(boot.routes[pathname], raw);
 
+    if (pathname === "/domains") {
+      return wrapBody(boot.routes["/domains?limit=100&offset=0"], raw);
+    }
     if (pathname === "/discoveries") {
-      return { status: 200, body: boot.routes["/discoveries?limit=20&offset=0"] };
+      return wrapBody(boot.routes["/discoveries?limit=20&offset=0"], raw);
     }
     if (pathname === "/knowledge-systems" || pathname === "/mechanisms") {
       const dom = q.get("domain") || "";
@@ -250,28 +307,25 @@ WASM_BRIDGE_JS = r"""// Browser transport adapter for static GitHub Pages deploy
         (!dom || s.domain === dom) &&
         (!txt || (s.name + " " + (s.summary || "")).toLowerCase().includes(txt))
       );
-      return { status: 200, body: pageSlice(list, q) };
+      return wrapBody(pageSlice(list, q), raw);
     }
     if (pathname.startsWith("/knowledge-systems/")) {
       const sid = decodeURIComponent(pathname.slice("/knowledge-systems/".length));
-      if (boot.system_details[sid]) return { status: 200, body: boot.system_details[sid] };
+      if (boot.system_details[sid]) return wrapBody(boot.system_details[sid], raw);
     }
     if (pathname === "/overview") {
       const rec = q.get("recent") || "8";
-      return { status: 200, body: boot.routes["/overview?recent=" + rec] || boot.routes["/overview?recent=8"] };
+      return wrapBody(boot.routes["/overview?recent=" + rec] || boot.routes["/overview?recent=8"], raw);
     }
     if (pathname === "/atlas") {
       const rid = q.get("run_id");
       const key = rid ? ("/atlas?run_id=" + rid) : "/atlas";
-      if (boot.routes[key]) return { status: 200, body: boot.routes[key] };
-      return { status: 200, body: boot.routes["/atlas"] };
+      if (boot.routes[key]) return wrapBody(boot.routes[key], raw);
+      return wrapBody(boot.routes["/atlas"], raw);
     }
     if (pathname.endsWith("/matches")) {
       const prefix = pathname + "?limit=20&offset=0";
-      if (boot.routes[prefix]) return { status: 200, body: boot.routes[prefix] };
-    }
-    if (pathname.startsWith("/discoveries/") && u.search.includes("outputs=false")) {
-      return { status: 200, body: boot.routes[pathname] };
+      if (boot.routes[prefix]) return wrapBody(boot.routes[prefix], raw);
     }
     return null;
   }
@@ -337,12 +391,13 @@ def _wasm_dispatch(method, path, body_json, upload_name, upload_bytes, raw):
     return pyBootPromise;
   }
 
+  window.__ISOMORPH_WASM_READY = () => wasmReady;
   window.__ISOMORPH_TRANSPORT = async function (method, path, body, raw) {
     const m = String(method || "GET").toUpperCase();
     // Instant zero-latency reads from bootstrap snapshot until WASM engine is hydrated
     if (!wasmReady && (m === "GET" || m === "HEAD")) {
       const boot = await bootPromise;
-      const hit = handleBootstrap(boot, m, path);
+      const hit = handleBootstrap(boot, m, path, raw);
       if (hit) return hit;
     }
     const runTask = async () => {

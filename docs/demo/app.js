@@ -8,6 +8,7 @@ import {
   parametersToForm, missingParameters, addMissingRows, provenanceText,
   domainInfo, glyphFromFingerprint, glyphGeometry, glyphText, layoutIsomorphism, placeLabels, groupShared, findingSegments, domainNoteText, featuredHeading, decisionRows,
   STAGE_SHORT, DOMAINS, project3d, manifoldGrid3d, filterAtlasItems, buildTransplantPlan, layoutTransplant, layoutTrajectoryChart, extractSliderSpecs,
+  playbookFor, analogyBridge,
 } from "./lib.js";
 
 const API = "/api/v1";
@@ -267,9 +268,20 @@ function isoView(problem, analog, mapping, info, opts = {}) {
       h("div", { class: "iso-tabs", role: "group", "aria-label": "Graph view mode" }, bAlign, bGraft));
   }
 
-  const list = h("details", { class: "more" }, h("summary", { text: "Mapping as text" }),
+  const list = opts.compact ? null : h("details", { class: "more" }, h("summary", { text: "Mapping as text" }),
     g.pairs ? h("ul", { class: "plain" }, (mapping.node_pairs || []).map(([s, t, sc]) => h("li", {}, h("span", { class: "mono", text: s + " <-> " + t }), h("span", { class: "muted", text: " pair score " + fmtScore(sc, 2) }))))
       : h("p", { class: "muted", text: "No element pairs were recorded." }));
+  const hiddenNote = g.hiddenL || g.hiddenR
+    ? h("p", { class: "iso-empty", text: opts.compact
+      ? ("+" + (g.hiddenL + g.hiddenR) + " additional unmapped elements available in Matches.")
+      : ([g.hiddenL ? g.hiddenL + " more problem elements" : "", g.hiddenR ? g.hiddenR + " more analog elements" : ""].filter(Boolean).join(" and ") +
+         " without a counterpart are not drawn here; the investigation's Matches tab shows the full structures.") })
+    : null;
+  const isoKey = opts.compact ? null : h("div", { class: "iso-key", "aria-hidden": "true" },
+    h("span", {}, h("i", { class: "link" }), "mapped pair (width = pair score)"),
+    h("span", {}, h("i"), "relationship kept by the mapping"),
+    h("span", {}, h("i", { class: "dash" }), "relationship not carried over"),
+    h("span", { text: "dashed box = element without a counterpart" }));
   return h("figure", { class: "iso m0" },
     h("figcaption", { class: "iso-head" },
       h("div", {}, h("span", { class: "eyebrow", text: info.problemTitle || "Your problem" }), domainChip(info.problemDomain),
@@ -277,14 +289,9 @@ function isoView(problem, analog, mapping, info, opts = {}) {
       h("div", { class: "mid num", text: g.pairs + " pairs · " + g.preserved + "/" + g.problemEdges + " relations kept" }),
       h("div", { class: "right" }, h("b", { text: info.analogName }), domainChip(info.analogDomain))),
     modeBar, stageHost, statusEl,
-    g.hiddenL || g.hiddenR ? h("p", { class: "iso-empty", text: [g.hiddenL ? g.hiddenL + " more problem elements" : "", g.hiddenR ? g.hiddenR + " more analog elements" : ""].filter(Boolean).join(" and ") +
-      " without a counterpart are not drawn here; the investigation's Matches tab shows the full structures." }) : null,
+    hiddenNote,
     g.pairs ? null : h("p", { class: "iso-empty", text: "No problem element maps onto this analog: every role-compatible pair was rejected because its relationships disagree. The two structures are shown without links." }),
-    h("div", { class: "iso-key", "aria-hidden": "true" },
-      h("span", {}, h("i", { class: "link" }), "mapped pair (width = pair score)"),
-      h("span", {}, h("i"), "relationship kept by the mapping"),
-      h("span", {}, h("i", { class: "dash" }), "relationship not carried over"),
-      h("span", { text: "dashed box = element without a counterpart" })),
+    isoKey,
     list);
 }
 function structureView(graph, domain, name) {
@@ -448,45 +455,101 @@ function exampleMeta(ex) {
 const firstSentence = (t) => { const m = String(t || "").match(/^.*?[.!?](\s|$)/); return (m ? m[0] : String(t || "")).trim(); };
 
 const SANDBOX_PRESETS = [
-  { label: "Checkout retry storm", title: "Checkout connection pool retry storm", text: "Customer requests slow down because they queue behind a saturated database connection pool. Clients time out and retry immediately, which amplifies load until requests drop. Adding admission load shedding prevents queue collapse." },
-  { label: "Factory buffer starvation", title: "Packaging line starvation", text: "Upstream bottling delivers bursts into a narrow conveyor while the labeling machine runs at fixed speed. Short upstream halts starve the downstream wrapper and cause missed shipments. A surge accumulator decouples the stages." },
-  { label: "Thermal server throttle", title: "Rack thermal throttling loop", text: "High CPU load drives rack temperature up, and delayed cooling airflow allows heat to accumulate before fans speed up, creating thermal overshoot oscillations. Feedforward workload sensing plus tuned proportional air regulation stabilizes temperature." },
+  {
+    label: "Cafe morning rush",
+    title: "Keep a cafe line moving during morning rush",
+    text: "Customers arrive in bursts into a line waiting for baristas. Long waits cause impatient retries and counter backlog that slow down orders even further. Adding an express pre-order lane and queue limit prevents morning rush collapse.",
+    params: (exMap) => exMap.checkout_queue_demo && exMap.checkout_queue_demo.parameters,
+  },
+  {
+    label: "API / checkout retry storm",
+    title: "Prevent retry-storm collapse in a checkout connection pool",
+    text: "Our checkout page slows down at peak because requests queue behind a single database connection pool. Retries lengthen the queue when requests time out. The goal is to keep response latency low and preserve goodput.",
+    params: (exMap) => exMap.checkout_queue_demo && exMap.checkout_queue_demo.parameters,
+  },
+  {
+    label: "Cooling / HVAC swings",
+    title: "Stop office HVAC cooling from oscillating too hot and cold",
+    text: "A heating plant supplies heat to room air while outside cold disturbs room temperature. A temperature sensor measures room heat and signals the controller to adjust the boiler. Closing the feedback loop with fast disturbance sensing holds room temperature near target.",
+    params: (exMap) => exMap.office_heating_demo && exMap.office_heating_demo.parameters,
+  },
+  {
+    label: "Marketing budget split",
+    title: "Allocate limited budget across diminishing channels",
+    text: "Our marketing budget divides limited dollars across six growth channels. Early spending on top campaigns yields high signups, while flooding one saturated channel hits diminishing returns and wastes money. Moving spend proportionally from saturated channels toward underserved channels raises total return.",
+    params: () => ({
+      records: [
+        { name: "budget", nominal: 100000, low: 90000, high: 110000, unit: "USD", kind: "user_input", confidence: "high", source: "illustrative preset input" },
+        { name: "num_uses", nominal: 6, low: 6, high: 6, unit: "uses", kind: "user_input", confidence: "high", source: "illustrative preset input" },
+        { name: "top_marginal_gain", nominal: 40, low: 35, high: 45, unit: "points", kind: "user_input", confidence: "medium", source: "illustrative preset input" },
+        { name: "decay_ratio", nominal: 0.72, low: 0.65, high: 0.8, unit: "-", kind: "user_input", confidence: "medium", source: "illustrative preset input" },
+        { name: "saturation_scale", nominal: 25000, low: 20000, high: 30000, unit: "USD", kind: "user_input", confidence: "medium", source: "illustrative preset input" },
+        { name: "min_utility", nominal: 120, low: 120, high: 120, unit: "points", kind: "user_input", confidence: "high", source: "illustrative preset input" },
+      ],
+    }),
+  },
 ];
 
 async function viewHome() {
   const [ov, schema, exr] = await Promise.all([api("GET", "/overview?recent=8"), loadSchema(), api("GET", "/examples").catch(() => ({ items: [] }))]);
   document.title = "Investigations | ISOMORPH";
-  const order = ["roller_strip_demo", "checkout_queue_demo", "water_network_demo", "milk_buffer_demo", "office_heating_demo", "coffee_cooling_demo"];
+  const order = ["checkout_queue_demo", "office_heating_demo", "water_network_demo", "milk_buffer_demo", "coffee_cooling_demo", "roller_strip_demo"];
   const examples = exr.items.slice().sort((a, b) => {
     const ia = order.indexOf(a.id), ib = order.indexOf(b.id);
     return (ia < 0 ? 999 : ia) - (ib < 0 ? 999 : ib);
   });
+  const exMap = Object.fromEntries(exr.items.map((x) => [x.id, x]));
+  const valueStrip = h("section", { class: "value-strip", "aria-label": "What ISOMORPH does" },
+    h("p", {}, h("b", { text: "Structural analog solver: " }), "Describe any real queue, cost, feedback, or failure problem. ISOMORPH maps its causal graph against 111 cross-domain systems and tests transferred fixes by simulation."),
+    h("div", { class: "value-steps" }, h("span", { text: "1. Extract graph" }), h("span", { text: "2. Match 111 systems" }), h("span", { text: "3. Live What-If sim" })));
   const hero = h("section", { class: "hero", "aria-labelledby": "hero-h" });
   const stats = h("div");
   const sandbox = h("section", { class: "sandbox-card", "aria-labelledby": "sb-h" });
   const runs = h("section", { class: "section", "aria-labelledby": "runs-h" });
   const exs = h("section", { class: "section", "aria-labelledby": "ex-h" });
   let featuredId = undefined;
+  let activePreset = null;
 
   const sbTitle = h("input", { type: "text", id: "sb-title", placeholder: "Optional investigation title" });
-  const sbText = h("textarea", { id: "sb-text", rows: "3", placeholder: "Describe any real system bottleneck, feedback loop, queue, or allocation problem in plain sentences..." });
+  const sbText = h("textarea", { id: "sb-text", rows: "3", placeholder: "Describe any real bottleneck, queue spike, cost limit, or feedback failure in plain sentences..." });
   const sbMsg = h("div", { "aria-live": "polite" });
-  const sbGo = h("button", { type: "submit", class: "primary", text: "Analyse immediately" });
+  const sbGo = h("button", { type: "submit", class: "primary", text: "Analyse & simulate" });
+  const presetBtns = [];
+  sbText.addEventListener("input", () => {
+    if (activePreset && sbText.value !== activePreset.text) {
+      activePreset = null;
+      for (const b of presetBtns) b.setAttribute("aria-pressed", "false");
+    }
+  });
   sandbox.append(
     h("div", { class: "row spread" },
       h("h2", { id: "sb-h", class: "m0", text: "Instant problem lab" }),
-      h("span", { class: "muted", text: "Paste prose or load a quick scenario; press Ctrl+K anytime to navigate." })),
-    h("div", { class: "sandbox-presets" }, SANDBOX_PRESETS.map((p) =>
-      h("button", { type: "button", class: "preset-chip", text: p.label, onclick: () => { sbTitle.value = p.title; sbText.value = p.text; sbText.focus(); } }))),
+      h("span", { class: "muted", text: "Pick a real-world scenario or paste your own prose" })),
+    h("div", { class: "sandbox-presets" }, SANDBOX_PRESETS.map((p) => {
+      const btn = h("button", { type: "button", class: "preset-chip", "aria-pressed": "false", text: p.label, onclick: () => {
+        activePreset = p;
+        sbTitle.value = p.title;
+        sbText.value = p.text;
+        for (const b of presetBtns) b.setAttribute("aria-pressed", String(b === btn));
+        sbText.focus();
+      } });
+      presetBtns.push(btn);
+      return btn;
+    })),
     h("form", { onsubmit: async (e) => {
       e.preventDefault();
       clear(sbMsg);
       if (sbText.value.trim().length < 20) return sbMsg.append(notice("Write at least a couple of sentences so structure can be extracted.", "warn"));
-      sbGo.disabled = true; sbGo.textContent = "Analysing...";
-      try { await startRun(sbText.value, sbTitle.value.trim()); }
-      catch (err) { sbGo.disabled = false; sbGo.textContent = "Analyse immediately"; sbMsg.append(notice(err.message, "bad")); }
+      const wasmBooting = typeof window.__ISOMORPH_WASM_READY === "function" && !window.__ISOMORPH_WASM_READY();
+      sbGo.disabled = true;
+      sbGo.textContent = wasmBooting ? "Booting engine..." : "Analysing...";
+      if (wasmBooting) sbMsg.append(notice("Initializing in-browser Python engine (~4s first load), running analysis automatically...", "run"));
+      const presetParams = activePreset && activePreset.params ? activePreset.params(exMap) : undefined;
+      try { await startRun(sbText.value, sbTitle.value.trim(), presetParams); }
+      catch (err) { sbGo.disabled = false; sbGo.textContent = "Analyse & simulate"; clear(sbMsg); sbMsg.append(notice(err.message, "bad")); }
     } },
-      h("div", { class: "sandbox-row" }, sbText, h("div", { class: "col" }, sbTitle, sbGo)),
+      h("div", { class: "sandbox-row" }, sbText, h("div", { class: "sandbox-side" }, sbTitle, sbGo)),
+      h("p", { class: "sandbox-tip" }, h("b", { text: "Tip: " }), "Name what arrives, where items wait or accumulate, and what breaks or triggers retries (e.g. 'customers queue behind servers; slow waits trigger repeat requests')."),
       sbMsg));
 
   function drawHero(d) {
@@ -498,19 +561,20 @@ async function viewHome() {
       const href = "#/run/" + encodeURIComponent(f.run_id) + "/matches";
       const fh = featuredHeading(f);
       const latest = f.selection && f.selection.latest;
+      const bridge = analogyBridge(f.match.system_name, f.match.domain, f.match.mapping, f.problem_graph && f.problem_graph.nodes, f.analog_graph && f.analog_graph.nodes);
       append(hero, [
         h("div", {},
           h("p", { class: "eyebrow", text: fh.eyebrow }),
           h("h1", { id: "hero-h", text: f.title }),
           h("p", { class: "finding" }, segments(findingSegments(f.summary))),
+          bridge ? h("p", { class: "playbook-note", text: bridge }) : null,
           fh.note ? h("p", { class: "notice warn feature-note", "data-feature-kind": f.selection.kind, text: fh.note }) : null,
-          latest && latest.run_id !== f.run_id ? h("p", { class: "muted" }, h("a", { href: "#/run/" + encodeURIComponent(latest.run_id) + "/matches", text: "Open the newest investigation anyway" })) : null,
+          latest && latest.run_id !== f.run_id ? h("p", { class: "muted" }, h("a", { href: "#/run/" + encodeURIComponent(latest.run_id) + "/matches", text: "Open newest investigation instead" })) : null,
           h("div", { class: "hero-actions" },
-            h("a", { class: "btn primary", href, text: "Open this investigation" }),
-            h("a", { class: "btn", href: "#/atlas/" + encodeURIComponent(f.run_id), text: "3D DNA Atlas" }),
-            h("a", { class: "btn", href: "#/new", text: "Describe a new problem" }))),
+            h("a", { class: "btn primary", href, text: "Inspect mapping & validation" }),
+            h("a", { class: "btn", href: "#/atlas/" + encodeURIComponent(f.run_id), text: "3D DNA Atlas" }))),
         isoView(f.problem_graph, f.analog_graph, f.match.mapping,
-          { problemDomain: f.query_domain, domainNote: domainNoteText(f.domain), analogDomain: f.match.domain, analogName: f.match.system_name, problemTitle: "Your problem" }, { animate: true, uid: "hero", maxUnmapped: 5, width: hero.clientWidth * 0.58 || window.innerWidth })]);
+          { problemDomain: f.query_domain, domainNote: domainNoteText(f.domain), analogDomain: f.match.domain, analogName: f.match.system_name, problemTitle: "Your problem" }, { animate: true, uid: "hero", maxUnmapped: 2, compact: true, width: hero.clientWidth * 0.58 || window.innerWidth })]);
     } else {
       append(hero, [
         h("div", {},
@@ -579,7 +643,7 @@ async function viewHome() {
         h("b", { text: ex.title }), h("span", { class: "ex-text", text: firstSentence(ex.statement) }),
         h("span", { class: "ex-meta" }, exampleMeta(ex)), h("span", { class: "ex-go", text: "Run this example" })))));
   }
-  mount(hero, sandbox, stats, runs, exs, disclaimer());
+  mount(valueStrip, hero, sandbox, stats, runs, exs, disclaimer());
   const draw = (d) => { drawHero(d); drawStats(d); drawRuns(d); };
   draw(ov);
   drawExamples();
@@ -1031,6 +1095,30 @@ function jsonBlock(obj) {
   return h("pre", { class: "md mono", tabindex: "0", text: JSON.stringify(obj, null, 2) });
 }
 
+function stageDigest(name, out) {
+  if (!out) return null;
+  if (name === "perception") {
+    const gr = out.problem && out.problem.graph;
+    return gr ? ((gr.nodes || []).length + " elements · " + (gr.edges || []).length + " links") : null;
+  }
+  if (name === "structural_extraction") return domainInfo(out.query_domain).name + " · " + ((out.model && out.model.graph && out.model.graph.nodes || []).length) + " nodes";
+  if (name === "structural_dna") return Object.keys(out.fingerprint || {}).length + "-block structural signature";
+  if (name === "cross_domain_search") return ((out.candidates || []).length) + " shortlisted of " + (out.knowledge_base_size || 111);
+  if (name === "structural_matching") {
+    const top = (out.matches || [])[0];
+    return top ? ("top " + fmtScore(top.score) + ": " + trunc(top.system_name, 26)) : "0 matches passed filters";
+  }
+  if (name === "mechanism_mapping") return ((out.mappings || []).length) + " relational alignments";
+  if (name === "transformation") return ((out.concepts || []).length) + " transferred mechanisms";
+  if (name === "hypothesis_generation") return ((out.hypotheses || []).length) + " testable hypotheses";
+  if (name === "validation") {
+    const vs = out.validations || [];
+    const sup = vs.filter((v) => v.outcome === "supported").length;
+    return sup ? (sup + " supported in simulation") : (vs.length + " hypotheses checked");
+  }
+  return null;
+}
+
 async function tabProgress(body, state, ctx) {
   const rn = state.run;
   const frac = progressFraction(rn.stages);
@@ -1038,15 +1126,53 @@ async function tabProgress(body, state, ctx) {
   body.append(h("div", { class: "progress-line" }, h("strong", { text: Math.round(frac * 100) + "% complete" }),
     h("span", { class: "muted", text: rn.stages.filter((s) => s.status === "done").length + " of " + rn.stages.length + " stages" + (running ? ", now: " + stageLabel(running.name) : "") })),
     h("div", { class: "bar", role: "progressbar", "aria-valuemin": "0", "aria-valuemax": "100", "aria-valuenow": Math.round(frac * 100), "aria-label": "Run progress", "data-fill": String(frac) }, fill(frac)));
+  if (rn.status === "done" && !state.selected) {
+    const mOut = ctx.stageOut("structural_matching");
+    const vOut = ctx.stageOut("validation");
+    const top = mOut && mOut.matches && mOut.matches[0];
+    const sup = (vOut && vOut.validations || []).find((v) => v.outcome === "supported");
+    const ext = ctx.stageOut("structural_extraction");
+    const gN = ext && ext.model && ext.model.graph ? (ext.model.graph.nodes || []).length : 0;
+    const gE = ext && ext.model && ext.model.graph ? (ext.model.graph.edges || []).length : 0;
+    const supEv = sup && sup.evidence ? sup.evidence : null;
+    const tOut = ctx.stageOut("transformation");
+    const firstConcept = (sup && sup.hypothesis_id && sup.hypothesis_id.includes("-"))
+      ? sup.hypothesis_id.split("-").slice(1).join("-")
+      : (tOut && tOut.concepts && tOut.concepts[0] && tOut.concepts[0].concept_type);
+    const pb = playbookFor(firstConcept);
+    body.append(h("div", { class: "exec-summary" },
+      h("div", { class: "row spread" },
+        h("b", { text: "Discovery complete: ready to inspect & simulate" }),
+        h("span", { class: "muted mono", text: gN + " elements · " + gE + " causal links" })),
+      !gE ? notice("No causal links between elements were extracted from this short phrasing. For sharper matches, describe how inflows queue, build up, or trigger feedback between parts.", "warn") : null,
+      h("div", { class: "exec-grid" },
+        h("div", { class: "exec-cell" },
+          h("span", { class: "eyebrow", text: "Top cross-domain analog" }),
+          h("b", { text: top ? top.system_name : "None matched" }),
+          h("span", { class: "muted", text: top ? (domainInfo(top.domain).name + " · score " + fmtScore(top.score) + "/100") : "Adjust problem wording or parameters" })),
+        h("div", { class: "exec-cell" },
+          h("span", { class: "eyebrow", text: "Simulation validation" }),
+          h("b", { text: sup ? (sup.hypothesis_id + " supported") : ((vOut && vOut.validations || []).length + " hypotheses untested") }),
+          h("span", { class: "muted", text: supEv && supEv.win_rate !== undefined ? (supEv.metric + ": " + fmtPercent(supEv.win_rate) + " better in " + supEv.n + " runs") : "Supply parameters to run live simulation curves" }))),
+      pb ? h("div", { class: "playbook-box" },
+        h("b", { text: "Recommended action: " + pb.title }),
+        h("p", { text: pb.action }),
+        h("p", { class: "playbook-ex", text: "Real-world examples: " + pb.everyday })) : null,
+      h("div", { class: "row" },
+        h("a", { class: "btn primary", href: "#/run/" + encodeURIComponent(ctx.id) + "/matches", text: "View mapping & analogies" }),
+        h("a", { class: "btn", href: "#/run/" + encodeURIComponent(ctx.id) + "/validation", text: sup ? "Open live What-If simulator" : "Check validation & parameters" }),
+        h("a", { class: "btn", href: "#/run/" + encodeURIComponent(ctx.id) + "/report", text: "Report" }))));
+  }
   if (state.selected) body.append(inspector(state, ctx));
   else body.append(h("div", { class: "pipeline mt16" }, STAGES.map(([name, label, blurb]) => {
     const st = rn.stages.find((s) => s.name === name) || { status: "pending" };
     const tone = statusTone(st.status);
+    const dig = st.status === "done" ? stageDigest(name, st.output) : null;
     return h("button", { class: "stage", "aria-current": "false", onclick: () => { state.selected = name; ctx.redraw(); } },
       h("span", { class: "dot " + tone, "aria-hidden": "true" }),
-      h("span", {}, h("b", { text: label }), h("small", { text: blurb })),
+      h("span", {}, h("b", { text: label }), h("small", { text: blurb }), dig ? h("small", { class: "stage-metric", text: dig }) : null),
       h("span", { class: "row" }, st.status === "done" ? provLabel(st.source) : null, pill(st.status, tone)));
-  })), h("p", { class: "hint", text: "Select a stage here or in the rail above to read, edit or rerun its stored output." }));
+  })), h("p", { class: "hint", text: "Select any stage card above to inspect or edit its raw JSON output." }));
   await entityCorrections(body, state, ctx);
   entityDecisions(body, ctx);
 }
@@ -1147,7 +1273,8 @@ function matchCard(m, rank, ctx, open) {
       const sys = await loadSystem(m.system_id);
       clear(isoBox);
       if (!ext) return isoBox.append(notice("The problem structure is not available (structural extraction has not finished).", "warn"));
-      isoBox.append(isoView(ext.model.graph, sys.graph, mp, { problemDomain: ext.query_domain, domainNote: domainNoteText(ext.domain_detection), analogDomain: m.domain, analogName: m.system_name }, { animate: true, uid: "m" + rank, allowTransplant: true }));
+      isoBox.append(isoView(ext.model.graph, sys.graph, mp, { problemDomain: ext.query_domain, domainNote: domainNoteText(ext.domain_detection), analogDomain: m.domain, analogName: m.system_name }, { animate: true, uid: "m" + rank, allowTransplant: true, width: 820 }));
+      if (bridgeEl) bridgeEl.textContent = analogyBridge(m.system_name, m.domain, mp, ext.model.graph.nodes, sys.graph.nodes);
     } catch (e) { loaded = false; clear(isoBox); isoBox.append(notice("Could not load the analog's structure: " + e.message, "bad")); }
   }
   const lists = [
@@ -1156,10 +1283,19 @@ function matchCard(m, rank, ctx, open) {
     (m.differences || []).length ? ["Differences", m.differences.slice(0, 12).map((d) => h("li", { text: d }))] : null,
     (m.limitations || []).length ? ["Limitations", m.limitations.map((d) => h("li", { text: d }))] : null,
   ].filter(Boolean);
+  const bridge = analogyBridge(m.system_name, m.domain, mp, ext && ext.model && ext.model.graph ? ext.model.graph.nodes : []);
+  const bridgeEl = bridge ? h("p", { text: bridge }) : null;
   const body = h("div", { class: "body" },
     isoBox,
-    m.strength ? h("p", { class: "muted", text: "Match strength: " + m.strength + ". " + (m.strength_reason || "") + " (computation)" }) : null,
-    h("p", { class: "muted", text: "Node coverage " + fmtPercent(mp.node_coverage) + ", edge F1 " + fmtScore(mp.edge_f1, 2) + ", mapping confidence " + fmtScore(mp.confidence, 2) + "." }),
+    bridgeEl ? h("div", { class: "playbook-box" },
+      h("b", { text: "Why this analogy applies" }),
+      bridgeEl,
+      (m.dynamics || []).length ? h("p", { class: "playbook-ex", text: "Shared dynamics: " + m.dynamics.join(", ").replace(/_/g, " ") }) : null) : null,
+    h("div", { class: "match-metrics" },
+      pill("node coverage " + fmtPercent(mp.node_coverage), "mute"),
+      pill("edge F1 " + fmtScore(mp.edge_f1, 2), "mute"),
+      pill("confidence " + fmtScore(mp.confidence, 2), "mute"),
+      m.strength_reason ? h("span", { class: "muted", text: m.strength_reason }) : null),
     h("h3", { text: "Score breakdown" }),
     rows.map((r) => h("div", {}, h("div", { class: "dim" }, h("span", { text: r.name }), h("div", { class: "bar", role: "img", "aria-label": r.name + " " + fmtScore(r.contribution) + " of " + r.weight, "data-fill": String(r.fill) }, fill(r.fill)),
       h("span", { class: "mono", text: fmtScore(r.contribution) + " / " + r.weight })), h("div", { class: "dim" }, h("span"), h("span", { class: "dim-ex", text: r.explanation })))),
@@ -1434,7 +1570,7 @@ function outcomeLedger(vs, ctx) {
     cell(count("untested") - waiting.length, "no model covers them", "mute"));
 }
 
-function trajectoryChart(traj, subtitle) {
+function trajectoryChart(traj, subtitle, summary) {
   const g = layoutTrajectoryChart(traj, 560, 210);
   if (!g) return null;
   const el = svg("svg", { class: "traj-svg", viewBox: `0 0 ${g.width} ${g.height}`, role: "img",
@@ -1460,7 +1596,9 @@ function trajectoryChart(traj, subtitle) {
     svg("circle", { cx: g.lastP.x.toFixed(1), cy: g.lastP.y.toFixed(1), r: "9", class: "traj-halo-prop" }),
     svg("circle", { cx: g.lastB.x.toFixed(1), cy: g.lastB.y.toFixed(1), r: "3.5", class: "traj-base" }),
     svg("circle", { cx: g.lastP.x.toFixed(1), cy: g.lastP.y.toFixed(1), r: "4", class: "traj-prop" }));
-  const deltaText = Number.isFinite(g.pctDelta) ? ((g.pctDelta > 0 ? "+" : "") + g.pctDelta.toFixed(1) + "% delta") : "";
+  const hasSummary = summary && Number.isFinite(summary.baseline_mean) && Number.isFinite(summary.proposed_mean) && Math.abs(summary.baseline_mean) > 1e-9;
+  const kpiVal = hasSummary ? (((summary.proposed_mean - summary.baseline_mean) / Math.abs(summary.baseline_mean)) * 100) : g.pctDelta;
+  const deltaText = Number.isFinite(kpiVal) ? ((kpiVal > 0 ? "+" : "") + kpiVal.toFixed(1) + (hasSummary ? "% overall" : "% end delta")) : "";
   return h("div", { class: "traj-box" },
     h("div", { class: "row spread mb8" },
       h("b", { text: traj.title || "Computed trajectory" }),
@@ -1469,9 +1607,9 @@ function trajectoryChart(traj, subtitle) {
         h("span", { class: "muted mono", text: subtitle || ((traj.x_label || "x") + " vs " + (traj.y_label || "y") + " · computation") }))),
     el,
     h("div", { class: "traj-legend" },
-      h("span", { text: "Dashed coral: " + (traj.baseline_label || "baseline") + " (end " + fmtScore(g.lastB.v, 3) + ")" }),
-      h("span", { text: "Solid green: " + (traj.proposed_label || "proposed") + " (end " + fmtScore(g.lastP.v, 3) + ")" }),
-      traj.reference ? h("span", { text: "Amber line: " + traj.reference.label + " (" + traj.reference.value + ")" }) : null));
+      h("span", { class: "traj-key" }, h("i", { class: "traj-sw base", "aria-hidden": "true" }), (traj.baseline_label || "baseline") + " (end " + fmtScore(g.lastB.v, 3) + ")"),
+      h("span", { class: "traj-key" }, h("i", { class: "traj-sw prop", "aria-hidden": "true" }), (traj.proposed_label || "proposed") + " (end " + fmtScore(g.lastP.v, 3) + ")"),
+      traj.reference ? h("span", { class: "traj-key" }, h("i", { class: "traj-sw ref", "aria-hidden": "true" }), traj.reference.label + " (" + traj.reference.value + ")") : null));
 }
 
 function whatIfSandbox(v, hyp, e) {
@@ -1503,7 +1641,8 @@ function whatIfSandbox(v, hyp, e) {
       let timer = null;
 
       async function runSim() {
-        readout.textContent = "Computing live trajectory...";
+        const wasmBooting = typeof window.__ISOMORPH_WASM_READY === "function" && !window.__ISOMORPH_WASM_READY();
+        readout.textContent = wasmBooting ? "Booting browser Python engine (~4s first time)..." : "Computing live trajectory...";
         const recs = (e.model.parameter_records || []).map((r) => {
           const copy = Object.assign({}, r);
           delete copy.has_range;
@@ -1528,14 +1667,14 @@ function whatIfSandbox(v, hyp, e) {
           readout.textContent = "[" + res.outcome.toUpperCase() + "] " + res.metric + ": " + fmtScore(res.baseline_mean, 4) +
             " baseline -> " + fmtScore(res.proposed_mean, 4) + " proposed (" + fmtPercent(res.win_rate) + " better across " + res.n + " runs)";
           clear(liveTraj);
-          if (res.trajectory) liveTraj.append(trajectoryChart(res.trajectory, "live What-If computation"));
+          if (res.trajectory) liveTraj.append(trajectoryChart(res.trajectory, "live What-If computation", res));
         } catch (err) {
           readout.textContent = "Simulation check: " + (err.message || String(err));
         }
       }
 
       const sliderGrid = h("div", { class: "whatif-sliders" }, sliders.map((s) => {
-        const valSpan = h("span", { class: "mono", text: String(s.value) + (s.unit ? " " + s.unit : "") });
+        const valSpan = h("span", { class: "slider-val", text: String(s.value) + (s.unit ? " " + s.unit : "") });
         const inp = h("input", { type: "range", min: String(s.min), max: String(s.max), step: String(s.step), value: String(s.value), "aria-label": s.label });
         inp.addEventListener("input", () => {
           const num = s.integer ? Math.round(Number(inp.value)) : Number(inp.value);
@@ -1572,10 +1711,16 @@ function whatIfSandbox(v, hyp, e) {
 
 function validationCard(v, hyp, ctx) {
   const e = v.evidence || {};
+  const conceptKey = (v.hypothesis_id && v.hypothesis_id.includes("-")) ? v.hypothesis_id.split("-").slice(1).join("-") : (hyp && hyp.category);
+  const pb = playbookFor(conceptKey);
   const card = h("div", { class: "card mb14 model-card", "data-hypothesis": v.hypothesis_id, id: "val-" + v.hypothesis_id, tabindex: "-1" },
     h("div", { class: "row spread" }, h("span", { class: "row" }, h("b", { class: "mono", text: v.hypothesis_id }), outcomePill(v.outcome)),
       h("span", { class: "muted", text: v.method === "none" ? "not simulated" : v.method })),
-    hyp ? h("p", { text: hyp.statement }) : null);
+    hyp ? h("p", { text: hyp.statement }) : null,
+    pb ? h("div", { class: "playbook-box" },
+      h("b", { text: "In practice: " + pb.title }),
+      h("p", { text: pb.action }),
+      h("p", { class: "playbook-ex", text: "Used in: " + pb.everyday })) : null);
   if (e.requirements) {
     const req = e.requirements;
     const box = h("div", { class: "notice needs" }, h("b", { text: "No fitted model for this problem. Nothing was simulated." }));
@@ -1606,7 +1751,7 @@ function validationCard(v, hyp, ctx) {
       e.model.scenarios && e.model.scenarios.length ? [h("dt", { text: "Scenarios" }), h("dd", { text: e.model.scenarios.join(", ") + " (first is used for the nominal run)" })] : null,
       h("dt", { text: "Nominal result" }), h("dd", { class: "mono", text: e.metric + ": " + fmtScore(e.baseline_mean, 4) + " baseline, " + fmtScore(e.proposed_mean, 4) +
         " proposed; proposed better in " + fmtPercent(e.win_rate) + " of " + e.n + (e.n === 1 ? " deterministic run" : " seeded runs") })),
-      e.trajectory ? trajectoryChart(e.trajectory) : null,
+      e.trajectory ? trajectoryChart(e.trajectory, null, e) : null,
       whatIfSandbox(v, hyp, e),
       e.model.network ? [networkGraph(e.model.network), networkSummary(e.model.network)] : null,
       h("h3", { text: "Parameters used (from this problem)" }), recordsTable(e.model.parameter_records)]);
@@ -1733,7 +1878,7 @@ async function viewKnowledge(r) {
     for (const s of rows) {
       list.append(h("a", { class: "card link kcard", href: "#/knowledge/" + encodeURIComponent(s.id), "data-system": s.id },
         glyphSvg(s.glyph, schema, s.domain, 56),
-        h("div", {}, h("div", { class: "row spread" }, domainChip(s.domain), h("span", { class: "muted mono", text: s.node_count + "·" + s.edge_count, title: s.node_count + " elements, " + s.edge_count + " relationships" })),
+        h("div", {}, h("div", { class: "row spread" }, domainChip(s.domain), h("span", { class: "kcard-stats", text: s.node_count + "n · " + s.edge_count + "e", title: s.node_count + " elements, " + s.edge_count + " relationships" })),
           h("h3", { text: s.name }), h("p", { text: s.summary }))));
     }
     if (!rows.length) list.append(h("div", { class: "empty" }, "No systems match that search."));
@@ -1916,10 +2061,18 @@ async function viewAtlas(r) {
       [[0, 2.4, 0], "PC2 (" + fmtPercent(evr[1]) + ")"],
       [[0, 0, 2.4], "PC3 (" + fmtPercent(evr[2]) + ")"],
     ];
+    const axisSpecs = [];
     for (const [vec, lbl] of axes) {
       const tip = project3d(vec, yaw, pitch, zoom, W, H);
-      stage.append(svg("line", { class: "atlas-axis", x1: orig.sx.toFixed(1), y1: orig.sy.toFixed(1), x2: tip.sx.toFixed(1), y2: tip.sy.toFixed(1) }),
-        svg("text", { class: "atlas-axis-lbl", x: (tip.sx + 4).toFixed(1), y: (tip.sy - 4).toFixed(1) }, lbl));
+      stage.append(svg("line", { class: "atlas-axis", x1: orig.sx.toFixed(1), y1: orig.sy.toFixed(1), x2: tip.sx.toFixed(1), y2: tip.sy.toFixed(1) }));
+      const aw = lbl.length * 6.5 + 8;
+      axisSpecs.push({ id: "ax:" + lbl, lbl, kind: "axis",
+        candidates: [
+          { x: tip.sx + 6, y: tip.sy - 10, w: aw, h: 16 },
+          { x: tip.sx - aw - 6, y: tip.sy - 10, w: aw, h: 16 },
+          { x: tip.sx - aw / 2, y: tip.sy - 20, w: aw, h: 16 },
+          { x: tip.sx - aw / 2, y: tip.sy + 6, w: aw, h: 16 },
+        ] });
     }
 
     const visibleIds = new Set(filterAtlasItems(atlas.items, activeDomain, query).map((x) => x.id));
@@ -1939,11 +2092,14 @@ async function viewAtlas(r) {
     }
 
     const sorted = atlas.items.map((it) => ({ it, p: byId[it.id] })).sort((a, b) => a.p.z - b.p.z);
+    const fixed = [];
+    const labelSpecs = [];
     for (const { it, p } of sorted) {
       const show = visibleIds.has(it.id);
       const isSel = it.id === selectedId;
       const isMatch = Boolean(ar && (ar.matched_ids || []).includes(it.id));
       const rPx = Math.max(3.4, (isSel || isMatch ? 7.2 : 4.6) * Math.min(1.45, Math.max(0.65, p.scale / Math.max(0.4, zoom))));
+      if (show) fixed.push({ x: p.sx - rPx - 2, y: p.sy - rPx - 2, w: rPx * 2 + 4, h: rPx * 2 + 4 });
       const grp = svg("g", {
         class: "atlas-dot " + domainInfo(it.domain).cls + (isSel ? " selected" : "") + (show ? "" : " dimmed"),
         tabindex: show ? "0" : "-1",
@@ -1951,8 +2107,16 @@ async function viewAtlas(r) {
       },
       svg("title", {}, it.name + " (" + domainInfo(it.domain).name + ")"),
       svg("circle", { cx: p.sx.toFixed(1), cy: p.sy.toFixed(1), r: rPx.toFixed(1) }));
-      if (isSel || isMatch) {
-        grp.append(svg("text", { class: "atlas-axis-lbl", x: (p.sx + rPx + 4).toFixed(1), y: (p.sy + 3).toFixed(1) }, trunc(it.name, 24)));
+      if ((isSel || isMatch) && show) {
+        const txt = trunc(it.name, 22);
+        const lw = txt.length * 6.3 + 12, lh = 18, off = rPx + 6;
+        labelSpecs.push({ id: "pt:" + it.id, lbl: txt, kind: isSel ? "sel" : "match",
+          candidates: [
+            { x: p.sx + off, y: p.sy - lh / 2, w: lw, h: lh },
+            { x: p.sx - off - lw, y: p.sy - lh / 2, w: lw, h: lh },
+            { x: p.sx - lw / 2, y: p.sy - off - lh, w: lw, h: lh },
+            { x: p.sx - lw / 2, y: p.sy + off, w: lw, h: lh },
+          ] });
       }
       grp.addEventListener("click", (ev) => { ev.stopPropagation(); inspect(it.id); });
       grp.addEventListener("keydown", (ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); inspect(it.id); } });
@@ -1962,13 +2126,37 @@ async function viewAtlas(r) {
     if (arP) {
       const px = arP.sx.toFixed(1), py = arP.sy.toFixed(1);
       const pts = `${arP.sx.toFixed(1)},${(arP.sy - 9).toFixed(1)} ${(arP.sx + 9).toFixed(1)},${py} ${px},${(arP.sy + 9).toFixed(1)} ${(arP.sx - 9).toFixed(1)},${py}`;
+      fixed.push({ x: arP.sx - 12, y: arP.sy - 12, w: 24, h: 24 });
       stage.append(
         svg("circle", { cx: px, cy: py, r: "22", fill: "url(#atlas-glow)" }),
         svg("g", { class: "atlas-active" },
           svg("title", {}, "Active investigation: " + ar.title),
-          svg("polygon", { points: pts }),
-          svg("text", { x: (arP.sx + 12).toFixed(1), y: (arP.sy + 4).toFixed(1) }, trunc(ar.title, 28))));
+          svg("polygon", { points: pts })));
+      const art = trunc(ar.title, 26);
+      const aw = art.length * 6.4 + 14, ah = 19;
+      labelSpecs.unshift({ id: "ar", lbl: art, kind: "active",
+        candidates: [
+          { x: arP.sx + 14, y: arP.sy - ah / 2, w: aw, h: ah },
+          { x: arP.sx - aw / 2, y: arP.sy + 14, w: aw, h: ah },
+          { x: arP.sx - aw - 14, y: arP.sy - ah / 2, w: aw, h: ah },
+          { x: arP.sx - aw / 2, y: arP.sy - 14 - ah, w: aw, h: ah },
+        ] });
     }
+
+    const allSpecs = labelSpecs.concat(axisSpecs);
+    const placed = placeLabels(fixed, allSpecs, 8, { w: W, h: H });
+    const lblLayer = svg("g", { class: "atlas-labels" });
+    placed.forEach((box, idx) => {
+      const sp = allSpecs[idx];
+      if (sp.kind === "axis") {
+        lblLayer.append(svg("text", { class: "atlas-axis-lbl", x: (box.x + 3).toFixed(1), y: (box.y + 12).toFixed(1) }, sp.lbl));
+      } else {
+        lblLayer.append(
+          svg("rect", { class: "atlas-lbl-bg", x: box.x.toFixed(1), y: box.y.toFixed(1), width: box.w.toFixed(1), height: box.h.toFixed(1), rx: "4" }),
+          svg("text", { class: "atlas-lbl" + (sp.kind === "active" ? " active" : ""), x: (box.x + 6).toFixed(1), y: (box.y + 13).toFixed(1) }, sp.lbl));
+      }
+    });
+    stage.append(lblLayer);
     const totalVar = (evr[0] || 0) + (evr[1] || 0) + (evr[2] || 0);
     clear(hudEl);
     hudEl.append(
@@ -2015,11 +2203,12 @@ async function viewAtlas(r) {
     h("h1", { text: "3D Structural DNA Atlas" }),
     h("p", { class: "sub", text: atlas.method + ". Drag to rotate, scroll to zoom, or select a point to inspect." }),
     h("div", { class: "atlas-toolbar" },
-      h("div", { class: "atlas-controls" }, qInput, runPick),
+      h("div", { class: "atlas-inputs" }, qInput, runPick),
       h("div", { class: "atlas-controls" }, zoomOut, zoomIn, resetCam, spinBtn)),
     h("div", { class: "atlas-layout" },
-      h("div", { class: "atlas-stage-wrap" }, hudEl, stage, legend),
+      h("div", { class: "atlas-stage-wrap" }, hudEl, stage),
       inspectorBox),
+    legend,
     disclaimer());
   renderScene();
   inspect(selectedId);
