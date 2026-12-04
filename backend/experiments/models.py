@@ -305,7 +305,36 @@ def _buffer_store() -> ModelFamily:
                      "capacity is lost. Cost per period = holding cost x mean level + capacity cost x capacity + shortage "
                      "cost x shortfall + overflow cost x overflow."),
         param_map={n: (n, 1.0) for n in _BUFFER_NEEDS + ("max_shortfall_fraction",)},
-        units={}, variable_aliases={}, categorical={},
+        units={
+            "inflow_mean": ("L/day", "units/day", "EUR/day"),
+            "inflow_sd": ("L/day", "units/day", "EUR/day"),
+            "demand_mean": ("L/day", "units/day", "EUR/day"),
+            "demand_sd": ("L/day", "units/day", "EUR/day"),
+            "buffer_capacity": ("L", "units", "EUR"),
+            "added_capacity": ("L", "units", "EUR"),
+            "initial_level": ("L", "units", "EUR"),
+            "periods": ("day", "days", "period", "periods"),
+            "holding_cost": ("EUR/L/day", "USD/L/day"),
+            "capacity_cost": ("EUR/L/day", "USD/L/day"),
+            "shortage_cost": ("EUR/L", "USD/L"),
+            "overflow_cost": ("EUR/L", "USD/L"),
+            "max_shortfall_fraction": ("-", ""),
+        },
+        variable_aliases={
+            "inflow_mean": (("inflow_mean", "L/day"), ("inflow_mean", "units/day")),
+            "inflow_sd": (("inflow_sd", "L/day"), ("inflow_sd", "units/day")),
+            "demand_mean": (("demand_mean", "L/day"), ("demand_mean", "units/day")),
+            "demand_sd": (("demand_sd", "L/day"), ("demand_sd", "units/day")),
+            "buffer_capacity": (("buffer_capacity", "L"), ("capacity", "L"), ("buffer_capacity", "units")),
+            "added_capacity": (("added_capacity", "L"), ("added_capacity", "units")),
+            "initial_level": (("initial_level", "L"), ("initial_level", "units")),
+            "periods": (("periods", "day"), ("periods", "days"), ("horizon", "days"), ("duration", "days")),
+            "holding_cost": (("holding_cost", "EUR/L/day"), ("holding_cost", "USD/L/day")),
+            "capacity_cost": (("capacity_cost", "EUR/L/day"), ("capacity_cost", "USD/L/day")),
+            "shortage_cost": (("shortage_cost", "EUR/L"), ("shortage_cost", "USD/L")),
+            "overflow_cost": (("overflow_cost", "EUR/L"), ("overflow_cost", "USD/L")),
+        },
+        categorical={},
         plans={
             "add_buffer": Plan(
                 "add_buffer", "buffer_store", "cost_per_period", "lower", _BUFFER_NEEDS,
@@ -400,7 +429,21 @@ def _feedback_control() -> ModelFamily:
                      "from a regulation run with disturbance and noise; overshoot and settling time from a noise-free unit "
                      "setpoint step."),
         param_map={n: (n, 1.0) for n in ("plant_gain",) + _FC_TIME + _FC_OUT},
-        units={}, variable_aliases={}, categorical={},
+        units={},
+        variable_aliases={
+            "plant_gain": (("plant_gain", "degC/kW"), ("gain", "degC/kW")),
+            "time_constant": (("time_constant", "min"), ("time_constant", "s")),
+            "second_time_constant": (("second_time_constant", "min"), ("second_time_constant", "s")),
+            "dead_time": (("dead_time", "min"), ("dead_time", "s"), ("delay", "min"), ("delay", "s")),
+            "sample_time": (("sample_time", "min"), ("sample_time", "s"), ("step", "min"), ("step", "s")),
+            "horizon": (("horizon", "min"), ("horizon", "s"), ("duration", "min")),
+            "disturbance_sd": (("disturbance_sd", "degC"),),
+            "disturbance_time_constant": (("disturbance_time_constant", "min"), ("disturbance_time_constant", "s")),
+            "measurement_noise_sd": (("measurement_noise_sd", "degC"),),
+            "disturbance_measurement_sd": (("disturbance_measurement_sd", "degC"),),
+            "error_tolerance": (("error_tolerance", "degC"), ("tolerance", "degC")),
+        },
+        categorical={},
         plans={
             "close_feedback_loop": Plan(
                 "close_feedback_loop", "feedback_control", "rms_error", "lower", _FC_BASE + ("measurement_noise_sd",),
@@ -483,7 +526,19 @@ def _newton_cooling() -> ModelFamily:
                      "proposal adds a second rate constant to k. Metrics: time until the temperature first falls to the "
                      "target (interpolated inside the crossing step) and the temperature at the end of the duration."),
         param_map={n: (n, 1.0) for n in _NC_NEEDS + ("max_wait", "min_final_temp")},
-        units={}, variable_aliases={}, categorical={},
+        units={},
+        variable_aliases={
+            "initial_temp": (("initial_temp", "degC"), ("initial_temp", "C"), ("temperature", "degC")),
+            "ambient_temp": (("ambient_temp", "degC"), ("ambient_temp", "C")),
+            "cooling_rate": (("cooling_rate", "1/min"), ("cooling_rate", "1/s")),
+            "added_cooling_rate": (("added_cooling_rate", "1/min"), ("added_cooling_rate", "1/s")),
+            "target_temp": (("target_temp", "degC"), ("target_temp", "C")),
+            "sim_duration": (("sim_duration", "min"), ("duration", "min"), ("horizon", "min")),
+            "sim_step": (("sim_step", "min"), ("step", "min"), ("step", "s")),
+            "max_wait": (("max_wait", "min"),),
+            "min_final_temp": (("min_final_temp", "degC"), ("min_final_temp", "C")),
+        },
+        categorical={},
         plans={
             "add_dissipation_path": Plan(
                 "add_dissipation_path", "newton_cooling", "time_to_target", "lower", _NC_NEEDS,
@@ -547,7 +602,19 @@ def _queue_service() -> ModelFamily:
                      "Overload protection caps admitted work at shed_threshold so accepted requests finish inside timeout "
                      "instead of stalling the pool; fast-fail rejects retry at 0.15x retry_probability with backoff."),
         param_map={n: (n, 1.0) for n in all_keys},
-        units={}, variable_aliases={}, categorical={},
+        units={},
+        variable_aliases={
+            "arrival_rate": (("arrival_rate", "req/s"), ("arrival_rate", "req/min"), ("rate", "req/s")),
+            "service_rate": (("service_rate", "req/s"), ("service_rate", "req/min")),
+            "servers": (("servers", "servers"), ("servers", "workers"), ("servers", "connections"), ("servers", "-"), ("servers", None), ("count", "servers"), ("count", "workers"), ("count", "connections")),
+            "queue_capacity": (("queue_capacity", "requests"), ("capacity", "requests"), ("queue_capacity", "-")),
+            "retry_probability": (("retry_probability", "-"), ("retry_probability", None), ("probability", "-"), ("probability", None)),
+            "timeout_threshold": (("timeout_threshold", "s"), ("timeout", "s"), ("timeout", "ms")),
+            "shed_threshold": (("shed_threshold", "requests"), ("shed_threshold", "-")),
+            "added_servers": (("added_servers", "servers"), ("added_servers", "workers"), ("added_servers", "connections")),
+            "max_p95_latency": (("max_p95_latency", "s"), ("latency", "s")),
+        },
+        categorical={},
         plans={
             "add_overload_protection": Plan(
                 "add_overload_protection", "queue_service", "p95_latency", "lower", _QS_BASE + ("shed_threshold",),
@@ -597,7 +664,16 @@ def _resource_allocation() -> ModelFamily:
         description=("Concave utility U_i(x) = g_i (1 - exp(-x / s_i)) across N uses with decaying effectiveness. "
                      "Compares equal budget split against greedy marginal-utility allocation."),
         param_map={n: (n, 1.0) for n in _RA_NEEDS + ("min_utility",)},
-        units={}, variable_aliases={}, categorical={},
+        units={},
+        variable_aliases={
+            "budget": (("budget", "USD"), ("budget", "EUR"), ("budget", "dollars")),
+            "num_uses": (("num_uses", "uses"), ("num_uses", "channels"), ("num_uses", "-"), ("num_uses", None), ("count", "uses"), ("count", "channels")),
+            "top_marginal_gain": (("top_marginal_gain", "points"), ("gain", "points")),
+            "decay_ratio": (("decay_ratio", "-"), ("decay_ratio", None), ("ratio", "-"), ("ratio", None)),
+            "saturation_scale": (("saturation_scale", "USD"), ("saturation_scale", "EUR"), ("saturation_scale", "dollars"), ("scale", "USD"), ("scale", "EUR")),
+            "min_utility": (("min_utility", "points"), ("min_utility", "-")),
+        },
+        categorical={},
         plans={
             "allocate_resources": Plan(
                 "allocate_resources", "resource_allocation_fitted", "total_utility", "higher", _RA_NEEDS,
@@ -822,9 +898,15 @@ def _from_variables(family: ModelFamily, variables: Sequence[Any]) -> Dict[str, 
     """Numeric variables the user stated, as zero-range user_input records under the family's names."""
     out = {}
     for rec_name, aliases in family.variable_aliases.items():
+        spec = family.spec(rec_name)
+        allowed = family.units.get(rec_name)
         for v in variables:
-            if (v.name, v.unit) in aliases and isinstance(v.value, (int, float)) and not isinstance(v.value, bool):
-                out[rec_name] = ParameterRecord(rec_name, family.units[rec_name][0], float(v.value), float(v.value),
+            vu = getattr(v, "unit", None)
+            if ((v.name, vu) in aliases or (v.name, vu or "-") in aliases) and isinstance(v.value, (int, float)) and not isinstance(v.value, bool):
+                unit = (allowed[0] if allowed else (vu or (spec.example_unit if spec else "") or "-"))
+                if vu and not allowed and vu in ("req/s", "req/min", "USD", "EUR", "min", "s", "1/min", "1/s", "degC", "C", "degC/kW", "requests", "servers", "uses", "points"):
+                    unit = "degC" if vu == "C" else vu
+                out[rec_name] = ParameterRecord(rec_name, unit, float(v.value), float(v.value),
                                                 float(v.value), "user_input", source="stated in the problem text",
                                                 confidence="high", notes=f"read from the problem variable '{v.name}'")
                 break

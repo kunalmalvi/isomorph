@@ -8,7 +8,7 @@ import {
   parametersToForm, missingParameters, addMissingRows, provenanceText,
   domainInfo, glyphFromFingerprint, glyphGeometry, glyphText, layoutIsomorphism, placeLabels, groupShared, findingSegments, domainNoteText, featuredHeading, decisionRows,
   STAGE_SHORT, DOMAINS, project3d, manifoldGrid3d, filterAtlasItems, buildTransplantPlan, layoutTransplant, layoutTrajectoryChart, extractSliderSpecs,
-  playbookFor, analogyBridge,
+  playbookFor, analogyBridge, STARTER_TEMPLATES, starterTemplateFor,
 } from "./lib.js";
 
 const API = "/api/v1";
@@ -1792,6 +1792,7 @@ async function tabParameters(body, state, ctx) {
   const inp = state.run.input || {};
   const form = parametersToForm(inp.parameters);
   const intro = h("div");
+  const pendingModel = (pendingNeeds && pendingNeeds.runId === ctx.id) ? pendingNeeds.model : "";
   if (pendingNeeds && pendingNeeds.runId === ctx.id) {
     const added = addMissingRows(form, pendingNeeds.needs);
     if (pendingNeeds.network && !form.network) form.network = { unit: "", nodes: [], edges: [] };
@@ -1800,7 +1801,103 @@ async function tabParameters(body, state, ctx) {
       "Nothing is filled in for you.", "info"));
     pendingNeeds = null;
   }
-  const editor = paramEditor(form, models);
+  const editorHost = h("div");
+  let editor = paramEditor(form, models);
+  editorHost.append(editor.el);
+
+  const hypStage = Array.isArray(state.run.stages) ? state.run.stages.find((s) => s.name === "hypothesis_generation") : null;
+  const hyps = (hypStage && hypStage.output && hypStage.output.hypotheses) || [];
+  const valStage = Array.isArray(state.run.stages) ? state.run.stages.find((s) => s.name === "validation") : null;
+  const vals = (valStage && valStage.output && valStage.output.validations) || [];
+  const hypConcepts = new Set();
+  const modelList = Array.isArray(models) ? models : ((models && (models.items || models.models)) || []);
+  const coverageMap = (models && models.coverage) || {};
+  const coveringIds = new Set();
+  for (const x of hyps.concat(vals)) {
+    const req = x && x.model_requirements;
+    const ct = (x && x.concept_type) || (req && req.concept_type);
+    if (ct) hypConcepts.add(ct);
+    for (const cm of (req && req.covering_models) || []) {
+      if (cm && cm.model) coveringIds.add(cm.model);
+    }
+    const evModel = x && x.evidence && x.evidence.model && x.evidence.model.id;
+    if (evModel) coveringIds.add(evModel);
+  }
+  for (const ct of hypConcepts) {
+    for (const mid of coverageMap[ct] || []) coveringIds.add(mid);
+  }
+  for (const m of modelList) {
+    if ((m.plans || []).some((p) => hypConcepts.has(p.concept_type))) coveringIds.add(m.id);
+    if (pendingModel && (m.id === pendingModel || m.name === pendingModel)) coveringIds.add(m.id);
+  }
+  const allTpls = Object.values(STARTER_TEMPLATES || {});
+  const orderedTpls = allTpls.slice().sort((a, b) => {
+    const aPend = pendingModel && (pendingModel === a.id || pendingModel.toLowerCase().includes(a.id));
+    const bPend = pendingModel && (pendingModel === b.id || pendingModel.toLowerCase().includes(b.id));
+    if (aPend !== bPend) return aPend ? -1 : 1;
+    const aCov = coveringIds.has(a.id);
+    const bCov = coveringIds.has(b.id);
+    if (aCov !== bCov) return aCov ? -1 : 1;
+    return 0;
+  });
+
+  function applyStarterTemplate(modelId) {
+    const tpl = starterTemplateFor(modelId);
+    if (!tpl || !tpl.parameters) return;
+    const curForm = editor.form;
+    const tplForm = parametersToForm(tpl.parameters);
+    const byName = new Map();
+    const keptRows = [];
+    for (const row of curForm.rows || []) {
+      const k = String(row.name || "").trim();
+      const hasVal = String(row.nominal ?? "").trim() !== "";
+      if (k && hasVal) {
+        keptRows.push(row);
+        byName.set(k, row);
+      }
+    }
+    let filled = 0;
+    for (const r of tplForm.rows || []) {
+      const k = String(r.name || "").trim();
+      if (k && !byName.has(k)) {
+        keptRows.push(Object.assign({}, r));
+        filled += 1;
+      }
+    }
+    curForm.rows = keptRows;
+    if (tplForm.categorical && Object.keys(tplForm.categorical).length) {
+      curForm.categorical = Object.assign({}, curForm.categorical || {}, tplForm.categorical);
+    }
+    if (tplForm.network && (!curForm.network || !(curForm.network.edges || []).length)) {
+      curForm.network = JSON.parse(JSON.stringify(tplForm.network));
+      filled += 1;
+    }
+    if (!String(curForm.note || "").trim()) curForm.note = tplForm.note || "";
+    editor.redraw();
+    clear(intro);
+    intro.append(notice("Loaded editable starter values for " + tpl.label + " (" + filled + " slot" + (filled === 1 ? "" : "s") +
+      " filled; any already extracted or entered numbers were kept). Review and adjust to match your system, then click Save and rerun validation.", "info"));
+  }
+
+  const starterBar = h("div", { class: "card mb12" },
+    h("div", { class: "row spread mb10" },
+      h("div", {},
+        h("strong", { text: "Need realistic baseline numbers to test?" }),
+        h("div", { class: "hint", text: coveringIds.size
+          ? "Optional: load editable starter benchmarks matched to this investigation's models (keeps any values already extracted from your text)."
+          : "Optional: load editable starter benchmarks for any fitted simulation model." }))),
+    h("div", { class: "row" }, orderedTpls.map((tpl) => {
+      const matchesRun = coveringIds.has(tpl.id) || (pendingModel && pendingModel.toLowerCase().includes(tpl.id));
+      return h("button", {
+        type: "button",
+        class: "small starter-btn" + (matchesRun ? "" : " ghost"),
+        "data-starter": tpl.id,
+        title: tpl.description,
+        text: (matchesRun ? "Fill starter (matches run): " : "Starter: ") + tpl.label,
+        onclick: () => applyStarterTemplate(tpl.id),
+      });
+    })));
+
   const msg = h("div", { "aria-live": "polite" });
   const save = h("button", { class: "primary", id: "save-params", type: "button", text: "Save and rerun validation", onclick: async () => {
     clear(msg);
@@ -1816,8 +1913,8 @@ async function tabParameters(body, state, ctx) {
   const hist = inp.parameter_history || [];
   append(body, [
     h("p", { class: "muted", text: "These parameters are the only inputs the fitted models use. Saving replaces them and recomputes hypothesis generation and validation; earlier stages are kept." }),
-    intro, inp.parameters && inp.parameters.network ? h("div", { class: "card mb12" }, h("h3", { class: "m0", text: "Network as saved" }), networkGraph(inp.parameters.network)) : null,
-    editor.el, msg, h("p", {}, save),
+    intro, starterBar, inp.parameters && inp.parameters.network ? h("div", { class: "card mb12" }, h("h3", { class: "m0", text: "Network as saved" }), networkGraph(inp.parameters.network)) : null,
+    editorHost, msg, h("p", {}, save),
     hist.length ? h("details", { class: "card mt12" }, h("summary", { text: "Parameter edits on this investigation (" + hist.length + ")" }),
       h("ul", { class: "plain" }, hist.map((x) => h("li", { text: fmtTime(x.at) + ": " + x.records + " records" + (x.network_edges ? ", network of " + x.network_nodes + " nodes and " + x.network_edges + " edges" : "") +
         " (kinds: " + ((x.kinds || []).join(", ") || "none") + ", saved by " + x.source + ")" })))) : null]);
@@ -1969,11 +2066,46 @@ async function viewSettings() {
   document.title = "Settings | ISOMORPH";
   const [s, hl] = await Promise.all([api("GET", "/settings"), api("GET", "/health")]);
   const row = (k, v) => h("tr", {}, h("th", { text: k }), h("td", { class: "mono", text: String(v) }));
+  const stats = typeof window.__ISOMORPH_WASM_STATS === "function" ? window.__ISOMORPH_WASM_STATS() : null;
+  const resetBox = h("div", { "aria-live": "polite" });
+  const browserCard = stats ? h("div", { class: "card mt14" },
+    h("h2", { class: "m0 mb10", text: "Browser workspace persistence" }),
+    h("p", { class: "muted", text: "In static web mode, investigations you create, parameter edits, annotations, and learning corrections are saved in this browser's localStorage alongside in-browser Pyodide SQLite." }),
+    h("table", { class: "mb12" }, h("tbody", {},
+      row("Browser storage", stats.storageSupported ? ((stats.storageBytes / 1024).toFixed(1) + " KB used (localStorage)") : "unavailable in private context"),
+      row("Saved or modified runs", stats.savedRuns),
+      row("Deleted benchmark runs", stats.deletedSeedRuns),
+      row("Persisted annotation sets", stats.persistedAnnotations),
+      row("Learning evidence files", stats.learningFiles))),
+    resetBox,
+    h("div", { class: "row" },
+      h("button", {
+        type: "button",
+        class: "danger",
+        id: "reset-browser-workspace",
+        text: "Reset saved browser data",
+        onclick: async (ev) => {
+          const btn = ev.currentTarget;
+          btn.disabled = true;
+          clear(resetBox);
+          try {
+            if (typeof window.__ISOMORPH_RESET_WORKSPACE === "function") {
+              await window.__ISOMORPH_RESET_WORKSPACE();
+            }
+            toast("Browser workspace reset to the 5 benchmark investigations.", "ok");
+            await viewSettings();
+          } catch (e) {
+            btn.disabled = false;
+            resetBox.append(notice(e.message || "Reset failed", "bad"));
+          }
+        },
+      }))) : null;
   mount(h("h1", { text: "Settings and status" }), h("p", { class: "sub", text: "Read-only. Change these with environment variables or CLI flags, then restart." }),
     h("div", { class: "card" }, h("table", {}, h("tbody", {},
       row("Version", s.version), row("Server status", hl.status), row("Database schema", hl.schema_version), row("Stored investigations", hl.runs),
       row("AI provider", s.provider), row("Data directory", s.home), row("Access token", s.auth_required ? "required" : "not required (local only)"),
       row("Max request size", s.max_body_bytes + " bytes"), row("Knowledge base", s.knowledge.systems + " systems in " + s.knowledge.domains + " domains")))),
+    browserCard,
     s.provider === "local" ? notice("The local provider is deterministic and offline. It reads keywords and sentence patterns, so unusual wording can be missed. Remote providers are optional and only used for the first stage.", "") : null,
     h("h2", { text: "Honest limits" }),
     h("ul", { class: "plain" },

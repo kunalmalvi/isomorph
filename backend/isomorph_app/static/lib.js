@@ -1008,3 +1008,168 @@ export function analogyBridge(analogName, analogDomain, mp, problemNodes, analog
   const ex = pairs.slice(0, 2).map(([s, t]) => "'" + (nameMap[s] || s).replace(/_/g, " ") + "' maps to '" + (aMap[t] || t).replace(/_/g, " ") + "'").join(" and ");
   return "Shared mechanism parallel: " + ex + " (pattern seen in " + analogName + ").";
 }
+
+const STARTER_SRC = "illustrative starter template (replace with measurements)";
+function srec(name, nominal, low, high, unit, notes) {
+  return { name, nominal, low, high, unit, kind: "user_input", confidence: "medium", source: STARTER_SRC, notes: notes || "" };
+}
+
+export const STARTER_TEMPLATES = {
+  queue_service: {
+    id: "queue_service",
+    label: "Queue & retries",
+    description: "Arrival rate vs workers, retries on timeout, and load shedding",
+    parameters: {
+      note: "Illustrative starter template for queue_service. Replace with measurements from your system before concluding.",
+      records: [
+        srec("arrival_rate", 18.5, 17.5, 19.5, "req/s", "External arrivals per second"),
+        srec("service_rate", 5.0, 4.7, 5.3, "req/s", "Completions per worker per second"),
+        srec("servers", 4, 4, 4, "servers", "Parallel workers or checkout lanes"),
+        srec("queue_capacity", 60, 60, 60, "requests", "Maximum active plus waiting slots"),
+        srec("retry_probability", 0.75, 0.65, 0.85, "-", "Share of timed-out calls that retry"),
+        srec("timeout_threshold", 0.8, 0.75, 0.85, "s", "Client timeout threshold"),
+        srec("shed_threshold", 6, 6, 6, "requests", "Overload admission cap"),
+        srec("added_servers", 2, 2, 2, "servers", "Extra workers if scaling out"),
+        srec("max_p95_latency", 0.8, 0.8, 0.8, "s", "Target p95 latency ceiling"),
+      ],
+    },
+  },
+  resource_allocation: {
+    id: "resource_allocation",
+    label: "Resource allocation",
+    description: "Split fixed budget across competing channels with diminishing returns",
+    parameters: {
+      note: "Illustrative starter template for resource_allocation. Replace with measurements from your budget or channels.",
+      records: [
+        srec("budget", 10000, 9000, 11000, "USD", "Total allocatable budget"),
+        srec("num_uses", 5, 5, 5, "uses", "Number of competing channels or uses"),
+        srec("top_marginal_gain", 120, 100, 140, "points", "Asymptotic return of top use"),
+        srec("decay_ratio", 0.65, 0.55, 0.75, "-", "Geometric falloff across ranked uses"),
+        srec("saturation_scale", 2500, 2000, 3000, "USD", "Half-saturation spend per use"),
+        srec("min_utility", 165, 165, 165, "points", "Minimum target total return"),
+      ],
+    },
+  },
+  feedback_control: {
+    id: "feedback_control",
+    label: "Feedback & delay",
+    description: "Regulate a lagged system with dead time under disturbances",
+    parameters: {
+      note: "Illustrative starter template for feedback_control. Replace with measured plant gain and delays.",
+      records: [
+        srec("plant_gain", 0.25, 0.2, 0.33, "degC/kW", "Steady-state output change per input unit"),
+        srec("time_constant", 180, 120, 240, "min", "Dominant thermal or system lag"),
+        srec("dead_time", 10, 6, 16, "min", "Delay before output responds"),
+        srec("sample_time", 2, 2, 2, "min", "Controller update interval"),
+        srec("horizon", 2880, 2880, 2880, "min", "Simulated horizon"),
+        srec("disturbance_sd", 2.0, 1.5, 3.0, "degC", "Disturbance swing size"),
+        srec("disturbance_time_constant", 240, 120, 480, "min", "Disturbance persistence time"),
+        srec("measurement_noise_sd", 0.1, 0.05, 0.2, "degC", "Feedback sensor noise"),
+        srec("disturbance_measurement_sd", 0.5, 0.3, 1.0, "degC", "Feedforward disturbance sensor error"),
+        srec("error_tolerance", 1.0, 1.0, 1.0, "degC", "Max allowable output deviation"),
+      ],
+    },
+  },
+  buffer_store: {
+    id: "buffer_store",
+    label: "Buffer & storage",
+    description: "Balance holding cost against shortage risk across erratic supply/demand",
+    parameters: {
+      note: "Illustrative starter template for buffer_store. Replace with measured flows, capacity, and unit costs.",
+      records: [
+        srec("inflow_mean", 1000, 900, 1100, "L/day", "Mean daily inflow"),
+        srec("inflow_sd", 260, 210, 310, "L/day", "Daily inflow standard deviation"),
+        srec("demand_mean", 950, 880, 1020, "L/day", "Mean daily demand"),
+        srec("demand_sd", 240, 190, 290, "L/day", "Daily demand standard deviation"),
+        srec("buffer_capacity", 500, 500, 500, "L", "Baseline storage capacity"),
+        srec("added_capacity", 800, 800, 800, "L", "Proposed extra buffer volume"),
+        srec("initial_level", 250, 250, 250, "L", "Starting stored volume"),
+        srec("periods", 365, 365, 365, "day", "Simulated days"),
+        srec("holding_cost", 0.02, 0.015, 0.025, "EUR/L/day", "Holding cost per stored unit per day"),
+        srec("capacity_cost", 0.01, 0.008, 0.012, "EUR/L/day", "Amortized cost per unit of capacity per day"),
+        srec("shortage_cost", 2.5, 2.0, 3.0, "EUR/L", "Penalty per unserved unit"),
+        srec("overflow_cost", 0.4, 0.3, 0.5, "EUR/L", "Penalty per spilled unit"),
+        srec("max_shortfall_fraction", 0.05, 0.05, 0.05, "-", "Max allowed unmet demand share"),
+      ],
+    },
+  },
+  newton_cooling: {
+    id: "newton_cooling",
+    label: "Cooling & dissipation",
+    description: "Newton exponential cooling toward ambient with added dissipation",
+    parameters: {
+      note: "Illustrative starter template for newton_cooling. Replace with measured temperatures and cooling rates.",
+      records: [
+        srec("initial_temp", 90, 85, 95, "degC", "Starting temperature"),
+        srec("ambient_temp", 21, 18, 24, "degC", "Surrounding temperature"),
+        srec("cooling_rate", 0.034, 0.025, 0.045, "1/min", "Baseline cooling constant k"),
+        srec("added_cooling_rate", 0.05, 0.035, 0.065, "1/min", "Extra cooling rate from intervention"),
+        srec("target_temp", 60, 60, 60, "degC", "Target safe temperature"),
+        srec("sim_duration", 30, 30, 30, "min", "Simulation duration"),
+        srec("sim_step", 0.1, 0.1, 0.1, "min", "Time step"),
+        srec("max_wait", 10, 10, 10, "min", "Deadline to reach target temperature"),
+      ],
+    },
+  },
+  flow_network: {
+    id: "flow_network",
+    label: "Redundant network flow",
+    description: "Capacitated supply-to-demand network resilient to N-1 link loss",
+    parameters: {
+      note: "Illustrative starter template for flow_network. Replace with node supplies, demands, and link capacities.",
+      network: {
+        unit: "ML/day",
+        nodes: [
+          { id: "source_a", label: "Primary source", type: "source", nominal: 90, low: 80, high: 95, kind: "user_input", confidence: "medium", source: STARTER_SRC },
+          { id: "hub", label: "Central hub", type: "junction" },
+          { id: "demand_1", label: "Zone North", type: "sink", nominal: 30, low: 26, high: 34, kind: "user_input", confidence: "medium", source: STARTER_SRC },
+          { id: "demand_2", label: "Zone East", type: "sink", nominal: 25, low: 22, high: 28, kind: "user_input", confidence: "medium", source: STARTER_SRC },
+          { id: "demand_3", label: "Zone South", type: "sink", nominal: 20, low: 17, high: 23, kind: "user_input", confidence: "medium", source: STARTER_SRC },
+        ],
+        edges: [
+          { id: "trunk_link", from: "source_a", to: "hub", nominal: 80, low: 75, high: 85, kind: "user_input", confidence: "medium", source: STARTER_SRC },
+          { id: "branch_1", from: "hub", to: "demand_1", nominal: 40, low: 35, high: 45, kind: "user_input", confidence: "medium", source: STARTER_SRC },
+          { id: "branch_2", from: "hub", to: "demand_2", nominal: 30, low: 27, high: 33, kind: "user_input", confidence: "medium", source: STARTER_SRC },
+          { id: "branch_3", from: "hub", to: "demand_3", nominal: 25, low: 22, high: 28, kind: "user_input", confidence: "medium", source: STARTER_SRC },
+          { id: "cross_link", from: "demand_2", to: "demand_3", bidirectional: true, nominal: 10, low: 8, high: 12, kind: "user_input", confidence: "medium", source: STARTER_SRC },
+          { id: "backup_bypass", from: "source_a", to: "demand_2", proposed: true, nominal: 30, low: 25, high: 35, kind: "user_input", confidence: "medium", source: STARTER_SRC },
+        ],
+      },
+      records: [
+        srec("max_n1_unmet_fraction", 0.5, 0.5, 0.5, "-", "Max allowable unmet share under single-link loss"),
+      ],
+    },
+  },
+  strip_rolling: {
+    id: "strip_rolling",
+    label: "Strip cold rolling",
+    description: "Plane-strain rolling pass force, bite limit, and gauge tolerance",
+    parameters: {
+      note: "Illustrative starter template for strip_rolling. Replace with measured mill geometry and material specs.",
+      categorical: { material: ["copper", "silver"] },
+      records: [
+        srec("thickness_mm", 2.0, 1.95, 2.05, "mm", "Entry strip thickness"),
+        srec("width_mm", 50.0, 48.0, 52.0, "mm", "Strip width"),
+        srec("reduction_percent", 20.0, 19.0, 21.0, "%", "Pass reduction target"),
+        srec("roll_radius_mm", 100.0, 98.0, 102.0, "mm", "Work roll radius"),
+        srec("friction", 0.08, 0.06, 0.1, "-", "Roll bite friction coefficient"),
+        srec("mill_modulus_kn_per_mm", 200.0, 180.0, 220.0, "kN/mm", "Stand elastic stiffness"),
+        srec("tolerance_mm", 0.02, 0.02, 0.02, "mm", "Target exit gauge tolerance"),
+        srec("roll_force_limit_kn", 90.0, 90.0, 90.0, "kN", "Mill separating force cap"),
+      ],
+    },
+  },
+};
+
+/** Return a deep-cloned editable starter template matching model ID or partial name, or null if unknown. */
+export function starterTemplateFor(modelIdOrName) {
+  const key = String(modelIdOrName || "").trim().toLowerCase();
+  if (!key) return null;
+  if (STARTER_TEMPLATES[key]) return JSON.parse(JSON.stringify(STARTER_TEMPLATES[key]));
+  for (const [id, tpl] of Object.entries(STARTER_TEMPLATES)) {
+    if (key === id || key.includes(id) || key.includes(tpl.label.toLowerCase())) {
+      return JSON.parse(JSON.stringify(tpl));
+    }
+  }
+  return null;
+}

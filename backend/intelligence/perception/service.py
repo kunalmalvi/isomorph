@@ -206,8 +206,29 @@ EVENT_HEADS = frozenset("failure fault outage breakdown malfunction shutdown sto
 QUANTITIES = ["width", "thickness", "length", "force", "speed", "temperature", "pressure", "flow", "rate", "reduction",
               "capacity", "load", "demand", "cost", "time", "voltage", "current", "mass", "diameter", "height",
               "variation", "tolerance", "number", "budget", "power", "radius", "stock", "price", "throughput", "latency", "area"]
-UNIT_RE = (r"(?:mm|cm|km|m/s|m|um|kg|g|kN|N|MPa|GPa|kPa|Pa|%|percent|ms|s|min|hours?|h|days?|C|K|V|A|kW|MW|W|Hz|rpm|"
-           r"units?|items?|vehicles?|requests?|EUR|USD|dollars?)")
+EXTRA_QUANTITIES = frozenset(("temp", "timeout", "delay", "gain", "ratio", "probability", "horizon", "step", "steps", "periods", "duration", "scale"))
+VARIABLE_QUANTITIES = frozenset(QUANTITIES) | EXTRA_QUANTITIES
+COMPOUND_QUANTITIES: Dict[str, str] = {
+    "arrival rate": "arrival_rate", "service rate": "service_rate", "queue capacity": "queue_capacity",
+    "retry probability": "retry_probability", "retry rate": "retry_probability", "timeout threshold": "timeout_threshold",
+    "shed threshold": "shed_threshold", "added servers": "added_servers", "max p95 latency": "max_p95_latency",
+    "initial temp": "initial_temp", "initial temperature": "initial_temp", "ambient temp": "ambient_temp",
+    "ambient temperature": "ambient_temp", "target temp": "target_temp", "target temperature": "target_temp",
+    "cooling rate": "cooling_rate", "added cooling rate": "added_cooling_rate", "sim duration": "sim_duration",
+    "sim step": "sim_step", "max wait": "max_wait", "min final temp": "min_final_temp",
+    "time constant": "time_constant", "second time constant": "second_time_constant", "dead time": "dead_time",
+    "sample time": "sample_time", "plant gain": "plant_gain", "disturbance sd": "disturbance_sd",
+    "disturbance time constant": "disturbance_time_constant", "measurement noise sd": "measurement_noise_sd",
+    "disturbance measurement sd": "disturbance_measurement_sd", "error tolerance": "error_tolerance",
+    "top marginal gain": "top_marginal_gain", "decay ratio": "decay_ratio", "saturation scale": "saturation_scale",
+    "min utility": "min_utility", "num uses": "num_uses", "inflow mean": "inflow_mean", "inflow sd": "inflow_sd",
+    "demand mean": "demand_mean", "demand sd": "demand_sd", "buffer capacity": "buffer_capacity",
+    "added capacity": "added_capacity", "initial level": "initial_level", "holding cost": "holding_cost",
+    "capacity cost": "capacity_cost", "shortage cost": "shortage_cost", "overflow cost": "overflow_cost",
+}
+UNIT_RE = (r"(?:req/s|req/min|USD/L/day|EUR/L/day|USD/L|EUR/L|L/day|degC/kW|kN/mm|m/s|1/min|1/s|"
+           r"mm|cm|km|m|um|kg|g|kN|N|MPa|GPa|kPa|Pa|%|percent|ms|s|min|hours?|h|days?|degC|C|K|V|A|kW|MW|W|Hz|rpm|"
+           r"units?|items?|vehicles?|requests?|servers?|workers?|connections?|uses?|channels?|points?|EUR|USD|dollars?|L)")
 NUM_RE = re.compile(r"(?<![\w.])(\d+(?:\.\d+)?)\s*(" + UNIT_RE + r")?(?![\w])")
 GOAL_CUES = ("goal", "aim", "objective", "we want", "i want", "need to", "so that", "in order to", "achieve", "maximi", "minimi", "improve", "optimi")
 HARD_CUES = ("must not", "cannot", "can not", "never", "shall not", "may not", "no more than", "at most", "at least",
@@ -1109,16 +1130,25 @@ def _quantities(sentence: str, base: int) -> List[dict]:
     low = sentence.lower()
     for m in NUM_RE.finditer(sentence):
         unit = m.group(2)
-        if unit is None:
-            # bare numbers are only used when a quantity word is adjacent
-            pass
-        before = re.findall(r"[a-z]+", low[:m.start()])[-6:]
+        before = re.findall(r"[a-z0-9]+", low[:m.start()])[-6:]
         after = re.findall(r"[a-z]+", low[m.end():])[:2]
-        name = after[0] if after and after[0] in QUANTITIES else None
+        name = None
+        for k in (3, 2):
+            if len(before) >= k:
+                cand = " ".join(before[-k:])
+                if cand in COMPOUND_QUANTITIES:
+                    name = COMPOUND_QUANTITIES[cand]
+                    break
+        if name is None and unit in ("servers", "workers", "connections"):
+            name = "servers"
+        elif name is None and unit in ("uses", "channels"):
+            name = "num_uses"
+        if name is None and len(after) >= 1 and after[0] in VARIABLE_QUANTITIES:
+            name = after[0]
         if name is None:
-            name = next((w for w in reversed(before) if w in QUANTITIES), None)
+            name = next((w for w in reversed(before) if w in VARIABLE_QUANTITIES), None)
         if name is None:
-            name = next((w for w in after if w in QUANTITIES), None)
+            name = next((w for w in after if w in VARIABLE_QUANTITIES), None)
         if name is None and unit is None and after and after[0] not in NP_STOP and after[0] not in LE_WORDS:
             unit, name = after[0], "count"  # bare number followed by a counted noun, for example '20 bikes'
         if name is None and unit is None:
@@ -1443,7 +1473,12 @@ def perceive_csv(text: str, title: str = "csv data") -> PerceptionResult:
         return res
     header, data = [h.strip() for h in rows[0]], rows[1:]
     cols: Dict[str, List[float]] = {}
-    for j, h in enumerate(header):
+    col_units: Dict[str, Optional[str]] = {}
+    col_names: Dict[str, str] = {}
+    for j, raw_h in enumerate(header):
+        m_u = re.match(r"^(.*?)\s*[\(\[]\s*([^\)\]]+?)\s*[\)\]]\s*$", raw_h)
+        h_clean = m_u.group(1).strip() if m_u else raw_h
+        h_unit = m_u.group(2).strip() if m_u else None
         vals, bad = [], 0
         for r in data:
             cell = r[j].strip() if j < len(r) else ""
@@ -1452,25 +1487,39 @@ def perceive_csv(text: str, title: str = "csv data") -> PerceptionResult:
             except ValueError:
                 bad += 1
         if vals and bad == 0:
-            cols[h] = vals
+            cols[raw_h] = vals
+            col_names[raw_h] = h_clean
+            col_units[raw_h] = h_unit
         else:
-            res.unknowns.append(f"column '{h}' is non-numeric or has {bad} missing or invalid cells; not analysed")
+            res.unknowns.append(f"column '{raw_h}' is non-numeric or has {bad} missing or invalid cells; not analysed")
     res.facts.append({"statement": f"{len(data)} rows and {len(header)} columns: {', '.join(header)}", "provenance": "user"})
-    for h, vals in cols.items():
+    time_cols = []
+    for raw_h, vals in cols.items():
+        h_clean = col_names[raw_h]
+        unit = col_units[raw_h]
         mean = sum(vals) / len(vals)
-        problem.variables.append(Variable(h, None, min(vals), max(vals), "observed", mean))
-        problem.graph.nodes.append(Node(_slug(h), h, "variable", "medium", {"mean": mean, "min": min(vals), "max": max(vals)},
+        var = sum((x - mean) ** 2 for x in vals) / max(len(vals), 1)
+        sd = math.sqrt(var)
+        problem.variables.append(Variable(h_clean, unit, min(vals), max(vals), "observed", mean))
+        problem.graph.nodes.append(Node(_slug(h_clean), h_clean, "variable", "medium",
+                                        {"mean": mean, "min": min(vals), "max": max(vals), "sd": round(sd, 4)},
                                         Provenance.USER, confidence=0.5))
-        res.facts.append({"statement": f"{h}: min {min(vals):g}, max {max(vals):g}, mean {mean:g}", "provenance": "computation"})
+        res.facts.append({"statement": f"{h_clean}: min {min(vals):g}, max {max(vals):g}, mean {mean:g}, sd {sd:g}",
+                          "provenance": "computation"})
+        low_h = h_clean.lower()
+        mono = len(vals) >= 3 and all(b >= a for a, b in zip(vals, vals[1:])) and vals[-1] > vals[0]
+        if mono and (low_h in ("t", "sec", "min") or any(k in low_h for k in ("time", "day", "hour", "minute", "second", "step", "index", "period"))):
+            time_cols.append(raw_h)
     names = list(cols)
     for i, a in enumerate(names):
         for b in names[i + 1:]:
             r = _pearson(cols[a], cols[b])
             if r is not None and abs(r) >= 0.7:
-                problem.graph.add_edge(_slug(a), _slug(b), "couples_to", abs(r), Provenance.COMPUTATION, confidence=abs(r),
-                                       flags=["correlation_not_causation"])
-                res.inferences.append({"statement": f"{a} and {b} correlate (r={r:.2f}); correlation is not causation",
-                                       "provenance": "computation", "confidence": abs(r)})
+                rel = "activates" if (a in time_cols and r > 0) else ("inhibits" if (a in time_cols and r < 0) else "couples_to")
+                problem.graph.add_edge(_slug(col_names[a]), _slug(col_names[b]), rel, abs(r), Provenance.COMPUTATION,
+                                       confidence=abs(r), flags=["correlation_not_causation"])
+                trend_txt = f"{col_names[a]} and {col_names[b]} correlate (r={r:.2f}); correlation is not causation"
+                res.inferences.append({"statement": trend_txt, "provenance": "computation", "confidence": abs(r)})
     res.assumptions.append({"statement": "Columns treated as independent variables; time order and causality are unknown",
                             "provenance": "computation"})
     res.unknowns.append("no goal stated for the data")

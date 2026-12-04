@@ -9,7 +9,7 @@ import {
   DOMAINS, domainInfo, glyphFromFingerprint, glyphGeometry, glyphText, layoutIsomorphism, boxesOverlap, placeLabels, groupShared,
   findingSegments, contrastRatio, domainNoteText, featuredHeading, decisionRows,
   project3d, manifoldGrid3d, filterAtlasItems, buildTransplantPlan, layoutTransplant, layoutTrajectoryChart, extractSliderSpecs,
-  playbookFor, analogyBridge,
+  playbookFor, analogyBridge, STARTER_TEMPLATES, starterTemplateFor,
 } from "../../isomorph_app/static/lib.js";
 import fs from "node:fs";
 import path from "node:path";
@@ -350,5 +350,24 @@ t("phase 16 helpers: atlas 3d projection, filtering, transplant, trajectories, w
   assert.equal(playbookFor("unknown_concept"), null);
   assert.match(analogyBridge("PID loop", "mathematics", { node_pairs: [["boiler", "plant"]] }, [{ id: "boiler", label: "Boiler" }]), /'Boiler' maps to 'plant'/);
   assert.match(analogyBridge("Valve", "physics", { node_pairs: [] }, []), /Structural outline/);
+
+  const modelIds = ["queue_service", "resource_allocation", "feedback_control", "buffer_store", "newton_cooling", "flow_network", "strip_rolling"];
+  for (const mid of modelIds) {
+    const tpl = starterTemplateFor(mid);
+    assert.ok(tpl && tpl.parameters && Array.isArray(tpl.parameters.records), `starterTemplateFor(${mid})`);
+    assert.ok(tpl.parameters.records.length >= 1, `${mid} must have parameter records`);
+    for (const rec of tpl.parameters.records) {
+      assert.equal(rec.kind, "user_input");
+      assert.match(rec.source, /starter template/);
+    }
+  }
+  const clonedA = starterTemplateFor("queue_service");
+  const clonedB = starterTemplateFor("Queue & retries");
+  clonedA.parameters.records[0].nominal = 999;
+  assert.notEqual(clonedB.parameters.records[0].nominal, 999, "starterTemplateFor must return a fresh clone");
+  assert.ok(starterTemplateFor("flow_network").parameters.network.edges.length >= 5);
+  assert.ok(Array.isArray(starterTemplateFor("strip_rolling").parameters.categorical.material));
+  assert.equal(starterTemplateFor("nonexistent_model"), null);
+  assert.equal(Object.keys(STARTER_TEMPLATES).length, 7);
 });
 console.log(`ui helper tests passed: ${n}`);
