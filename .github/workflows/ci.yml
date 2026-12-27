@@ -1,0 +1,176 @@
+# Full-stack CI for ISOMORPH.
+# Runs the parts that could never run in the authoring sandbox: the FastAPI service with real dependencies,
+# Alembic migrations against PostgreSQL + pgvector, the Next.js frontend build, and both Docker images.
+# No secrets are used: the deterministic local AI provider is the default.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  engine:
+    name: Engine, benchmarks and zero-dependency app
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Stdlib-only test suite (no third-party packages installed)
+        working-directory: backend
+        run: |
+          python -m pip install pytest==8.3.4
+          python -m pytest tests -q -rs
+      - name: Seed data validation
+        run: python scripts/validate_seed_data.py
+      - name: Matcher benchmarks
+        run: |
+          python scripts/evaluate_benchmarks.py
+          python scripts/evaluate_heldout.py
+      - name: Perception evaluation
+        run: python scripts/evaluate_perception.py
+      - name: Flagship demo and worked examples run end to end
+        run: |
+          python scripts/run_demo.py
+          python scripts/run_examples.py
+      - name: Zero-dependency app serves and answers
+        run: |
+          export ISOMORPH_HOME="$RUNNER_TEMP/isohome"
+          python ./isomorph doctor
+          python ./isomorph serve --no-browser --strict-port --port 8765 &
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8765/api/v1/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8765/api/v1/health
+          curl -fsS http://127.0.0.1:8765/api/v1/examples > /dev/null
+
+  api:
+    name: FastAPI service on PostgreSQL + pgvector
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: isomorph
+          POSTGRES_PASSWORD: isomorph-ci
+          POSTGRES_DB: isomorph
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U isomorph -d isomorph"
+          --health-interval 5s --health-timeout 3s --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://isomorph:isomorph-ci@localhost:5432/isomorph
+      ISOMORPH_SECRET_KEY: ci-only-secret-key-not-used-anywhere-else-0123456789
+      ISOMORPH_ENV: development
+      AI_PROVIDER: local
+      USE_PGVECTOR: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements*.txt
+      - name: Install pinned backend dependencies
+        run: python -m pip install -r backend/requirements-dev.txt
+      - name: Full test suite with real dependencies (API and migration tests must not skip)
+        working-directory: backend
+        run: |
+          python -m pytest tests -q -rs | tee "$RUNNER_TEMP/pytest.txt"
+          if grep -E "SKIPPED.*(fastapi|sqlalchemy|alembic|pydantic|httpx)" "$RUNNER_TEMP/pytest.txt"; then
+            echo "::error::API or migration tests were skipped although their dependencies are installed"; exit 1
+          fi
+      - name: Enable pgvector
+        run: PGPASSWORD=isomorph-ci psql -h localhost -U isomorph -d isomorph -c "CREATE EXTENSION IF NOT EXISTS vector;"
+      - name: Alembic upgrade, downgrade, upgrade on PostgreSQL
+        working-directory: backend
+        run: |
+          alembic upgrade head
+          alembic downgrade base
+          alembic upgrade head
+          alembic current
+      - name: Seed the knowledge tables (twice, to check idempotency)
+        working-directory: backend
+        env:
+          ISOMORPH_DATA_DIR: ${{ github.workspace }}/data
+        run: |
+          python -m database.seed
+          python -m database.seed
+      - name: Live API smoke test against PostgreSQL
+        working-directory: backend
+        env:
+          ISOMORPH_DATA_DIR: ${{ github.workspace }}/data
+        run: |
+          uvicorn api.main:create_app --factory --host 127.0.0.1 --port 8000 > "$RUNNER_TEMP/api.log" 2>&1 &
+          for i in $(seq 1 40); do curl -fsS http://127.0.0.1:8000/api/v1/health && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8000/api/v1/health
+          curl -fsS http://127.0.0.1:8000/openapi.json > "$RUNNER_TEMP/openapi.json"
+          python -c "import json,sys; d=json.load(open(sys.argv[1])); print(len(d['paths']), 'documented paths')" "$RUNNER_TEMP/openapi.json"
+      - name: API log
+        if: always()
+        run: cat "$RUNNER_TEMP/api.log" 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: openapi-spec
+          path: ${{ runner.temp }}/openapi.json
+          if-no-files-found: ignore
+
+  frontend:
+    name: Next.js typecheck, unit tests and production build
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install dependencies (npm ci if a lockfile is committed)
+        run: |
+          if [ -f package-lock.json ]; then npm ci; else npm install --no-audit --no-fund; fi
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Unit tests
+        run: npm test
+      - name: Production build
+        env:
+          NEXT_PUBLIC_API_URL: http://localhost:8000/api/v1
+          NEXT_TELEMETRY_DISABLED: "1"
+        run: npm run build
+      - name: Upload the resolved lockfile so it can be committed
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frontend-package-lock
+          path: frontend/package-lock.json
+          if-no-files-found: ignore
+
+  docker:
+    name: Docker images build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Backend image
+        run: docker build -f backend/Dockerfile -t isomorph-backend:ci .
+      - name: Frontend image
+        run: docker build -t isomorph-frontend:ci ./frontend
+      - name: Zero-dependency image
+        run: docker build -f Dockerfile.simple -t isomorph-simple:ci .
+      - name: Compose file is valid
+        env:
+          POSTGRES_PASSWORD: ci-compose-check
+        run: docker compose -f docker-compose.yml config -q && docker compose -f docker-compose.simple.yml config -q
