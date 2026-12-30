@@ -171,14 +171,30 @@ class Transport:
         raise NotImplementedError
 
 
+_LOOPBACK_HOSTS = frozenset(("localhost", "127.0.0.1", "::1"))
+
+
+def is_loopback_url(url: str) -> bool:
+    from urllib.parse import urlsplit
+    host = (urlsplit(url).hostname or "").lower()
+    return host in _LOOPBACK_HOSTS
+
+
 class UrllibTransport(Transport):
+    def __init__(self, allow_local_http: bool = False):
+        self.allow_local_http = allow_local_http
+
     def post_json(self, url, headers, body, timeout):
-        if not url.startswith("https://"):
-            raise ProviderConfigError("only https endpoints are allowed")
+        if url.startswith("https://"):
+            pass
+        elif self.allow_local_http and url.startswith("http://") and is_loopback_url(url):
+            pass
+        else:
+            raise ProviderConfigError("only https endpoints (or http:// on localhost) are allowed")
         req = urllib.request.Request(url, data=json.dumps(body).encode("utf-8"), method="POST",
                                      headers={"Content-Type": "application/json", **headers})
         try:
-            with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (https enforced above)
+            with urllib.request.urlopen(req, timeout=timeout) as resp:  # noqa: S310 (scheme/host checked above)
                 return resp.status, json.loads(resp.read().decode("utf-8") or "{}")
         except urllib.error.HTTPError as e:
             try:

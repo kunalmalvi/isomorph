@@ -102,7 +102,7 @@ def test_strength_report_precision_per_label():
     assert sum(d["n"] for d in probe.values()) == 24 and sum(d["n"] for d in tuning.values()) == 21
     assert tuning["strong"]["n"] >= 1 and tuning["strong"]["precision"] > 0.5      # every tuning positive reads strong
     assert tuning["strong"]["correct"] == 7
-    assert comb["moderate"]["correct"] <= 1                                        # moderate has almost no support (1 of 8)
+    assert comb["moderate"]["precision"] is not None and comb["moderate"]["precision"] <= comb["strong"]["precision"]
     for d in comb.values():
         assert d["correct"] <= d["n"]
     # aggregate counts only, no per-problem detail

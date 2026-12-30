@@ -18,7 +18,7 @@ from typing import Dict, List, Optional, Sequence
 from ..schemas import ScoreWeights, System, ROLES
 from ..structural_model import StructuralModel, build_model
 from ..fingerprint import (compute_fingerprint, build_idf, vector_similarity, cosine, jaccard, closeness,
-                           triple_patterns, semantic_embedding, Fingerprint)
+                           triple_patterns, semantic_embedding, sparse_tfidf_vector, sparse_cosine, Fingerprint)
 from ..mapping_engine import map_graphs, Mapping
 from ..domain_engine import DomainRegistry
 from .strength import classify_strength
@@ -27,8 +27,8 @@ from .strength import classify_strength
 # counts, shape, dynamics and constraint tags. Its total is multiplied by this factor.
 NO_ANCHOR_FACTOR = 0.85
 
-SEMANTIC_NOTE = ("Semantic score is a lexical TF-IDF cosine over hashed words. It measures shared vocabulary, "
-                 "not meaning, and is deliberately given a small weight.")
+SEMANTIC_NOTE = ("Semantic score is an exact stemmed TF-IDF cosine over tokens (no hash collisions). It measures shared "
+                 "vocabulary, not meaning, and is deliberately given a small weight.")
 
 
 @dataclass
@@ -86,7 +86,7 @@ def _count_cosine(a: Dict[str, float], b: Dict[str, float]) -> float:
 
 class AnalogyEngine:
     def __init__(self, systems: Sequence[System], domains: Optional[DomainRegistry] = None,
-                 weights: Optional[ScoreWeights] = None, top_k: int = 25, functional_floor: float = 0.12):
+                 weights: Optional[ScoreWeights] = None, top_k: int = 60, functional_floor: float = 0.12):
         self.weights = weights or ScoreWeights()
         self.weights.validate()
         self.domains = domains or DomainRegistry()
@@ -96,6 +96,7 @@ class AnalogyEngine:
         self.idf = build_idf([s.text() for s in self.systems])
         self.models = {s.id: build_model(s) for s in self.systems}
         self.fps = {s.id: compute_fingerprint(self.models[s.id], self.idf) for s in self.systems}
+        self.token_vecs = {s.id: sparse_tfidf_vector(self.models[s.id].text, self.idf) for s in self.systems}
         self.by_id = {s.id: s for s in self.systems}
 
     # ------------------------------------------------------------- components
@@ -156,8 +157,8 @@ class AnalogyEngine:
         topo, topo_e = self.topological_score(fq, fc, q, c)
         dyn, dyn_e, f1 = self.dynamic_score(q, c)
         con, con_e, f2 = self.constraint_score(q, c)
-        sem = cosine(fq.semantic, fc.semantic)
-        sem_e = f"lexical TF-IDF cosine {sem:.2f}. {SEMANTIC_NOTE}"
+        sem = sparse_cosine(sparse_tfidf_vector(q.text, self.idf), self.token_vecs[c.id]) if c.id in self.token_vecs else cosine(fq.semantic, fc.semantic)
+        sem_e = f"exact stemmed TF-IDF cosine {sem:.2f}. {SEMANTIC_NOTE}"
         w = self.weights.to_dict()
         raw = {"functional": (func, func_e), "relationship": (rel, rel_e), "topological": (topo, topo_e),
                "dynamic": (dyn, dyn_e), "constraint": (con, con_e), "semantic": (sem, sem_e)}
@@ -224,6 +225,8 @@ class AnalogyEngine:
                threshold: float = 0.0, cross_domain_only: bool = False,
                exclude_ids: Sequence[str] = ()) -> SearchReport:
         fq = compute_fingerprint(problem_model, self.idf)
+        q_vec = sparse_tfidf_vector(problem_model.text, self.idf)
+        sparse_roles = sum(problem_model.role_counts.values()) <= 1
         excluded: List[dict] = []
         counts = {"knowledge_base": len(self.systems)}
         pool = [s for s in self.systems if s.id not in set(exclude_ids)]
@@ -244,9 +247,15 @@ class AnalogyEngine:
         # stage 2
         stage2 = []
         for sid in stage1:
-            f, _ = self.functional_score(problem_model, self.models[sid])
+            cm = self.models[sid]
+            f, _ = self.functional_score(problem_model, cm)
             if f < self.functional_floor:
-                excluded.append({"system_id": sid, "stage": "2_functional", "reason": f"functional score {f:.2f} below floor {self.functional_floor}"})
+                dyn_overlap = bool(set(problem_model.dynamics) & set(cm.dynamics))
+                sem_sim = sparse_cosine(q_vec, self.token_vecs.get(sid, {}))
+                if sparse_roles or dyn_overlap or sem_sim >= 0.12:
+                    stage2.append(sid)
+                else:
+                    excluded.append({"system_id": sid, "stage": "2_functional", "reason": f"functional score {f:.2f} below floor {self.functional_floor}"})
             else:
                 stage2.append(sid)
         counts["stage2_functional"] = len(stage2)

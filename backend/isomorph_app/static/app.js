@@ -827,9 +827,11 @@ function paramEditor(form, models, opts) {
   const index = specIndex(models.items);
   const el = h("div", { class: "peditor" });
   const errBox = h("div", { "aria-live": "polite" });
+  let fitNote = null;
   function draw() {
     clear(el);
     if (form.note) el.append(notice(form.note, "warn"));
+    if (fitNote) el.append(notice(fitNote.text, fitNote.tone));
     const rows = h("tbody");
     form.rows.forEach((r, i) => {
       const hit = index[String(r.name).trim()];
@@ -858,9 +860,34 @@ function paramEditor(form, models, opts) {
       if (p.needs.includes("network") && !form.network) form.network = { unit: "", nodes: [], edges: [] };
       draw();
     });
+    const csvFitInput = h("input", { type: "file", accept: ".csv,text/csv", hidden: "", "aria-label": "Upload CSV measurements to fit parameters" });
+    csvFitInput.addEventListener("change", async () => {
+      const f = csvFitInput.files[0];
+      if (!f) return;
+      try {
+        const res = await api("POST", "/fit-csv", { csv: await f.text(), source: f.name });
+        if (res.status !== "fitted" || !res.records || !res.records.length) {
+          fitNote = { tone: "warn", text: (res.notes && res.notes.join(" ")) || "No supported model matched the CSV headers." };
+        } else {
+          const fitted = parametersToForm({ records: res.records }).rows;
+          for (const row of fitted) {
+            const idx = form.rows.findIndex((x) => String(x.name).trim() === row.name);
+            if (idx >= 0) form.rows[idx] = row;
+            else form.rows.push(row);
+          }
+          fitNote = { tone: "ok", text: "Fitted " + fitted.length + " parameter(s) from " + f.name + " (" + res.model + "). " + (res.notes || []).join(" ") };
+        }
+      } catch (err) {
+        fitNote = { tone: "bad", text: "CSV fit failed: " + err.message };
+      }
+      csvFitInput.value = "";
+      draw();
+    });
     el.append(h("div", { class: "row mt12" },
       h("button", { type: "button", class: "small", id: "add-param", disabled: form.rows.length >= PARAM_LIMITS.records ? "" : null, text: "Add parameter",
         onclick: () => { form.rows.push({ name: "", nominal: "", low: "", high: "", unit: "", kind: "user_input", confidence: "low", source: "" }); draw(); } }),
+      csvFitInput,
+      h("button", { type: "button", class: "small", id: "fit-csv-btn", text: "Fit from CSV", onclick: () => csvFitInput.click() }),
       h("div", { class: "minw200 grow" }, modelSel),
       form.network ? null : h("button", { type: "button", class: "small", id: "add-network", text: "Add a network table", onclick: () => { form.network = { unit: "", nodes: [], edges: [] }; draw(); } })));
     if (form.network) el.append(networkEditor(form, draw));

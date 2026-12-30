@@ -1,6 +1,6 @@
 """`isomorph` command line: run, check and manage the app. Stdlib only.
 
-Subcommands: serve, doctor, analyze, examples, eval-perception, seed, validate, backup, restore, export, reset, list, learn, version.
+Subcommands: serve, doctor, analyze, fit-csv, examples, eval-perception, seed, validate, backup, restore, export, reset, list, learn, version.
 Every command takes --home (or ISOMORPH_HOME) so one data directory holds the database, uploads and backups.
 """
 from __future__ import annotations
@@ -604,6 +604,47 @@ def cmd_learn(args) -> int:
     return 0
 
 
+def cmd_fit_csv(args) -> int:
+    """Fit measured ParameterRecords from a CSV file (newton_cooling, buffer_store, queue_service, resource_allocation)."""
+    from experiments.fitting import fit_csv
+    try:
+        with open(args.file, encoding="utf-8-sig") as f:
+            csv_text = f.read(5 * 1024 * 1024)
+    except (OSError, UnicodeDecodeError) as e:
+        _err(f"error: cannot read {args.file}: {e}")
+        return 2
+    source = args.source or os.path.basename(args.file)
+    try:
+        res = fit_csv(csv_text, model=args.model, ambient_temp=args.ambient, source=source)
+    except ValueError as e:
+        _err(f"error: {e}")
+        return 2
+    if args.format == "json":
+        body = json.dumps(res, indent=2, sort_keys=True)
+    else:
+        lines = [f"status: {res['status']}", f"model: {res['model'] or '(none matched)'}"]
+        if res.get("diagnostics"):
+            diag = ", ".join(f"{k}={v}" for k, v in res["diagnostics"].items() if v is not None and not isinstance(v, (list, dict)))
+            if diag:
+                lines.append(f"diagnostics: {diag}")
+        if res["records"]:
+            lines.append("parameters:")
+            for r in res["records"]:
+                lines.append(f"  {r['name']}: {r['nominal']} {r['unit']} [{r['low']}, {r['high']}] ({r['kind']}, {r['confidence']})")
+        if res.get("still_needed"):
+            lines.append("still_needed: " + ", ".join(res["still_needed"]))
+        for n in res.get("notes") or ():
+            lines.append(f"note: {n}")
+        body = "\n".join(lines)
+    if args.out:
+        with open(args.out, "w", encoding="utf-8") as f:
+            f.write(body)
+        _err(f"written to {args.out}")
+    else:
+        _out(body)
+    return 0 if res["status"] == "fitted" else 1
+
+
 def cmd_version(args) -> int:
     _out(f"isomorph {__version__} (python {sys.version.split()[0]})")
     return 0
@@ -639,16 +680,26 @@ def build_parser() -> argparse.ArgumentParser:
     a.add_argument("--ai-perception", action="store_true",
                    help="OPT IN: let an AI provider propose entities, roles, relations and constraints (marked ai_hypothesis). "
                         "Needs AI_PROVIDER and its API key; fails instead of falling back")
-    a.add_argument("--provider", choices=("openai", "gemini", "anthropic"), help="provider for --ai-perception (default: $AI_PROVIDER)")
+    a.add_argument("--provider", choices=("openai", "gemini", "anthropic", "ollama"), help="provider for --ai-perception (default: $AI_PROVIDER)")
     a.set_defaults(fn=cmd_analyze)
 
     ev = sub.add_parser("eval-perception", help="measure AI-assisted perception on the held-out set (needs a provider key and network)")
-    ev.add_argument("--provider", choices=("openai", "gemini", "anthropic"), help="default: $AI_PROVIDER")
+    ev.add_argument("--provider", choices=("openai", "gemini", "anthropic", "ollama"), help="default: $AI_PROVIDER")
     ev.add_argument("--out", "-o", help="results file (default: data/benchmark_problems/ai_perception_results/)")
     ev.add_argument("--limit", type=int, help="only the first N problems (cheap smoke run; do not quote as the result)")
     ev.add_argument("--plumbing-test", action="store_true",
                     help="use the built-in fake provider to test the harness. Output is NOT AI performance")
     ev.set_defaults(fn=cmd_eval_perception)
+
+    fc = sub.add_parser("fit-csv", help="fit measured simulation ParameterRecords from a CSV file")
+    fc.add_argument("file", help="path to CSV file with header row")
+    fc.add_argument("--model", choices=("newton_cooling", "buffer_store", "queue_service", "resource_allocation"),
+                    help="model to fit (default: auto-detect from column headers)")
+    fc.add_argument("--ambient", type=float, help="known ambient temperature for newton_cooling")
+    fc.add_argument("--source", help="source label stored on ParameterRecords (default: file basename)")
+    fc.add_argument("--format", choices=("text", "json"), default="text")
+    fc.add_argument("--out", "-o", help="write output to this file")
+    fc.set_defaults(fn=cmd_fit_csv)
 
     u = sub.add_parser("upload", parents=[common], help="validate, store and read a file (txt, md, csv, pdf, png, jpeg)")
     u.add_argument("file")

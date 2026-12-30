@@ -88,8 +88,13 @@ def derive_concepts(problem: Problem, pmodel: StructuralModel, analog: System, a
              "Compare with the target and compute a correction", "Apply the correction through an adjustable element"],
             "Disturbances are partly cancelled, lowering variation around the target",
             ["a measurable output", "an adjustable input", "loop delay shorter than disturbance time scale"])
-    if "buffer" not in q_roles and by_role.get("buffer"):
-        add("add_buffer", "Introduce a buffer between supply and demand", by_role["buffer"],
+    q_node_role = {n.id: n.role for n in pmodel.graph.nodes}
+    mapped_to_unknown = {t for s, t, _ in mapping.node_pairs if q_node_role.get(s) is None}
+    buffer_nodes = by_role.get("buffer", []) or [
+        n.id for n in amodel.graph.nodes if n.role == "buffer" and n.id in mapped_to_unknown
+    ]
+    if "buffer" not in q_roles and buffer_nodes:
+        add("add_buffer", "Introduce a buffer between supply and demand", buffer_nodes,
             f"{analog.name} uses a buffer element that absorbs mismatch between inflow and outflow",
             ["Locate the point where inflow and outflow rates differ in time", "Insert a store with finite capacity there",
              "Size the store to the largest expected mismatch"],

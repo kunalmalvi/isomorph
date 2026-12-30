@@ -10,7 +10,7 @@ from dataclasses import dataclass, field
 from typing import Mapping, Optional
 
 DEV_SECRET = "dev-only-secret-change-me-0123456789abcdef"
-PROVIDERS = ("local", "openai", "gemini", "anthropic")
+PROVIDERS = ("local", "openai", "gemini", "anthropic", "ollama")
 
 
 class ConfigError(ValueError):
@@ -28,6 +28,9 @@ class Settings:
     openai_api_key: Optional[str] = None
     gemini_api_key: Optional[str] = None
     anthropic_api_key: Optional[str] = None
+    ollama_host: Optional[str] = None
+    ollama_model: str = "llama3.1"
+    openai_compat_api_key: Optional[str] = None
     ai_timeout_seconds: float = 30.0
     ai_max_retries: int = 2
     ai_requests_per_minute: int = 30
@@ -60,7 +63,7 @@ class Settings:
 
     def api_key_for(self, provider: str) -> Optional[str]:
         return {"openai": self.openai_api_key, "gemini": self.gemini_api_key,
-                "anthropic": self.anthropic_api_key}.get(provider)
+                "anthropic": self.anthropic_api_key, "ollama": self.openai_compat_api_key}.get(provider)
 
 
 def load_settings(env: Optional[Mapping[str, str]] = None) -> Settings:
@@ -76,6 +79,9 @@ def load_settings(env: Optional[Mapping[str, str]] = None) -> Settings:
         openai_api_key=g("OPENAI_API_KEY") or None,
         gemini_api_key=g("GEMINI_API_KEY") or None,
         anthropic_api_key=g("ANTHROPIC_API_KEY") or None,
+        ollama_host=g("OPENAI_COMPAT_BASE_URL") or g("OLLAMA_HOST") or None,
+        ollama_model=g("OPENAI_COMPAT_MODEL") or g("OLLAMA_MODEL") or "llama3.1",
+        openai_compat_api_key=g("OPENAI_COMPAT_API_KEY") or None,
         ai_timeout_seconds=float(g("AI_TIMEOUT_SECONDS", "30")),
         ai_max_retries=int(g("AI_MAX_RETRIES", "2")),
         ai_requests_per_minute=int(g("AI_REQUESTS_PER_MINUTE", "30")),

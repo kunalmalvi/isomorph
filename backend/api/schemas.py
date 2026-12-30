@@ -197,7 +197,7 @@ class DiscoveryIn(BaseModel):
     weights: Optional[ScoreWeightsSchema] = None
     threshold: Optional[float] = Field(default=None, ge=0, le=100)
     top_k: int = Field(default=10, ge=1, le=100)
-    provider: Optional[Literal["local", "openai", "gemini", "anthropic"]] = None
+    provider: Optional[Literal["local", "openai", "gemini", "anthropic", "ollama"]] = None
 
 
 class DiscoveryOut(ORM):

@@ -63,7 +63,9 @@ def test_provider_status_has_no_key_material():
     s = load_settings({"OPENAI_API_KEY": "sk-secret-value", "AI_PROVIDER": "openai"})
     st = provider_status(s)
     assert "sk-secret-value" not in json.dumps(st)
-    assert {x["name"]: x["configured"] for x in st} == {"local": True, "openai": True, "gemini": False, "anthropic": False}
+    assert {x["name"]: x["configured"] for x in st} == {
+        "local": True, "openai": True, "gemini": False, "anthropic": False, "ollama": False,
+    }
 
 
 def test_openai_request_shape_and_structured_output():
@@ -164,3 +166,101 @@ def test_validate_schema_basics():
     assert validate_schema(True, {"type": "integer"})
     assert validate_schema([1, "a"], {"type": "array", "items": {"type": "integer"}, "minItems": 1})
     assert validate_schema("z", {"enum": ["a"]})
+
+
+def test_ollama_url_normalization_and_loopback_policy():
+    from ai_providers.base import UrllibTransport, is_loopback_url
+    from ai_providers.ollama import normalize_chat_url
+
+    assert normalize_chat_url("") == "http://localhost:11434/v1/chat/completions"
+    assert normalize_chat_url("http://localhost:11434") == "http://localhost:11434/v1/chat/completions"
+    assert normalize_chat_url("http://127.0.0.1:1234/v1/") == "http://127.0.0.1:1234/v1/chat/completions"
+    assert normalize_chat_url("http://[::1]:8080/v1/chat/completions") == "http://[::1]:8080/v1/chat/completions"
+    assert normalize_chat_url("https://vllm.example.com/v1") == "https://vllm.example.com/v1/chat/completions"
+    assert is_loopback_url("http://localhost:11434/v1/chat/completions")
+    assert is_loopback_url("http://127.0.0.1:11434/v1/chat/completions")
+    assert is_loopback_url("http://[::1]:11434/v1/chat/completions")
+    assert not is_loopback_url("http://localhost.evil.com:11434/v1/chat/completions")
+    assert not is_loopback_url("http://0.0.0.0:11434/v1/chat/completions")
+
+    for bad in ("http://remote.example.com:11434", "http://localhost.evil.com:11434", "ftp://localhost:11434"):
+        with pytest.raises(ProviderConfigError):
+            normalize_chat_url(bad)
+
+    with pytest.raises(ProviderConfigError):
+        UrllibTransport(allow_local_http=False).post_json("http://localhost:11434/v1/chat/completions", {}, {}, 1.0)
+    with pytest.raises(ProviderConfigError):
+        UrllibTransport(allow_local_http=True).post_json("http://example.com/v1/chat/completions", {}, {}, 1.0)
+
+
+def test_ollama_request_shape_optional_key_and_factory():
+    from ai_providers.ollama import OllamaProvider
+
+    t1 = FakeTransport([openai_ok('{"answer": "ok", "n": 1}')])
+    p1 = OllamaProvider(base_url="http://127.0.0.1:11434", model="qwen2.5", transport=t1, sleep=lambda s: None)
+    res1 = p1.complete(CompletionRequest("hello", system="sys", schema=SCHEMA))
+    url, headers, body, _ = t1.calls[0]
+    assert url == "http://127.0.0.1:11434/v1/chat/completions"
+    assert "Authorization" not in headers
+    assert body["model"] == "qwen2.5" and body["response_format"] == {"type": "json_object"}
+    assert body["messages"][0] == {"role": "system", "content": "sys"}
+    assert res1.parsed == {"answer": "ok", "n": 1} and res1.provenance == "ai_hypothesis"
+
+    t2 = FakeTransport([openai_ok('{"answer": "auth"}')])
+    s = load_settings({
+        "AI_PROVIDER": "ollama",
+        "OPENAI_COMPAT_BASE_URL": "https://llm.example.com/v1",
+        "OPENAI_COMPAT_MODEL": "llama3.3",
+        "OPENAI_COMPAT_API_KEY": "secret-compat-key",
+    })
+    p2 = get_provider(s, transport=t2)
+    assert isinstance(p2, OllamaProvider)
+    res2 = p2.complete(CompletionRequest("hello", schema=SCHEMA))
+    assert t2.calls[0][0] == "https://llm.example.com/v1/chat/completions"
+    assert t2.calls[0][1]["Authorization"] == "Bearer secret-compat-key"
+    assert res2.parsed == {"answer": "auth"}
+
+    st = provider_status(s)
+    assert "secret-compat-key" not in json.dumps(st)
+    entry = next(x for x in st if x["name"] == "ollama")
+    assert entry["configured"] is True and entry["default"] is True and entry["model"] == "llama3.3"
+
+
+def test_ollama_loopback_http_end_to_end():
+    import threading
+    from http.server import BaseHTTPRequestHandler, HTTPServer
+    from ai_providers.ollama import OllamaProvider
+
+    seen = []
+
+    class MockHandler(BaseHTTPRequestHandler):
+        def log_message(self, fmt, *args):
+            return
+
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            payload = json.loads(self.rfile.read(n).decode("utf-8"))
+            seen.append((self.path, self.headers.get("Authorization"), payload))
+            resp = json.dumps({"choices": [{"message": {"content": '{"answer": "local-ok", "n": 4}'}}],
+                               "usage": {"prompt_tokens": 9, "completion_tokens": 5}}).encode("utf-8")
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(resp)))
+            self.end_headers()
+            self.wfile.write(resp)
+
+    srv = HTTPServer(("127.0.0.1", 0), MockHandler)
+    th = threading.Thread(target=srv.serve_forever, daemon=True)
+    th.start()
+    try:
+        port = srv.server_address[1]
+        p = OllamaProvider(base_url=f"http://127.0.0.1:{port}", model="llama3.1", sleep=lambda s: None)
+        res = p.complete(CompletionRequest("ping", schema=SCHEMA))
+        assert res.parsed == {"answer": "local-ok", "n": 4}
+        assert seen[0][0] == "/v1/chat/completions"
+        assert seen[0][1] is None
+        assert seen[0][2]["model"] == "llama3.1"
+    finally:
+        srv.shutdown()
+        srv.server_close()
+
