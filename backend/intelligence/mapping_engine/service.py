@@ -11,7 +11,7 @@ Method (similarity flooding style, deterministic):
 3. Pairs whose relationships disagree are rejected before assignment: if both elements have relationships, at least
    one outgoing (or incoming) relation must have a same-sign outgoing (or incoming) counterpart; if one has none, only
    an exact role match is kept. Rejections are listed in `rejected_pairs` with the reason.
-4. Greedy one-to-one assignment by descending score (ties by ids). Mapping is injective.
+4. Exact maximum-weight one-to-one assignment (Kuhn-Munkres / Hungarian algorithm). Mapping is injective.
 5. Edges: preserved (same relation between mapped endpoints), modified (different relation or reversed
    direction), lost (source edge with no counterpart or unmapped endpoint).
 
@@ -26,12 +26,12 @@ from ..schemas import Graph, ROLE_FAMILIES, RELATIONS
 
 CONFIDENCE_FORMULA = ("confidence = 0.3*mean_pair_score + 0.4*weighted_edge_recall + 0.3*node_coverage "
                       "(preserved edge = 1.0, modified same sign = 0.4, modified other = 0.2)")
-MIN_PAIR_SCORE = 0.2
+MIN_PAIR_SCORE = 0.15
 
 
 def role_compat(ra: Optional[str], rb: Optional[str]) -> float:
     if ra is None or rb is None:
-        return 0.3
+        return 0.45
     if ra == rb:
         return 1.0
     if ROLE_FAMILIES.get(ra) is not None and ROLE_FAMILIES.get(ra) == ROLE_FAMILIES.get(rb):
@@ -43,7 +43,7 @@ def relation_compat(ra: str, rb: str) -> float:
     if ra == rb:
         return 1.0
     if ra in RELATIONS and rb in RELATIONS and RELATIONS[ra] == RELATIONS[rb]:
-        return 0.3
+        return 0.45
     return 0.0
 
 
@@ -146,6 +146,85 @@ def pair_scores(src: Graph, tgt: Graph, iterations: int = 6) -> Dict[Tuple[str, 
     return score
 
 
+def optimal_assignment(ranked, min_score: float, banned: set) -> List[Tuple[str, str, float]]:
+    """Exact maximum-weight injective assignment (Kuhn-Munkres / Hungarian algorithm, pure stdlib).
+
+    Considers only pairs with score >= min_score and not in `banned`. Deterministic tie-breaking prefers higher-ranked
+    pairs by (score desc, source_id asc, target_id asc). Pads the cost matrix to square with zero-weight dummy edges so
+    unmatched nodes are allowed without forcing poor assignments."""
+    edges: Dict[Tuple[str, str], float] = {}
+    src_set, tgt_set = set(), set()
+    for (a, b), sc in ranked:
+        if sc < min_score or (a, b) in banned:
+            continue
+        edges[(a, b)] = sc
+        src_set.add(a)
+        tgt_set.add(b)
+    if not edges:
+        return []
+    srcs = sorted(src_set)
+    tgts = sorted(tgt_set)
+    ns, nt = len(srcs), len(tgts)
+    size = max(ns, nt)
+    # Build square profit matrix (1-indexed for standard Kuhn-Munkres potentials).
+    # Tiny deterministic tie-break guarantees identical outputs across runs without altering scores.
+    scale = 1e-12
+    profit = [[0.0] * (size + 1) for _ in range(size + 1)]
+    for i, a in enumerate(srcs, 1):
+        for j, b in enumerate(tgts, 1):
+            w = edges.get((a, b))
+            if w is not None:
+                tb = (size - i) * size + (size - j)
+                profit[i][j] = w + tb * scale
+    u = [0.0] * (size + 1)
+    v = [0.0] * (size + 1)
+    p = [0] * (size + 1)
+    way = [0] * (size + 1)
+    for i in range(1, size + 1):
+        p[0] = i
+        j0 = 0
+        minv = [float("inf")] * (size + 1)
+        used = [False] * (size + 1)
+        while True:
+            used[j0] = True
+            i0 = p[j0]
+            delta = float("inf")
+            j1 = 0
+            for j in range(1, size + 1):
+                if not used[j]:
+                    cur = -profit[i0][j] - u[i0] - v[j]
+                    if cur < minv[j]:
+                        minv[j] = cur
+                        way[j] = j0
+                    if minv[j] < delta:
+                        delta = minv[j]
+                        j1 = j
+            for j in range(size + 1):
+                if used[j]:
+                    u[p[j]] += delta
+                    v[j] -= delta
+                else:
+                    minv[j] -= delta
+            j0 = j1
+            if p[j0] == 0:
+                break
+        while True:
+            j1 = way[j0]
+            p[j0] = p[j1]
+            j0 = j1
+            if j0 == 0:
+                break
+    pairs: List[Tuple[str, str, float]] = []
+    for j in range(1, nt + 1):
+        i = p[j]
+        if 1 <= i <= ns:
+            key = (srcs[i - 1], tgts[j - 1])
+            sc = edges.get(key)
+            if sc is not None:
+                pairs.append((key[0], key[1], round(sc, 6)))
+    return pairs
+
+
 def _greedy(ranked, min_score: float, banned: set) -> List[Tuple[str, str, float]]:
     used_s, used_t, pairs = set(), set(), []
     for (a, b), sc in ranked:
@@ -180,8 +259,8 @@ def _edge_text(nid: str, out_edges, in_edges) -> str:
 
 def map_graphs(src: Graph, tgt: Graph, iterations: int = 6, min_score: float = MIN_PAIR_SCORE) -> Mapping:
     """Map src onto tgt. A pair is a candidate only if roles are compatible and kinds agree, and it is kept only if its
-    relationships agree in direction and sign (see _agrees). Rejected pairs are recorded in `rejected_pairs` with the
-    reason (those that touch an element left unmapped or outranked the chosen pair)."""
+    relationships agree in direction and sign (see _agrees). Uses exact maximum-weight bipartite assignment over the
+    surviving candidate pairs. Rejected pairs are recorded in `rejected_pairs` with the reason."""
     scores = pair_scores(src, tgt, iterations)
     ranked = sorted(scores.items(), key=lambda kv: (-round(kv[1], 12), kv[0][0], kv[0][1]))
     s_out, s_in = _incident(src)
@@ -202,7 +281,7 @@ def map_graphs(src: Graph, tgt: Graph, iterations: int = 6, min_score: float = M
                                         if no_edges else
                                         (f"roles are compatible but the relationships disagree: '{a}' has {_edge_text(a, s_out, s_in)}; "
                                          f"'{b}' has {_edge_text(b, t_out, t_in)}; none agrees in direction and sign"))})
-    pairs = _greedy(keep, min_score, set())
+    pairs = optimal_assignment(keep, min_score, set())
     # report only rejections that touch elements left unmapped or would have outranked the chosen pair
     # (at most 3 per problem element, highest score first)
     chosen = {a: sc for a, _, sc in pairs}

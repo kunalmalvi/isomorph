@@ -17,10 +17,9 @@ from intelligence.schemas import ROLES
 LIMITS = ("Learning is limited to two things: a lexicon overlay (words the user corrected to a role, used when perception "
           "cannot place a word) and conditional priors (small nudges of at most 0.1 that apply only under the recorded "
           "conditions). A gate on frozen sets (perception held-out, retrieval held-out, tuning benchmarks) rejects any "
-          "candidate that lowers a metric. The gate cannot detect harm that those sets do not cover, and a pass on "
-          "metrics that did not change is not evidence that a change helps. Conditional priors are stored and versioned "
-          "but only the investigate pipeline reads them; the app's orchestrator does not, so a prior does not change "
-          "an orchestrator run today. Learned words do apply to local perception.")
+          "candidate that lowers a metric. The gate cannot detect harm that those sets do not cover, is not sensitive to "
+          "priors, and a pass on metrics that did not change is not evidence that a change helps. Both learned words and "
+          "conditional priors (matched on query_domain) apply in the app's orchestrator and the investigate pipeline.")
 
 
 def normalize_term(label: str) -> str:

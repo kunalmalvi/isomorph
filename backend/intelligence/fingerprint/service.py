@@ -18,6 +18,7 @@ import math
 import re
 from typing import Dict, List, Optional, Sequence
 
+from ..lexical import FUNCTION_WORDS, stem_word
 from ..schemas import (Fingerprint, ROLES, RELATIONS, UNCLASSIFIED, DYNAMICS_TAGS, CONSTRAINT_TAGS,
                        BEHAVIOUR_TAGS)
 from ..structural_model import StructuralModel
@@ -27,7 +28,7 @@ SEMANTIC_DIM = 64
 TRIPLE_BINS = 16
 REL_ORDER = tuple(sorted(RELATIONS)) + (UNCLASSIFIED,)
 STOPWORDS = frozenset("a an the of and or to in on for with by is are be as at from that this it its into "
-                      "than then which when while".split())
+                      "than then which when while".split()) | FUNCTION_WORDS
 
 
 def stable_bucket(token: str, dim: int) -> int:
@@ -36,11 +37,38 @@ def stable_bucket(token: str, dim: int) -> int:
 
 def tokenize(text: str) -> List[str]:
     toks = re.findall(r"[a-z][a-z0-9]+", text.lower())
-    return [t for t in toks if t not in STOPWORDS and len(t) > 2]
+    out = []
+    for t in toks:
+        if t in STOPWORDS or len(t) <= 2:
+            continue
+        s = stem_word(t)
+        if s not in STOPWORDS and len(s) > 2:
+            out.append(s)
+    return out
+
+
+def sparse_tfidf_vector(text: str, idf: Optional[Dict[str, float]] = None) -> Dict[str, float]:
+    """Exact (unhashed) L2-normalized stemmed TF-IDF vector. LEXICAL only, zero hash collisions."""
+    tf: Dict[str, int] = {}
+    for t in tokenize(text):
+        tf[t] = tf.get(t, 0) + 1
+    vec = {t: (1.0 + math.log(c)) * (idf.get(t, 1.0) if idf else 1.0) for t, c in tf.items()}
+    norm = math.sqrt(sum(w * w for w in vec.values()))
+    if not norm:
+        return {}
+    return {t: w / norm for t, w in vec.items()}
+
+
+def sparse_cosine(a: Dict[str, float], b: Dict[str, float]) -> float:
+    if not a or not b:
+        return 0.0
+    if len(a) > len(b):
+        a, b = b, a
+    return max(0.0, min(1.0, sum(w * b[t] for t, w in a.items() if t in b)))
 
 
 def semantic_embedding(text: str, idf: Optional[Dict[str, float]] = None, dim: int = SEMANTIC_DIM) -> List[float]:
-    """Deterministic hashed bag-of-words with sublinear tf and optional idf, L2 normalized.
+    """Deterministic hashed bag-of-words over stemmed tokens with sublinear tf and optional idf, L2 normalized.
 
     LEXICAL similarity only. It does not understand synonyms or meaning.
     """
@@ -143,11 +171,24 @@ def jaccard(a: Sequence, b: Sequence) -> float:
 
 
 def vector_similarity(a: Fingerprint, b: Fingerprint) -> float:
-    """Cheap whole-fingerprint similarity used only for candidate retrieval (stage 1)."""
-    parts = [cosine(a.functional, b.functional), cosine(a.relational, b.relational),
-             closeness(a.topological, b.topological), jaccard_vec(a.dynamic, b.dynamic),
-             jaccard_vec(a.constraint, b.constraint)]
-    return sum(parts) / len(parts)
+    """Whole-fingerprint similarity used for candidate retrieval (stage 1).
+
+    Skips sub-vectors that are all-zero on the query side (common for sparse prose with no extracted relations or
+    constraints) so empty fields do not drown out informative dynamics, roles, or stemmed lexical overlap."""
+    candidates = [
+        (a.functional, cosine(a.functional, b.functional), 1.0),
+        (a.relational, cosine(a.relational, b.relational), 1.0),
+        (a.topological, closeness(a.topological, b.topological), 0.75),
+        (a.dynamic, jaccard_vec(a.dynamic, b.dynamic), 1.25),
+        (a.constraint, jaccard_vec(a.constraint, b.constraint), 1.0),
+        (a.semantic, cosine(a.semantic, b.semantic), 0.75),
+    ]
+    num = den = 0.0
+    for qa, sim, w in candidates:
+        if any(x != 0.0 for x in qa):
+            num += w * sim
+            den += w
+    return num / den if den else 0.0
 
 
 def jaccard_vec(a: Sequence[float], b: Sequence[float]) -> float:

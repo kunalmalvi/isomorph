@@ -182,6 +182,52 @@ VERB_CUES: Dict[str, Tuple[str, bool]] = {
     "throttle": ("constrains", False), "isolate": ("constrains", False),
     "assess": ("observed_by", True), "queue": ("flows_to", False),
 }
+# Additional general verbs used ONLY for relation extraction (passive, infinitive, active clause cues when outside
+# noun phrases), never for noun-phrase boundary splitting, so adjectives/nouns like 'warm air', 'cooling jacket',
+# 'openings' and 'the leak' stay intact.
+CLAUSE_VERB_CUES: Dict[str, Tuple[str, bool]] = {
+    "open": ("controls", False), "close": ("controls", False), "shut": ("controls", False),
+    "release": ("flows_to", False), "vent": ("flows_to", False), "bleed": ("flows_to", False),
+    "drain": ("flows_to", False), "leak": ("flows_to", False), "seep": ("flows_to", False),
+    "cool": ("inhibits", False), "chill": ("inhibits", False), "warm": ("activates", False),
+    "brake": ("inhibits", False), "damp": ("inhibits", False), "dampen": ("inhibits", False),
+    "absorb": ("inhibits", False), "protect": ("supports", False), "guard": ("supports", False),
+    "shield": ("supports", False), "retry": ("activates", False), "repeat": ("activates", False),
+    "replenish": ("flows_to", False), "recharge": ("flows_to", False),
+    "withdraw": ("flows_to", False), "deposit": ("flows_to", False),
+    "split": ("flows_to", False), "divide": ("flows_to", False), "graze": ("consumes", False),
+    "watch": ("observed_by", True),
+}
+ALL_VERB_CUES: Dict[str, Tuple[str, bool]] = {**VERB_CUES, **CLAUSE_VERB_CUES}
+PHRASAL_VERB_CUES: Dict[Tuple[str, str], Tuple[str, bool]] = {
+    ("lead", "to"): ("activates", False), ("leads", "to"): ("activates", False), ("led", "to"): ("activates", False),
+    ("result", "in"): ("activates", False), ("results", "in"): ("activates", False), ("resulted", "in"): ("activates", False),
+    ("slow", "down"): ("inhibits", False), ("slows", "down"): ("inhibits", False), ("slowed", "down"): ("inhibits", False),
+    ("speed", "up"): ("activates", False), ("speeds", "up"): ("activates", False), ("sped", "up"): ("activates", False),
+    ("turn", "on"): ("activates", False), ("turns", "on"): ("activates", False), ("turned", "on"): ("activates", False),
+    ("switch", "on"): ("activates", False), ("switches", "on"): ("activates", False), ("switched", "on"): ("activates", False),
+    ("turn", "off"): ("inhibits", False), ("turns", "off"): ("inhibits", False), ("turned", "off"): ("inhibits", False),
+    ("switch", "off"): ("inhibits", False), ("switches", "off"): ("inhibits", False), ("switched", "off"): ("inhibits", False),
+    ("shut", "down"): ("inhibits", False), ("shuts", "down"): ("inhibits", False),
+    ("cut", "off"): ("inhibits", False), ("cuts", "off"): ("inhibits", False),
+    ("let", "out"): ("flows_to", False), ("lets", "out"): ("flows_to", False),
+    ("spill", "over"): ("flows_to", False), ("spills", "over"): ("flows_to", False),
+    ("pass", "on"): ("flows_to", False), ("passes", "on"): ("flows_to", False),
+    ("add", "to"): ("activates", False), ("adds", "to"): ("activates", False), ("added", "to"): ("activates", False),
+    ("build", "up"): ("activates", False), ("builds", "up"): ("activates", False),
+}
+_PASSIVE_AUX = frozenset("is are was were be been being get gets got".split())
+_PASSIVE_IRREGULAR: Dict[str, str] = {
+    "fed": "feed", "led": "lead", "driven": "drive", "held": "hold", "kept": "keep",
+    "built": "build", "sent": "send", "spent": "spend", "bound": "bound", "set": "set",
+    "cut": "cut", "shut": "shut", "read": "read", "drawn": "draw", "broken": "break",
+    "worn": "wear", "lost": "lose", "made": "make", "sold": "sell",
+}
+_OUTFLOW_PASSIVE_STEMS = frozenset("drain empty draw withdraw leak bleed vent".split())
+_INF_TRIGGER_VERBS = frozenset("tell ask command signal cause force allow enable prompt trigger direct instruct lead".split())
+_SING_PRONOUNS = frozenset("it itself this that".split())
+_PLUR_PRONOUNS = frozenset("they them themselves".split())
+_COREF_PRONOUNS = _SING_PRONOUNS | _PLUR_PRONOUNS
 DETERMINERS = {"the", "a", "an", "each", "every", "this", "that", "its", "their", "our", "my"}
 NP_STOP = {"is", "are", "was", "were", "be", "been", "must", "should", "can", "may", "will", "would", "not", "no", "to",
            "of", "in", "on", "at", "by", "for", "with", "from", "and", "or", "but", "so", "as", "than", "then", "that",
@@ -235,11 +281,11 @@ HARD_CUES = ("must not", "cannot", "can not", "never", "shall not", "may not", "
              "not exceed", "not vary", "maximum", "minimum", "upper limit", "lower limit", "must stay", "must remain")
 SOFT_CUES = ("should", "prefer", "ideally", "try to", "would like")
 LE_WORDS = {"the", "a", "an", "is", "are", "of", "and", "to", "in", "with", "by", "for", "must", "should", "that"}
-LIMITATIONS = ("Lexicon, synonym table and verb cue based. For words outside the lexicon it also guesses a role from the "
-               "head noun, hyphen and compound parts, word overlap with the seed knowledge base, and the linking verb; those "
-               "roles are low-confidence inferences, can be wrong, and are marked in node attrs. Entities without a determiner "
-               "('Depositors supply funds'), passive voice, pronouns, implicit entities and non-English text are not handled "
-               "reliably. Output needs human review.")
+LIMITATIONS = ("Lexicon, synonym table, verb cue, passive-voice and heuristic pronoun-coreference based. For words outside "
+               "the lexicon it also guesses a role from the head noun, hyphen and compound parts, word overlap with the seed "
+               "knowledge base, and the linking verb; those roles are low-confidence inferences, can be wrong, and are marked "
+               "in node attrs. Implicit entities, long-range coreference, complex subordination and non-English text are not "
+               "handled reliably. Output needs human review.")
 
 
 @dataclass
@@ -622,7 +668,7 @@ def _lexicon_modifier(tokens, j, found, head) -> bool:
 
 
 _COMPARATIVES_BEFORE_THAN = frozenset("faster slower quicker earlier sooner longer shorter".split())
-_CLAUSE_SPLIT_WORDS = frozenset("because since although though whereas while when whenever if unless until than which".split())
+_CLAUSE_SPLIT_WORDS = frozenset("because since although though whereas while when whenever if unless until than which once".split())
 _QUEUE_VERB_PREPS = frozenset("behind at in up before on for".split())
 
 
@@ -679,6 +725,8 @@ def _extend_compounds(tokens, found) -> None:
         if j + 1 < len(tokens) and _plain_word(tokens, j + 1, taken) and _joined(tokens, j + 1):
             continue  # three plain-looking words in a row: too uncertain to call a compound
         if _verb_like(tokens[j][0]):
+            continue
+        if j + 1 < len(tokens) and (tokens[j][0].lower(), tokens[j + 1][0].lower()) in PHRASAL_VERB_CUES:
             continue
         words = [tokens[k][0] for k in range(i, j + 1)]
         res = resolve_unknown_role(words)
@@ -767,6 +815,9 @@ def _add_unknown_nouns(tokens, found):
                 if _participle(tokens[words[-1]][0]) and len(words) == 1:
                     ent["drop"] = (f"'{tokens[words[-1]][0]}' is a participle (a modifier) with no head noun after it",
                                    "participle")
+                elif len(words) == 1 and tokens[words[0]][0].lower() in lexical.COMPARATIVE_ADJECTIVES:
+                    ent["drop"] = (f"'{tokens[words[0]][0]}' is a comparative adjective with no head noun after it",
+                                   "comparative_only")
                 elif nxt in QUANTITIES:
                     ent["qmod"] = nxt
                 if "drop" not in ent:
@@ -1033,12 +1084,15 @@ def _change_verb(w: str) -> Optional[str]:
     return None
 
 
-def _change_edges(g, toks, ents, sent) -> bool:
+def _change_edges(g, toks, ents, sent, skip: Optional[set] = None) -> bool:
     """Stock and flow from change-of-level verbs: 'savings grow with income and shrink with spending' gives
     income -> savings and savings -> spending (flows_to). A verb right after 'and' / 'but' reuses the subject of the
     previous change verb in the sentence. Returns True when an edge was added."""
     added, last_subj = False, None
+    skip = skip or set()
     for i, t in enumerate(toks):
+        if i in skip:
+            continue
         kind = _change_verb(t[0])
         if kind is None or i + 1 >= len(toks):
             continue
@@ -1089,18 +1143,20 @@ def _context_roles(toks, ents, sent) -> None:
         for slot, (e, role) in enumerate(((subj[-1], CONTEXT_ROLES[stem][0]), (direct, CONTEXT_ROLES[stem][1]))):
             if e is None:
                 continue
+            if slot == 0 and i > 0 and toks[i - 1][0].lower() in _PASSIVE_AUX and t[0].lower().endswith(("ed", "en")):
+                continue  # passive voice: 'milk is turned away' makes milk a patient, not an actuator
             moved_agent = slot == 0 and e.get("role_source") == "everyday" and e["role"] == "medium"
             if role is not None and (e["role"] is None or moved_agent):
                 _apply_role(e, role, "context")
                 e["role_note"] = f"verb '{t[0]}'"
-    # passive frame: 'the level is monitored by the foreman' gives the agent after 'by' the subject role of the verb
+    # passive frame: 'the level is monitored by the foreman', 'the reservoir is fed by a river and drained by households'
     for i, t in enumerate(toks):
         if t[0].lower() != "by" or i == 0:
             continue
         verb = toks[i - 1][0].lower()
-        stem = _verb_stem(verb, CONTEXT_ROLES)
+        stem = _passive_stem(verb, CONTEXT_ROLES)
         agent = next((e for e in ents if e["start_tok"] > i and _path_role(toks, e) is None), None)
-        if stem is None or not verb.endswith(("ed", "en", "t")) or agent is None or agent["start_tok"] - i > 3 \
+        if stem is None or agent is None or agent["start_tok"] - i > 3 \
                 or CONTEXT_ROLES[stem][0] is None or agent["role"] is not None:
             continue
         _apply_role(agent, CONTEXT_ROLES[stem][0], "context")
@@ -1110,6 +1166,224 @@ def _context_roles(toks, ents, sent) -> None:
         if e["role"] is None and pr is not None:
             _apply_role(e, pr, "context")
             e["role_note"] = "motion preposition"
+
+
+def _passive_stem(tok: str, table: Optional[dict] = None) -> Optional[str]:
+    """Verb stem for a past participle (regular -ed/-en/-t or irregular) in `table` (default ALL_VERB_CUES)."""
+    t = tok.lower()
+    table = ALL_VERB_CUES if table is None else table
+    irr = _PASSIVE_IRREGULAR.get(t)
+    if irr is not None and irr in table:
+        return irr
+    if t.endswith(("ed", "en")) or (t.endswith("t") and t in _PASSIVE_IRREGULAR):
+        return _verb_stem(t, table)
+    return None
+
+
+def _is_plural_entity(e: dict) -> bool:
+    words = e.get("words") or []
+    return bool(words) and _plural_looking(words[-1])
+
+
+def _resolve_pronoun(word: str, history: List[Tuple[str, str, bool]], exclude: set) -> Optional[Tuple[str, str]]:
+    """Heuristic antecedent lookup from recent entities (most recent first), matching number when possible."""
+    w = word.lower()
+    if w not in _COREF_PRONOUNS or not history:
+        return None
+    want_plur = w in _PLUR_PRONOUNS
+    for nid, label, is_plur in reversed(history):
+        if nid not in exclude and is_plur == want_plur:
+            return nid, label
+    for nid, label, _ in reversed(history):
+        if nid not in exclude:
+            return nid, label
+    return None
+
+
+def _record_edge(g, a: str, b: str, rel: str, sent: str, conf: float = 0.6, flags: Optional[List[str]] = None) -> bool:
+    if a == b or any(e.source == a and e.target == b and e.relation == rel for e in g.edges):
+        return False
+    g.add_edge(a, b, rel, 1.0, Provenance.USER, span=sent, confidence=conf, flags=list(flags or []))
+    return True
+
+
+def _passive_edges(g, toks, ents, splits, sent, res: PerceptionResult) -> Tuple[bool, set]:
+    """Passive voice edges: 'X is fed by Y and drained by Z' -> Y flows_to X, X flows_to Z.
+    Returns (added_any, consumed_token_indices) so the active cue loop skips passive verbs."""
+    added = False
+    consumed: set = set()
+    inside = {k for e in ents if e["start_tok"] < e["end_tok"] for k in range(e["start_tok"], e["end_tok"] + 1)}
+    last_patient = None
+    last_aux_clause = None
+    for i, t in enumerate(toks):
+        w = t[0].lower()
+        if w != "by" or i == 0 or i in inside:
+            continue
+        vi = i - 1
+        while vi >= 0 and (toks[vi][0].lower() in lexical.ADVERBS or toks[vi][0].lower().endswith("ly")):
+            vi -= 1
+        if vi < 0 or vi in inside:
+            continue
+        verb_tok = toks[vi][0].lower()
+        stem = _passive_stem(verb_tok, ALL_VERB_CUES)
+        if stem is None:
+            continue
+        c_start = max([0] + [sp for sp in splits if sp <= vi])
+        c_end = min([len(toks)] + [sp for sp in splits if sp > i])
+        # Check for passive auxiliary before this participle, or coordinated 'and <pp> by' sharing the previous auxiliary.
+        aux_i = vi - 1
+        while aux_i >= c_start and (toks[aux_i][0].lower() in lexical.ADVERBS or toks[aux_i][0].lower().endswith("ly")):
+            aux_i -= 1
+        has_aux = aux_i >= c_start and toks[aux_i][0].lower() in _PASSIVE_AUX
+        coordinated = (not has_aux and vi > 0 and toks[vi - 1][0].lower() in ("and", "or")
+                       and last_patient is not None and last_aux_clause == c_start)
+        if not (has_aux or coordinated):
+            continue
+        if has_aux:
+            subj_cands = [e for e in ents if c_start <= e["end_tok"] < aux_i]
+            patient = subj_cands[-1] if subj_cands else None
+            last_patient, last_aux_clause = patient, c_start
+        else:
+            patient = last_patient
+        agent = next((e for e in ents if i < e["start_tok"] < c_end and e["start_tok"] - i <= 4), None)
+        if patient is None or agent is None or patient["nid"] == agent["nid"]:
+            continue
+        consumed.add(vi)
+        if stem in _OUTFLOW_PASSIVE_STEMS:
+            a, b, rel = patient["nid"], agent["nid"], "flows_to"
+        else:
+            rel, rev = ALL_VERB_CUES[stem]
+            a, b = (patient["nid"], agent["nid"]) if rev else (agent["nid"], patient["nid"])
+        if _record_edge(g, a, b, rel, sent, conf=0.6, flags=["passive_voice"]):
+            added = True
+    return added, consumed
+
+
+def _phrasal_edges(g, toks, ents, splits, consumed, sent, prior_history, res: PerceptionResult) -> Tuple[bool, set]:
+    """Two-word phrasal/causal verbs: 'lead to', 'result in', 'slow down', 'turn on/off', 'let out', 'spill over'."""
+    added = False
+    used: set = set()
+    inside = {k for e in ents if e["start_tok"] < e["end_tok"] for k in range(e["start_tok"], e["end_tok"] + 1)}
+    for i in range(len(toks) - 1):
+        if i in consumed or i in inside or (i + 1) in inside:
+            continue
+        hit = PHRASAL_VERB_CUES.get((toks[i][0].lower(), toks[i + 1][0].lower()))
+        if hit is None:
+            continue
+        c_start = max([0] + [sp for sp in splits if sp <= i])
+        c_end = min([len(toks)] + [sp for sp in splits if sp > i + 1])
+        history = prior_history + [(e["nid"], e["key"], _is_plural_entity(e)) for e in ents if e["end_tok"] < i]
+        subj_cands = [e for e in ents if c_start <= e["end_tok"] < i]
+        subj_pron = None
+        if not subj_cands and c_start < len(toks) and toks[c_start][0].lower() == "which":
+            subj_cands = [e for e in ents if e["end_tok"] < c_start][-1:]
+        elif not subj_cands:
+            for k in range(c_start, i):
+                if toks[k][0].lower() in _COREF_PRONOUNS:
+                    subj_pron = toks[k][0].lower()
+                    break
+        obj_cands = [e for e in ents if i + 1 < e["start_tok"] < c_end]
+        obj_pron = None
+        if not obj_cands:
+            for k in range(i + 2, min(c_end, i + 4)):
+                if toks[k][0].lower() in _COREF_PRONOUNS:
+                    obj_pron = toks[k][0].lower()
+                    break
+        if not (subj_cands or subj_pron) or not (obj_cands or obj_pron):
+            continue
+        rel, rev = hit
+        flags: List[str] = ["phrasal_verb"]
+        conf = 0.6
+        if subj_cands:
+            a, a_label = subj_cands[-1]["nid"], subj_cands[-1]["key"]
+        else:
+            ex = {obj_cands[0]["nid"]} if obj_cands else set()
+            r = _resolve_pronoun(subj_pron, history, ex)
+            if r is None:
+                continue
+            a, a_label = r
+            flags.append("coreference")
+            conf = 0.4
+            res.inferences.append({"statement": f"Resolved '{subj_pron}' to '{a_label}' in: {sent}",
+                                   "provenance": "computation", "confidence": conf, "source": "coreference"})
+        if obj_cands:
+            b, b_label = obj_cands[0]["nid"], obj_cands[0]["key"]
+        else:
+            r = _resolve_pronoun(obj_pron, history, {a})
+            if r is None:
+                continue
+            b, b_label = r
+            flags.append("coreference")
+            conf = 0.4
+            res.inferences.append({"statement": f"Resolved '{obj_pron}' to '{b_label}' in: {sent}",
+                                   "provenance": "computation", "confidence": conf, "source": "coreference"})
+        if rev:
+            a, b = b, a
+        if _record_edge(g, a, b, rel, sent, conf=conf, flags=flags):
+            added = True
+        used.update((i, i + 1))
+    return added, used
+
+
+def _infinitive_edges(g, toks, ents, splits, consumed, sent, prior_history, res: PerceptionResult) -> Tuple[bool, set]:
+    """Infinitive complements: 'probe tells controller to open the valve ... and to close it'."""
+    added = False
+    used: set = set()
+    inside = {k for e in ents if e["start_tok"] < e["end_tok"] for k in range(e["start_tok"], e["end_tok"] + 1)}
+    last_actor = None
+    last_obj: Optional[Tuple[str, str]] = None
+    for i, t in enumerate(toks):
+        if i in consumed or i in inside or t[0].lower() != "to" or i + 1 >= len(toks):
+            continue
+        vi = i + 1
+        if vi in inside:
+            continue
+        stem = _verb_stem(toks[vi][0], ALL_VERB_CUES)
+        if stem is None:
+            continue
+        c_end = min([len(toks)] + [sp for sp in splits if sp > vi])
+        # Actor is the object of a preceding trigger verb ('tells a controller to open'), or reused across 'and to close'.
+        actor = None
+        if i >= 2 and toks[i - 1][0].lower() in ("and", "or") and last_actor is not None:
+            actor = last_actor
+        else:
+            # Find the closest preceding entity before 'to', and check there is a trigger verb before that entity.
+            before = [e for e in ents if e["end_tok"] < i and i - e["end_tok"] <= 3]
+            if before:
+                cand = before[-1]
+                has_trigger = any(_verb_stem(toks[k][0], {v: True for v in _INF_TRIGGER_VERBS}) is not None
+                                  for k in range(max(0, cand["start_tok"] - 4), cand["start_tok"]))
+                if has_trigger:
+                    actor = cand
+        if actor is None:
+            continue
+        last_actor = actor
+        history = prior_history + [(e["nid"], e["key"], _is_plural_entity(e)) for e in ents if e["end_tok"] < vi]
+        obj_cands = [e for e in ents if vi < e["start_tok"] < c_end]
+        target_nid, flags, conf = None, ["infinitive_complement"], 0.55
+        if obj_cands and obj_cands[0]["start_tok"] - vi <= 4:
+            target_nid = obj_cands[0]["nid"]
+            last_obj = (target_nid, obj_cands[0]["key"])
+        elif vi + 1 < c_end and toks[vi + 1][0].lower() in _COREF_PRONOUNS:
+            pron = toks[vi + 1][0].lower()
+            if i >= 2 and toks[i - 1][0].lower() in ("and", "or") and last_obj is not None and last_obj[0] != actor["nid"]:
+                r = last_obj
+            else:
+                r = _resolve_pronoun(pron, history, {actor["nid"]})
+            if r is not None:
+                target_nid = r[0]
+                flags.append("coreference")
+                conf = 0.4
+                res.inferences.append({"statement": f"Resolved '{pron}' to '{r[1]}' in: {sent}",
+                                       "provenance": "computation", "confidence": conf, "source": "coreference"})
+        if target_nid is None:
+            continue
+        rel, rev = ALL_VERB_CUES[stem]
+        a, b = (target_nid, actor["nid"]) if rev else (actor["nid"], target_nid)
+        if _record_edge(g, a, b, rel, sent, conf=conf, flags=flags):
+            added = True
+        used.add(vi)
+    return added, used
 
 
 def _is_english(text: str) -> bool:
@@ -1194,16 +1468,24 @@ def _perceive_text(text: str, title: str = "") -> PerceptionResult:
         ents = _entities_in(toks)
         real = [x for x in ents if not x.get("drop")]
         # a lexicon noun that is also a verb cue between two entities is a verb ("feeds", "supplies", "requests queue behind")
+        # and 'switches on/off' is a phrasal verb, not a noun entity.
         keep = []
         for e in ents:
             single = e["start_tok"] == e["end_tok"]
+            w0 = toks[e["start_tok"]][0].lower()
             nxt = toks[e["end_tok"] + 1][0].lower() if e["end_tok"] + 1 < len(toks) else ""
             object_after = any(x["start_tok"] > e["end_tok"] for x in real) or nxt in NP_STARTERS or nxt in lexical.PRONOUNS
             prev_w = toks[e["start_tok"] - 1][0].lower() if e["start_tok"] > 0 else ""
-            bare_queue_verb = (toks[e["start_tok"]][0].lower() == "queue" and prev_w not in NP_STARTERS
-                               and nxt in _QUEUE_VERB_PREPS)
+            bare_queue_verb = (w0 == "queue" and prev_w not in NP_STARTERS and nxt in _QUEUE_VERB_PREPS)
+            phrasal_switch = (w0 in ("switch", "switches") and prev_w not in NP_STARTERS and nxt in ("on", "off")
+                              and (w0 == "switches" or any(x["end_tok"] < e["start_tok"] for x in real)))
+            if single and phrasal_switch:
+                res.entity_decisions.append({"candidate": text[e["start"]:e["end"]], "span": [e["start"], e["end"]],
+                                             "action": "dropped", "rule": "verb_use", "into": None,
+                                             "reason": f"'{toks[e['start_tok']][0]} {nxt}' is used as a phrasal verb"})
+                continue
             if single and e["role"] is not None and _verb_stem(toks[e["start_tok"]][0]) is not None and any(x["end_tok"] < e["start_tok"] for x in real) \
-                    and object_after and (toks[e["start_tok"]][0].lower().endswith(("s", "ed")) or bare_queue_verb):
+                    and object_after and (w0.endswith(("s", "ed")) or bare_queue_verb):
                 res.entity_decisions.append({"candidate": text[e["start"]:e["end"]], "span": [e["start"], e["end"]],
                                              "action": "dropped", "rule": "verb_use", "into": None,
                                              "reason": f"'{toks[e['start_tok']][0]}' is used as a verb between two elements"})
@@ -1213,6 +1495,42 @@ def _perceive_text(text: str, title: str = "") -> PerceptionResult:
             keep.append(e)
         mentions.extend(keep)
         sentences.append((sent, base, toks, keep))
+    # Link bare single-word mentions of entities already found elsewhere in the same document (zero new nodes).
+    # e.g. 'accrues interest, which raises the balance, which accrues more interest' links the first 'interest'.
+    known_single: Dict[str, dict] = {}
+    for m in mentions:
+        if len(m["words"]) == 1 and not m.get("drop") and not m.get("qmod"):
+            lem = _lemma(m["words"][0])
+            if len(lem) >= 4 and lem not in NP_STOP and lem not in lexical.FUNCTION_WORDS \
+                    and _verb_stem(lem, ALL_VERB_CUES) is None and lem not in lexical.COMMON_VERBS \
+                    and lem not in lexical.COMPARATIVE_ADJECTIVES:
+                known_single.setdefault(lem, m)
+    if known_single:
+        for sent, base, toks, keep in sentences:
+            taken = {k for e in keep for k in range(e["start_tok"], e["end_tok"] + 1)}
+            added_here = False
+            for j, t in enumerate(toks):
+                if j in taken or t[0].lower() in NP_STOP or t[0].lower() in lexical.FUNCTION_WORDS:
+                    continue
+                if t[0].lower().endswith(("ing", "ed", "ly")):
+                    continue
+                lem = _lemma(t[0])
+                proto = known_single.get(lem)
+                if proto is None:
+                    continue
+                # Avoid picking up a noun modifier directly before another entity token.
+                if j + 1 in taken and _joined(toks, j + 1):
+                    continue
+                ent = {"key": proto["key"], "role": proto.get("role"), "start_tok": j, "end_tok": j,
+                       "start": t[1], "end": t[2], "words": [t[0]], "offsets": [(t[1], t[2])], "fallback": True}
+                if proto.get("role_source"):
+                    ent["role_source"] = proto["role_source"]
+                keep.append(ent)
+                mentions.append(ent)
+                taken.add(j)
+                added_here = True
+            if added_here:
+                keep.sort(key=lambda e: e["start_tok"])
     groups, decisions = _canonicalize(mentions, text)
     res.entity_decisions.extend(decisions)
     res.entity_decisions.sort(key=lambda d: d["span"][0])
@@ -1243,6 +1561,7 @@ def _perceive_text(text: str, title: str = "") -> PerceptionResult:
                 grp.update(role=e["role"], role_source=e.get("role_source", "context"), role_note=e.get("role_note"))
         live_by_sentence.append((sent, base, toks, ents))
     # pass 3: elements, relations, constraints and quantities per sentence
+    history: List[Tuple[str, str, bool]] = []
     for sent, base, toks, ents in live_by_sentence:
         for e in ents:
             nid = e["nid"]
@@ -1275,51 +1594,116 @@ def _perceive_text(text: str, title: str = "") -> PerceptionResult:
         # relation cues (clause-scoped so verbs never jump across 'because', 'when', 'while', etc.)
         cues = []
         inside = {k for e in ents if e["start_tok"] < e["end_tok"] for k in range(e["start_tok"], e["end_tok"] + 1)}
+        # Include single-token entities that are NOT nouns inside phrases only when not matching an entity itself.
+        ent_tokens = {k for e in ents for k in range(e["start_tok"], e["end_tok"] + 1)}
+        linking_adj_prev = _PASSIVE_AUX | frozenset("become becomes became stay stays remain remains feel feels very too quite so".split())
         for i, t in enumerate(toks):
-            stem = _verb_stem(t[0])
-            if stem is not None and i not in inside:  # 'control' in 'the control room' is part of a name
-                cues.append((i, stem))
+            stem = _verb_stem(t[0], ALL_VERB_CUES)
+            if stem is None or i in inside:
+                continue
+            prev_w = toks[i - 1][0].lower() if i > 0 else ""
+            if prev_w in DETERMINERS and i + 1 in ent_tokens:
+                continue  # 'the set temperature', 'a control loop' are noun modifiers, not verbs
+            if stem not in VERB_CUES:
+                if i in ent_tokens:
+                    continue
+                if prev_w in linking_adj_prev:
+                    continue  # 'gets warm', 'is open', 'stays closed' are predicate adjectives
+                if stem == "warm" and not t[0].lower().endswith(("s", "ed")):
+                    continue  # bare 'warm' before a noun ('lets warm air in') is an adjective
+                if i == 0 and t[0].lower().endswith("ing"):
+                    continue  # sentence-initial gerund ('Opening the door lets...')
+            cues.append((i, stem))
         splits = [k for k, t in enumerate(toks) if t[0].lower() in _CLAUSE_SPLIT_WORDS]
         for k, t in enumerate(toks):
             if k > 0 and t[3] and any(ci < k for ci, _ in cues) and any(ci >= k for ci, _ in cues):
                 splits.append(k)
         splits = sorted(set(splits))
-        used_cue = _change_edges(g, toks, ents, sent)
+        p_added, consumed = _passive_edges(g, toks, ents, splits, sent, res)
+        used_cue = p_added or _change_edges(g, toks, ents, sent, skip=consumed)
+        ph_added, ph_used = _phrasal_edges(g, toks, ents, splits, consumed, sent, history, res)
+        used_cue = used_cue or ph_added
+        consumed.update(ph_used)
+        inf_added, inf_used = _infinitive_edges(g, toks, ents, splits, consumed, sent, history, res)
+        used_cue = used_cue or inf_added
+        consumed.update(inf_used)
         for n_cue, (ci, stem) in enumerate(cues):
+            if ci in consumed:
+                continue
             c_start = max([0] + [sp for sp in splits if sp <= ci])
             c_end = min([len(toks)] + [sp for sp in splits if sp > ci])
             seg_end = min(c_end, cues[n_cue + 1][0]) if n_cue + 1 < len(cues) else c_end
-            if VERB_CUES[stem] == ("flows_to", False) and _path_edges(g, toks, ents, ci, seg_end, sent):
+            if ALL_VERB_CUES[stem] == ("flows_to", False) and _path_edges(g, toks, ents, ci, seg_end, sent):
                 used_cue = True
                 continue
+            # Build antecedent list up to this cue (previous sentences + entities earlier in this sentence).
+            hist_now = history + [(e["nid"], nodes[e["nid"]].label, _is_plural_entity(e)) for e in ents if e["end_tok"] < ci]
             subj = [e for e in ents if c_start <= e["end_tok"] < ci]
+            subj_coref = None
             if not subj and c_start < len(toks) and toks[c_start][0].lower() == "which":
                 subj = [e for e in ents if e["end_tok"] < c_start][-1:]
+            elif not subj:
+                for k in range(c_start, ci):
+                    wk = toks[k][0].lower()
+                    if wk in _COREF_PRONOUNS and not (wk in ("this", "that") and k + 1 < ci):
+                        subj_coref = wk
+                        break
             obj = [e for e in ents if ci < e["start_tok"] < c_end]
-            rel, rev = VERB_CUES[stem]
-            if subj and not obj and c_end < len(toks) and toks[c_end][0].lower() == "because" and rel in ("inhibits", "activates"):
+            obj_coref = None
+            if not obj:
+                for k in range(ci + 1, min(c_end, ci + 4)):
+                    wk = toks[k][0].lower()
+                    if wk in _COREF_PRONOUNS and not (wk in ("this", "that") and k + 1 < c_end and toks[k + 1][0].lower() not in NP_STOP):
+                        obj_coref = wk
+                        break
+            rel, rev = ALL_VERB_CUES[stem]
+            if (subj or subj_coref) and not (obj or obj_coref) and c_end < len(toks) and toks[c_end][0].lower() == "because" and rel in ("inhibits", "activates"):
                 next_end = min([len(toks)] + [sp for sp in splits if sp > c_end])
                 cause_ents = [e for e in ents if c_end < e["start_tok"] < next_end]
-                if cause_ents:
+                if cause_ents and subj:
                     a, b = cause_ents[-1]["nid"], subj[-1]["nid"]
                     if a != b and not any(e.source == a and e.target == b and e.relation == rel for e in g.edges):
                         g.add_edge(a, b, rel, 1.0, Provenance.USER, span=sent, confidence=0.5)
                     used_cue = True
                 continue
-            if not subj or not obj:
+            if not (subj or subj_coref) or not (obj or obj_coref):
                 continue
-            s_e, o_e = subj[-1], obj[0]
-            if s_e["nid"] == o_e["nid"]:
+            flags: List[str] = []
+            conf = 0.6
+            if subj:
+                s_e = subj[-1]
+                s_nid = s_e["nid"]
+                s_role = groups[s_e["gid"]]["role"]
+            else:
+                ex = {obj[0]["nid"]} if obj else set()
+                r = _resolve_pronoun(subj_coref, hist_now, ex)
+                if r is None:
+                    continue
+                s_nid = r[0]
+                s_role = nodes[s_nid].role if s_nid in nodes else None
+                flags.append("coreference")
+                conf = 0.4
+                res.inferences.append({"statement": f"Resolved '{subj_coref}' to '{r[1]}' in: {sent}",
+                                       "provenance": "computation", "confidence": conf, "source": "coreference"})
+            if obj:
+                o_nid = obj[0]["nid"]
+            else:
+                r = _resolve_pronoun(obj_coref, hist_now, {s_nid})
+                if r is None:
+                    continue
+                o_nid = r[0]
+                flags.append("coreference")
+                conf = 0.4
+                res.inferences.append({"statement": f"Resolved '{obj_coref}' to '{r[1]}' in: {sent}",
+                                       "provenance": "computation", "confidence": conf, "source": "coreference"})
+            if s_nid == o_nid or flags.count("coreference") >= 2:
                 continue
-            if stem == "reduce" and groups[s_e["gid"]]["role"] == "transformer":
+            if stem == "reduce" and s_role == "transformer":
                 rel = "converts"
-            a, b = s_e["nid"], o_e["nid"]
-            if rev:
-                a, b = b, a
-            span_txt = sent
+            a, b = (o_nid, s_nid) if rev else (s_nid, o_nid)
             dup = any(e.source == a and e.target == b and e.relation == rel for e in g.edges)
             if not dup:
-                g.add_edge(a, b, rel, 1.0, Provenance.USER, span=span_txt, confidence=0.6)
+                g.add_edge(a, b, rel, 1.0, Provenance.USER, span=sent, confidence=conf, flags=flags)
             used_cue = True
         if not used_cue and len(ents) >= 2:
             first, second = ents[0], ents[1]
@@ -1330,6 +1714,10 @@ def _perceive_text(text: str, title: str = "") -> PerceptionResult:
                                flags=["assumed_relation"])
                     res.assumptions.append({"statement": f"Assumed '{nodes[a].label}' couples to '{nodes[b].label}' (no relation verb recognised)",
                                             "span": sent, "provenance": "computation", "confidence": 0.3})
+        for e in ents:
+            history.append((e["nid"], nodes[e["nid"]].label, _is_plural_entity(e)))
+        if len(history) > 12:
+            history = history[-12:]
         low = sent.lower()
         is_constraint = False
         # constraints

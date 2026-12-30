@@ -494,6 +494,30 @@ class Handler(BaseHTTPRequestHandler):
             except ValueError as e:
                 raise ValidationFailed(str(e))
             return self._json(200, res)
+        if path == "/fit-csv" and method == "POST":
+            import math
+            body = self._read_json()
+            csv_text = body.get("csv")
+            model = body.get("model")
+            ambient_temp = body.get("ambient_temp")
+            source = body.get("source")
+            if not isinstance(csv_text, str) or not csv_text.strip():
+                raise ValidationFailed("csv must be a non-empty string")
+            if model is not None and not isinstance(model, str):
+                raise ValidationFailed("model must be a string or null")
+            if ambient_temp is not None:
+                if isinstance(ambient_temp, bool) or not isinstance(ambient_temp, (int, float)) or not math.isfinite(ambient_temp):
+                    raise ValidationFailed("ambient_temp must be a finite number or null")
+            if source is None:
+                source = "uploaded CSV"
+            elif not isinstance(source, str) or not source.strip() or len(source) > 200:
+                raise ValidationFailed("source must be a non-empty string of at most 200 characters")
+            from experiments.fitting import fit_csv
+            try:
+                res = fit_csv(csv_text, model=model, ambient_temp=ambient_temp, source=source.strip())
+            except ValueError as e:
+                raise ValidationFailed(str(e))
+            return self._json(200, res)
         raise NotFound("endpoint not found")
 
     def _events(self, run_id: str) -> None:

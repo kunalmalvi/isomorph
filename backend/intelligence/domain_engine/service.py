@@ -16,7 +16,7 @@ import re
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Sequence, Tuple
 
-from ..lexical import FUNCTION_WORDS
+from ..lexical import FUNCTION_WORDS, stem_word
 
 # Words that describe any problem statement rather than a field: goal phrasing, generic quantities and time words.
 # Closed-class words are removed through FUNCTION_WORDS.
@@ -38,23 +38,7 @@ METHOD = ("tf-idf cosine against per-domain word profiles built from domains.jso
 
 def _stem(w: str) -> str:
     """Light suffix stripping, applied identically to domain profiles and problem text."""
-    if w.endswith("'s"):
-        w = w[:-2]
-    if w.endswith("ies") and len(w) > 4:
-        w = w[:-3] + "y"
-    elif w.endswith(("sses", "ches", "shes", "xes")) and len(w) > 4:
-        w = w[:-2]
-    elif w.endswith("s") and not w.endswith(("ss", "us", "is")) and len(w) > 3:
-        w = w[:-1]
-    for suf in ("ing", "ed"):
-        if w.endswith(suf) and len(w) - len(suf) >= 3:
-            w = w[: -len(suf)]
-            if len(w) > 2 and w[-1] == w[-2] and w[-1] not in "lsz":
-                w = w[:-1]
-            elif w.endswith("i"):
-                w = w[:-1] + "y"
-            break
-    return w
+    return stem_word(w)
 
 
 def domain_tokens(text: str) -> List[str]:

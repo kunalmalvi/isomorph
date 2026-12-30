@@ -155,6 +155,9 @@ STRUCTURAL_RULES = [
      ["cascade"], ["amplify"], []),
     # self-multiplying growth
     (r"\b(doubles?|triples?|multiplies|grows? (fast|quickly|exponentially))\b", ["positive_feedback"], ["amplify"], []),
+    # hysteresis / bistable switching with asymmetric return threshold
+    (r"\bflips? between\b[^.;]{0,30}\bstates?\b|\bdoes not [^.;]{0,40}\buntil\b[^.;]{0,40}\b(below|above|past)\b",
+     ["threshold"], [], []),
 ]
 _COMPILED_RULES = [(re.compile(p), d, b, c) for p, d, b, c in STRUCTURAL_RULES]
 # Two opposite actions under a condition ('switches on when ... and off once ...') close a loop around a set value.
@@ -187,9 +190,14 @@ def structural_rule_tags(text: str) -> Dict[str, List[str]]:
     return {"dynamics": sorted(dyn), "behaviours": sorted(beh), "constraints": sorted(con)}
 
 
+_FIN_BALANCE_RE = re.compile(r"\b(?:card|account|bank|cash|loan|credit|debt)\s+balance\b")
+
+
 def tags_from_text(text: str, cues: Dict[str, List[str]]) -> List[str]:
     t = " " + text.lower() + " "
-    return sorted(k for k, words in cues.items() if any(w in t for w in words))
+    t_no_fin = _FIN_BALANCE_RE.sub(" ", t)
+    return sorted(k for k, words in cues.items()
+                  if any(w in (t_no_fin if k == "equilibrium" and w == "balance" else t) for w in words))
 
 
 def _problem_tags(text: str, cues: Dict[str, List[str]], everyday: Dict[str, List[str]]) -> List[str]:

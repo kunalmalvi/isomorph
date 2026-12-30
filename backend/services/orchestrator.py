@@ -24,6 +24,7 @@ from core.errors import AppError, Conflict, NotFound, ValidationFailed
 from intelligence.constraint_engine import ConstraintReport  # noqa: F401  (re-exported for type reference)
 from intelligence.fingerprint import compute_fingerprint, vector_similarity
 from intelligence.hypothesis_engine import generate
+from intelligence.learning_engine import learned_prior
 from intelligence.mapping_engine import Mapping, map_graphs
 from intelligence.perception import perceive_text
 from intelligence.perception.ai import perceive_text_ai
@@ -469,8 +470,23 @@ class Orchestrator:
             found += derive_concepts(problem, model, eng.by_id[sid], eng.models[sid], _mapping_from_dict(m["mapping"]),
                                      float(m["score"]), run.config.get("concept_overrides"))
         concepts = select_distinct(found)
-        return {"concepts": [c.to_dict() for c in concepts], "considered": len(found),
-                "note": "Concepts are analogy transfers, not proven designs. Blocked concepts violate a hard constraint."}, "computation"
+        learned = self.learned_source() if self.learned_source else None
+        applied_priors: Dict[str, float] = {}
+        if learned and (learned.get("config") or {}).get("priors"):
+            qd = ctx["structural_extraction"]["query_domain"]
+            run_conditions = {"query_domain": qd}
+            cfg = learned["config"]
+            adj_by_id = {c.id: learned_prior(cfg, c.concept_type, run_conditions) for c in concepts}
+            applied_priors = {cid: val for cid, val in adj_by_id.items() if val != 0.0}
+            if applied_priors:
+                concepts.sort(key=lambda c: (-(round(c.analog_score / 100.0 + adj_by_id[c.id], 6)), c.id))
+        out = {"concepts": [c.to_dict() for c in concepts], "considered": len(found),
+               "note": "Concepts are analogy transfers, not proven designs. Blocked concepts violate a hard constraint."}
+        if learned:
+            out["learned_version"] = learned["id"]
+        if applied_priors:
+            out["applied_priors"] = applied_priors
+        return out, "computation"
 
     def _hypotheses(self, run, ctx):
         problem = self._problem(ctx)
